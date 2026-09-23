@@ -9,6 +9,11 @@ services:
     environment:
       NODE_ENV: development
       PORT: 3333
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - ./backend:/app
       - /app/node_modules
@@ -32,6 +37,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-  
+
 volumes:
   postgres_data:
