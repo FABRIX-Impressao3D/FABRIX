@@ -1,16 +1,6 @@
 import { sequelize } from "./config/database";
 import { env } from "./config/env";
-import express from "express";
-
-const app = express();
-const port = Number(process.env.PORT) || 3333;
-
-app.get("/health", (req, res) => {
-  return res.status(200).json({
-    status: "ok",
-    message: "FABRIX API está rodando",
-  });
-});
+import { app } from "./app";
 
 const startServer = async () => {
   try {
@@ -18,7 +8,7 @@ const startServer = async () => {
 
     console.log("Conexão com PostgreSQL estabelecida com sucesso.");
 
-    app.listen(port, () => {
+    app.listen(env.port, () => {
       console.log(
         `A API do FABRIX está rodando em http://localhost:${env.port}`,
       );

@@ -50,12 +50,12 @@ User.init(
       field: "password_hash",
     },
     createdAt: {
-      type: DataTypes.STRING,
+      type: DataTypes.DATE,
       allowNull: false,
       field: "created_at",
     },
     updatedAt: {
-      type: DataTypes.STRING,
+      type: DataTypes.DATE,
       allowNull: false,
       field: "updated_at",
     },
