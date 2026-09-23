@@ -1,6 +1,7 @@
-import { Request, Response } from "express";
-import { Model } from "sequelize";
+import type { Request, Response } from "express";
+import type { Model } from "sequelize";
 import { BaseService } from "../services/baseService";
+import { AppError } from "../errors/AppError";
 
 export class BaseController<TModel extends Model> {
   constructor(protected readonly service: BaseService<TModel>) {}
@@ -18,7 +19,13 @@ export class BaseController<TModel extends Model> {
   };
 
   public getById = async (req: Request, res: Response) => {
-    const item = await this.service.getById(req.params.id);
+    const { id } = req.params;
+
+    if (typeof id !== "string") {
+      throw new AppError("Identificador inválido", 400);
+    }
+
+    const item = await this.service.getById(id);
 
     return res.status(200).json({
       data: this.serialize(item),
