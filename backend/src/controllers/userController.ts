@@ -1,3 +1,4 @@
+import type { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import { UserService } from "../services/userService";
 import { BaseController } from "./baseController";
 import { User } from "../models/User";
@@ -58,6 +59,18 @@ export class UserController extends BaseController<User> {
     });
 
     return res.status(201).json({
+      data: this.serialize(user),
+    });
+  };
+
+  public getMe = async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.userId) {
+      throw new AppError("Usuário não autenticado.", 401);
+    }
+
+    const user = await this.userService.getById(req.userId);
+
+    return res.status(200).json({
       data: this.serialize(user),
     });
   };

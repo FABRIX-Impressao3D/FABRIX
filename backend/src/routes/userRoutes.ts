@@ -10,7 +10,6 @@ userRoutes.post("/", userController.create);
 
 userRoutes.use(authMiddleware.authenticate);
 
-userRoutes.get("/", userController.getAll);
-userRoutes.get("/:id", userController.getById);
+userRoutes.get("/me", userController.getMe);
 
 export { userRoutes };
