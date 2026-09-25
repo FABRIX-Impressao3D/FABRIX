@@ -38,7 +38,7 @@ export class UserController extends BaseController<User> {
     }
     const normalizedName = name.trim();
     const normalizedEmail = email.trim().toLowerCase();
-    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$./.test(normalizedEmail);
+    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
 
     if (!normalizedName) {
       throw new AppError("O nome não pode estar vazio.", 400);

@@ -17,7 +17,7 @@ services:
     volumes:
       - ./backend:/app
       - /app/node_modules
-    command: npm run dev
+    command: npm run dev:docker
     depends_on:
       db:
         condition: service_healthy
