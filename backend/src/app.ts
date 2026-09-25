@@ -1,8 +1,9 @@
-import { healthRoutes } from "./routes/healthRoutes";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
+import { digitalModelRoutes } from "./routes/digitalModelRoutes";
+import { healthRoutes } from "./routes/healthRoutes";
 import { userRoutes } from "./routes/userRoutes";
-import express from "express";
 import { authRoutes } from "./routes/authRoutes";
+import express from "express";
 
 const app = express();
 
@@ -10,7 +11,8 @@ app.use(express.json());
 
 app.use("/health", healthRoutes);
 app.use("/api/users", userRoutes);
-app.use("/api/auth", authRoutes)
+app.use("/api/auth", authRoutes);
+app.use("/api/digital-models", digitalModelRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
