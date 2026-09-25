@@ -17,6 +17,7 @@ const getRequiredEnv = (name: string): string => {
 
 export const env = {
   port: Number(process.env.PORT) || 3333,
+  jwtSecret: getRequiredEnv("JWT_SECRET"),
   database: {
     host: getRequiredEnv("DB_HOST"),
     port: Number(process.env.DB_PORT) || 5432,
