@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { AppError } from "../errors/AppError";
 import { env } from "../config/env";
 import jwt from "jsonwebtoken";
+import { User } from "../models/User";
 
 export interface AuthenticatedRequest extends Request {
   userId?: string;
@@ -38,5 +39,31 @@ export class AuthMiddleware {
     } catch (error) {
       return next(new AppError("Token inválido ou expirado", 401));
     }
+  };
+
+  public requireSellerAuthorization = async (
+    req: AuthenticatedRequest,
+    _res: Response,
+    next: NextFunction,
+  ) => {
+    if (!req.userId) {
+      return next(new AppError("Usuário não autenticado", 401));
+    }
+
+    const user = await User.findByPk(req.userId);
+
+    if (!user) {
+      return next(new AppError("Usuário não encontrado", 404));
+    }
+
+    if (!user.sellerAuthorized) {
+      return next(
+        new AppError(
+          "Este usuário não possuí autorização para vender no FABRIX",
+          403,
+        ),
+      );
+    }
+    return next();
   };
 }

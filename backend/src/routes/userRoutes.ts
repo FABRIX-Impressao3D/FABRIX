@@ -7,6 +7,7 @@ const userController = new UserController();
 const authMiddleware = new AuthMiddleware();
 
 userRoutes.post("/", userController.create);
+userRoutes.get("/all", userController.getAll);
 
 userRoutes.use(authMiddleware.authenticate);
 

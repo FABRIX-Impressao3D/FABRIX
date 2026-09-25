@@ -6,13 +6,14 @@ interface UserAttributes {
   name: string;
   email: string;
   passwordHash: string;
+  sellerAuthorized: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
 
 type UserCreationAttributes = Optional<
   UserAttributes,
-  "id" | "createdAt" | "updatedAt"
+  "id" | "sellerAuthorized" | "createdAt" | "updatedAt"
 >;
 
 export class User
@@ -23,6 +24,7 @@ export class User
   declare name: string;
   declare email: string;
   declare passwordHash: string;
+  declare sellerAuthorized: boolean;
   declare createdAt: Date;
   declare updatedAt: Date;
 }
@@ -48,6 +50,12 @@ User.init(
       type: DataTypes.STRING,
       allowNull: false,
       field: "password_hash",
+    },
+    sellerAuthorized: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+      field: "seller_authorized",
     },
     createdAt: {
       type: DataTypes.DATE,
