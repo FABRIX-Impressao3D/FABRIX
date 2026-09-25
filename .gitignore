@@ -15,6 +15,7 @@ dist-ssr
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
+.crush
 .idea
 .DS_Store
 *.suo
@@ -27,3 +28,11 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Context
+AGENTS.md
+ARCHITECTURE.md
+DECISIONS.md
+DEVELOPMENT_PLAN.md
+KNOWN_ISSUES.md
+PROJECT_STATUS.md
