@@ -1,0 +1,256 @@
+import { Request, Response } from "express";
+import { AppError } from "../errors/AppError";
+import { AuthenticatedRequest } from "../middlewares/authMiddleware";
+import { DigitalModel, DigitalModelStatus } from "../models/DigitalModel";
+import { DigitalModelService } from "../services/digitalModelService";
+import { BaseController } from "./baseController";
+
+export class DigitalModelController extends BaseController<DigitalModel> {
+  private readonly digitalModelService: DigitalModelService;
+
+  constructor() {
+    const digitalModelService = new DigitalModelService();
+
+    super(digitalModelService);
+
+    this.digitalModelService = digitalModelService;
+  }
+
+  protected serialize(model: DigitalModel) {
+    return {
+      id: model.id,
+      sellerId: model.sellerId,
+      title: model.title,
+      description: model.description,
+      priceCents: model.priceCents,
+      thumbnailUrl: model.thumbnailUrl,
+      status: model.status,
+      createdAt: model.createdAt,
+      updatedAt: model.updatedAt,
+    };
+  }
+
+  private serializeSeller(model: DigitalModel) {
+    return {
+      ...this.serialize(model),
+      fileKey: model.fileKey,
+    };
+  }
+
+  private getUserId(req: AuthenticatedRequest): string {
+    if (!req.userId) {
+      throw new AppError("Usuário não autenticado.", 401);
+    }
+    return req.userId;
+  }
+
+  private getId(req: Request): string {
+    const { id } = req.params;
+
+    if (typeof id !== "string") {
+      throw new AppError("Identificador inválido.", 400);
+    }
+    return id;
+  }
+
+  public getPublished = async (_req: Request, res: Response) => {
+    const models = await this.digitalModelService.getPublished();
+
+    return res.status(200).json({
+      data: models.map((model) => this.serialize(model)),
+    });
+  };
+
+  public getPublishedById = async (req: Request, res: Response) => {
+    const id = this.getId(req);
+
+    const model = await this.digitalModelService.getPublishedById(id);
+
+    return res.status(200).json({
+      data: this.serialize(model),
+    });
+  };
+
+  public getMine = async (req: AuthenticatedRequest, res: Response) => {
+    const sellerId = this.getUserId(req);
+
+    const models = await this.digitalModelService.getMine(sellerId);
+
+    return res.status(200).json({
+      data: models.map((model) => this.serializeSeller(model)),
+    });
+  };
+
+  public create = async (req: AuthenticatedRequest, res: Response) => {
+    const sellerId = this.getUserId(req);
+
+    const { title, description, priceCents, fileKey, thumbnailUrl } = req.body;
+
+    if (
+      typeof title !== "string" ||
+      typeof description !== "string" ||
+      typeof priceCents !== "number" ||
+      typeof fileKey !== "string"
+    ) {
+      throw new AppError(
+        "Título, descrição, preço e arquivo são obrigatórios.",
+        400,
+      );
+    }
+    const normalizedTitle = title.trim();
+    const normalizedDescription = description.trim();
+    const normalizedFileKey = fileKey.trim();
+
+    if (!normalizedTitle) {
+      throw new AppError("O título não pode estar vazio.", 400);
+    }
+
+    if (normalizedTitle.length > 150) {
+      throw new AppError("O título pode ter no máximo 150 caracteres.", 400);
+    }
+
+    if (!normalizedDescription) {
+      throw new AppError("A descrição não pode estar vazia.", 400);
+    }
+
+    if (priceCents < 0 || !Number.isInteger(priceCents)) {
+      throw new AppError(
+        "O preço deve ser um número inteiro maior ou igual a zero.",
+        400,
+      );
+    }
+
+    if (!normalizedFileKey) {
+      throw new AppError("O Arquivo do modelo é obrigatório.", 400);
+    }
+
+    if (
+      thumbnailUrl !== undefined &&
+      thumbnailUrl !== null &&
+      typeof thumbnailUrl !== "string"
+    ) {
+      throw new AppError("A thumbnail deve ser uma URL válida.", 400);
+    }
+
+    const model = await this.digitalModelService.create({
+      sellerId,
+      title: normalizedTitle,
+      description: normalizedDescription,
+      priceCents,
+      fileKey: normalizedFileKey,
+      thumbnailUrl:
+        typeof thumbnailUrl === "string" ? thumbnailUrl.trim() : null,
+    });
+
+    return res.status(201).json({
+      data: this.serializeSeller(model),
+    });
+  };
+
+  public update = async (req: AuthenticatedRequest, res: Response) => {
+    const sellerId = this.getUserId(req);
+    const id = this.getId(req);
+
+    const { title, description, priceCents, fileKey, thumbnailUrl, status } =
+      req.body;
+
+    const data: {
+      title?: string;
+      description?: string;
+      priceCents?: number;
+      fileKey?: string;
+      thumbnailUrl?: string | null;
+      status?: DigitalModelStatus;
+    } = {};
+
+    if (title !== undefined) {
+      if (typeof title !== "string" || !title.trim()) {
+        throw new AppError("O título deve ser uma string não vazia.", 400);
+      }
+
+      const normalizedTitle = title.trim();
+
+      if (normalizedTitle.length > 150) {
+        throw new AppError("O título pode ter no máximo 150 caracteres.", 400);
+      }
+
+      data.title = normalizedTitle;
+    }
+
+    if (description !== undefined) {
+      if (typeof description !== "string" || !description.trim()) {
+        throw new AppError("A descrição deve ser um string não vazia.", 400);
+      }
+
+      data.description = description.trim();
+    }
+
+    if (priceCents !== undefined) {
+      if (
+        typeof priceCents !== "number" ||
+        priceCents < 0 ||
+        !Number.isInteger(priceCents)
+      ) {
+        throw new AppError(
+          "O preço deve ser um número inteiro maior ou igual a zero.",
+          400,
+        );
+      }
+
+      data.priceCents = priceCents;
+    }
+
+    if (fileKey !== undefined) {
+      if (typeof fileKey !== "string" || !fileKey.trim()) {
+        throw new AppError("O arquivo do modelo não pode estar vazio.", 400);
+      }
+
+      data.fileKey = fileKey.trim();
+    }
+
+    if (thumbnailUrl !== undefined) {
+      if (thumbnailUrl !== null && typeof thumbnailUrl !== "string") {
+        throw new AppError("A thumbnail deve ser uma string ou null.", 400);
+      }
+
+      data.thumbnailUrl =
+        typeof thumbnailUrl === "string" ? thumbnailUrl.trim() : null;
+    }
+
+    if (status !== undefined) {
+      const validStatuses: DigitalModelStatus[] = [
+        "draft",
+        "published",
+        "archived",
+      ];
+
+      if (
+        typeof status !== "string" ||
+        !validStatuses.includes(status as DigitalModelStatus)
+      ) {
+        throw new AppError("Status inválido.", 400);
+      }
+
+      data.status = status as DigitalModelStatus;
+    }
+
+    if (Object.keys(data).length === 0) {
+      throw new AppError("Nenhum campo foi informado para atualização.", 400);
+    }
+
+    const model = await this.digitalModelService.update(id, sellerId, data);
+
+    return res.status(200).json({
+      data: this.serializeSeller(model),
+    });
+  };
+
+  public archive = async (req: AuthenticatedRequest, res: Response) => {
+    const sellerId = this.getUserId(req);
+    const id = this.getId(req);
+
+    await this.digitalModelService.archive(id, sellerId);
+
+    return res.status(204).send();
+  };
+}
