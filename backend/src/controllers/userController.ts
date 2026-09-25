@@ -1,4 +1,3 @@
-import { createDeflate } from "node:zlib";
 import { UserService } from "../services/userService";
 import { BaseController } from "./baseController";
 import { User } from "../models/User";
