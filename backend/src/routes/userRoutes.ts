@@ -1,11 +1,16 @@
 import { Router } from "express";
 import { UserController } from "../controllers/userController";
+import { AuthMiddleware } from "../middlewares/authMiddleware";
 
 const userRoutes = Router();
 const userController = new UserController();
+const authMiddleware = new AuthMiddleware();
+
+userRoutes.post("/", userController.create);
+
+userRoutes.use(authMiddleware.authenticate);
 
 userRoutes.get("/", userController.getAll);
 userRoutes.get("/:id", userController.getById);
-userRoutes.post("/", userController.create);
 
 export { userRoutes };
