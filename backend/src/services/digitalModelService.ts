@@ -1,6 +1,8 @@
 import { AppError } from "../errors/AppError";
 import { DigitalModel, DigitalModelStatus } from "../models/DigitalModel";
 import { User } from "../models/User";
+import { Category } from "../models/Category";
+import { DigitalModelCategory } from "../models/DigitalModelCategory";
 import { BaseService } from "./baseService";
 
 interface CreateDigitalModelData {
@@ -10,6 +12,7 @@ interface CreateDigitalModelData {
   priceCents: number;
   fileKey: string;
   thumbnailUrl?: string | null;
+  categoryIds?: string[];
 }
 
 export interface UpdateDigitalModelData {
@@ -26,8 +29,22 @@ export class DigitalModelService extends BaseService<DigitalModel> {
     super(DigitalModel);
   }
 
+  private async validateCategories(categoryIds: string[]): Promise<void> {
+    const uniqueCategoryIds = [...new Set(categoryIds)];
+
+    const count = await Category.count({
+      where: {
+        id: uniqueCategoryIds,
+      },
+    });
+
+    if (count !== uniqueCategoryIds.length) {
+      throw new AppError("Uma ou mais categorias não existem.", 400);
+    }
+  }
+
   public async create(data: CreateDigitalModelData) {
-    return this.model.create({
+    const model = await this.model.create({
       sellerId: data.sellerId,
       title: data.title,
       description: data.description,
@@ -36,6 +53,21 @@ export class DigitalModelService extends BaseService<DigitalModel> {
       thumbnailUrl: data.thumbnailUrl ?? null,
       status: "draft",
     });
+
+    if (data.categoryIds?.length) {
+      const categoryIds = [...new Set(data.categoryIds)];
+
+      await this.validateCategories(categoryIds);
+
+      await DigitalModelCategory.bulkCreate(
+        categoryIds.map((categoryId) => ({
+          digitalModelId: model.id,
+          categoryId,
+        })),
+      );
+    }
+
+    return model;
   }
 
   public async getPublished(): Promise<DigitalModel[]> {
