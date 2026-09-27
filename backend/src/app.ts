@@ -3,6 +3,7 @@ import { digitalModelRoutes } from "./routes/digitalModelRoutes";
 import { healthRoutes } from "./routes/healthRoutes";
 import { userRoutes } from "./routes/userRoutes";
 import { authRoutes } from "./routes/authRoutes";
+import { categoryRoutes } from "./routes/categoryRoutes";
 import express from "express";
 
 const app = express();
@@ -12,6 +13,7 @@ app.use(express.json());
 app.use("/health", healthRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/categories", categoryRoutes);
 app.use("/api/digital-models", digitalModelRoutes);
 
 app.use(notFoundHandler);
