@@ -85,6 +85,14 @@ export class DigitalModelService extends BaseService<DigitalModel> {
           },
           required: true,
         },
+        {
+          model: Category,
+          as: "categories",
+          attributes: ["id", "name", "slug"],
+          through: {
+            attributes: [],
+          },
+        },
       ],
       order: [["createdAt", "DESC"]],
     });
@@ -106,6 +114,14 @@ export class DigitalModelService extends BaseService<DigitalModel> {
           },
           required: true,
         },
+        {
+          model: Category,
+          as: "categories",
+          attributes: ["id", "name", "slug"],
+          through: {
+            attributes: [],
+          },
+        },
       ],
     });
 
@@ -121,6 +137,16 @@ export class DigitalModelService extends BaseService<DigitalModel> {
       where: {
         sellerId,
       },
+      include: [
+        {
+          model: Category,
+          as: "categories",
+          attributes: ["id", "name", "slug"],
+          through: {
+            attributes: [],
+          },
+        },
+      ],
       order: [["createdAt", "DESC"]],
     });
   }
