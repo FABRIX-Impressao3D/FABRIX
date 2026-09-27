@@ -1,7 +1,11 @@
 import { sequelize } from "./config/database";
 import { env } from "./config/env";
 import { app } from "./app";
-import "./models/User"
+import "./models/User";
+import "./models/Category";
+import "./models/DigitalModel";
+import "./models/DigitalModelCategory";
+import "./models/categoryAssociations";
 
 const startServer = async () => {
   try {
