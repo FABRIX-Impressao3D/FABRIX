@@ -84,7 +84,14 @@ export class DigitalModelController extends BaseController<DigitalModel> {
   public create = async (req: AuthenticatedRequest, res: Response) => {
     const sellerId = this.getUserId(req);
 
-    const { title, description, priceCents, fileKey, thumbnailUrl } = req.body;
+    const {
+      title,
+      description,
+      priceCents,
+      fileKey,
+      thumbnailUrl,
+      categoryIds,
+    } = req.body;
 
     if (
       typeof title !== "string" ||
@@ -132,6 +139,16 @@ export class DigitalModelController extends BaseController<DigitalModel> {
       throw new AppError("A thumbnail deve ser uma URL válida.", 400);
     }
 
+    if (
+      categoryIds !== undefined &&
+      (!Array.isArray(categoryIds) ||
+        categoryIds.some((categoryId) => typeof categoryId !== "string"))
+    ) {
+      throw new AppError(
+        "categoryIds deve ser um array de identificadores.",
+        400,
+      );
+    }
     const model = await this.digitalModelService.create({
       sellerId,
       title: normalizedTitle,
@@ -140,6 +157,7 @@ export class DigitalModelController extends BaseController<DigitalModel> {
       fileKey: normalizedFileKey,
       thumbnailUrl:
         typeof thumbnailUrl === "string" ? thumbnailUrl.trim() : null,
+      categoryIds: categoryIds,
     });
 
     return res.status(201).json({
