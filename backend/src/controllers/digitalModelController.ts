@@ -28,11 +28,12 @@ export class DigitalModelController extends BaseController<DigitalModel> {
       priceCents: model.priceCents,
       thumbnailUrl: model.thumbnailUrl,
       status: model.status,
-      categories: categories?.map((category) => ({
-        id: category.id,
-        name: category.name,
-        slug: category.slug,
-      })),
+      categories:
+        categories?.map((category) => ({
+          id: category.id,
+          name: category.name,
+          slug: category.slug,
+        })) ?? [],
       createdAt: model.createdAt,
       updatedAt: model.updatedAt,
     };
@@ -177,8 +178,15 @@ export class DigitalModelController extends BaseController<DigitalModel> {
     const sellerId = this.getUserId(req);
     const id = this.getId(req);
 
-    const { title, description, priceCents, fileKey, thumbnailUrl, status } =
-      req.body;
+    const {
+      title,
+      description,
+      priceCents,
+      fileKey,
+      thumbnailUrl,
+      status,
+      categoryIds,
+    } = req.body;
 
     const data: {
       title?: string;
@@ -187,6 +195,7 @@ export class DigitalModelController extends BaseController<DigitalModel> {
       fileKey?: string;
       thumbnailUrl?: string | null;
       status?: DigitalModelStatus;
+      categoryIds?: string[];
     } = {};
 
     if (title !== undefined) {
@@ -258,6 +267,21 @@ export class DigitalModelController extends BaseController<DigitalModel> {
       }
 
       data.status = status as DigitalModelStatus;
+    }
+
+    if (categoryIds !== undefined) {
+      if (
+        categoryIds !== undefined &&
+        (!Array.isArray(categoryIds) ||
+          categoryIds.some((categoryId) => typeof categoryId !== "string"))
+      ) {
+        throw new AppError(
+          "categoryIds deve ser um array de identificadores.",
+          400,
+        );
+      }
+
+      data.categoryIds = categoryIds;
     }
 
     if (Object.keys(data).length === 0) {

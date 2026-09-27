@@ -22,6 +22,7 @@ export interface UpdateDigitalModelData {
   fileKey?: string;
   thumbnailUrl?: string | null;
   status?: DigitalModelStatus;
+  categoryIds?: string[];
 }
 
 export class DigitalModelService extends BaseService<DigitalModel> {
@@ -66,6 +67,19 @@ export class DigitalModelService extends BaseService<DigitalModel> {
         })),
       );
     }
+
+    await model.reload({
+      include: [
+        {
+          model: Category,
+          as: "categories",
+          attributes: ["id", "name", "slug"],
+          through: {
+            attributes: [],
+          },
+        },
+      ],
+    });
 
     return model;
   }
@@ -166,7 +180,43 @@ export class DigitalModelService extends BaseService<DigitalModel> {
       throw new AppError("Você não pode alterar este modelo.", 403);
     }
 
-    await model.update(data);
+    const { categoryIds, ...modelData } = data;
+
+    await model.update(modelData);
+
+    if (categoryIds !== undefined) {
+      const uniqueCategoryIds = [...new Set(categoryIds)];
+
+      await this.validateCategories(uniqueCategoryIds);
+
+      await DigitalModelCategory.destroy({
+        where: {
+          digitalModelId: model.id,
+        },
+      });
+
+      if (uniqueCategoryIds.length > 0) {
+        await DigitalModelCategory.bulkCreate(
+          uniqueCategoryIds.map((categoryId) => ({
+            digitalModelId: model.id,
+            categoryId,
+          })),
+        );
+      }
+    }
+
+    await model.reload({
+      include: [
+        {
+          model: Category,
+          as: "categories",
+          attributes: ["id", "name", "slug"],
+          through: {
+            attributes: [],
+          },
+        },
+      ],
+    });
 
     return model;
   }
