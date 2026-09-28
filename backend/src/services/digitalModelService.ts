@@ -4,7 +4,8 @@ import { User } from "../models/User";
 import { Category } from "../models/Category";
 import { DigitalModelCategory } from "../models/DigitalModelCategory";
 import { BaseService } from "./baseService";
-import { Op } from "sequelize";
+import { sequelize } from "../config/database";
+import { Op, Transaction } from "sequelize";
 
 interface CreateDigitalModelData {
   sellerId: string;
@@ -51,13 +52,17 @@ export class DigitalModelService extends BaseService<DigitalModel> {
     super(DigitalModel);
   }
 
-  private async validateCategories(categoryIds: string[]): Promise<void> {
+  private async validateCategories(
+    categoryIds: string[],
+    transaction?: Transaction,
+  ): Promise<void> {
     const uniqueCategoryIds = [...new Set(categoryIds)];
 
     const count = await Category.count({
       where: {
         id: uniqueCategoryIds,
       },
+      transaction,
     });
 
     if (count !== uniqueCategoryIds.length) {
@@ -66,43 +71,54 @@ export class DigitalModelService extends BaseService<DigitalModel> {
   }
 
   public async create(data: CreateDigitalModelData) {
-    const model = await this.model.create({
-      sellerId: data.sellerId,
-      title: data.title,
-      description: data.description,
-      priceCents: data.priceCents,
-      fileKey: data.fileKey,
-      thumbnailUrl: data.thumbnailUrl ?? null,
-      status: "draft",
-    });
+    return sequelize.transaction(async (transaction) => {
+      if (data.categoryIds?.length) {
+        const categoryIds = [...new Set(data.categoryIds)];
 
-    if (data.categoryIds?.length) {
-      const categoryIds = [...new Set(data.categoryIds)];
+        await this.validateCategories(categoryIds, transaction);
+      }
 
-      await this.validateCategories(categoryIds);
-
-      await DigitalModelCategory.bulkCreate(
-        categoryIds.map((categoryId) => ({
-          digitalModelId: model.id,
-          categoryId,
-        })),
-      );
-    }
-
-    await model.reload({
-      include: [
+      const model = await this.model.create(
         {
-          model: Category,
-          as: "categories",
-          attributes: ["id", "name", "slug"],
-          through: {
-            attributes: [],
-          },
+          sellerId: data.sellerId,
+          title: data.title,
+          description: data.description,
+          priceCents: data.priceCents,
+          fileKey: data.fileKey,
+          thumbnailUrl: data.thumbnailUrl ?? null,
+          status: "draft",
         },
-      ],
-    });
+        { transaction },
+      );
 
-    return model;
+      if (data.categoryIds?.length) {
+        const categoryIds = [...new Set(data.categoryIds)];
+
+        await DigitalModelCategory.bulkCreate(
+          categoryIds.map((categoryId) => ({
+            digitalModelId: model.id,
+            categoryId,
+          })),
+          { transaction },
+        );
+      }
+
+      await model.reload({
+        include: [
+          {
+            model: Category,
+            as: "categories",
+            attributes: ["id", "name", "slug"],
+            through: {
+              attributes: [],
+            },
+          },
+        ],
+        transaction,
+      });
+
+      return model;
+    });
   }
 
   public async getPublished(
@@ -255,55 +271,62 @@ export class DigitalModelService extends BaseService<DigitalModel> {
     sellerId: string,
     data: UpdateDigitalModelData,
   ): Promise<DigitalModel> {
-    const model = await this.model.findByPk(id);
+    return sequelize.transaction(async (transaction) => {
+      const model = await this.model.findByPk(id, { transaction });
 
-    if (!model) {
-      throw new AppError("Modelo digital não encontrado.", 404);
-    }
+      if (!model) {
+        throw new AppError("Modelo digital não encontrado.", 404);
+      }
 
-    if (model.sellerId !== sellerId) {
-      throw new AppError("Você não pode alterar este modelo.", 403);
-    }
+      if (model.sellerId !== sellerId) {
+        throw new AppError("Você não pode alterar este modelo.", 403);
+      }
 
-    const { categoryIds, ...modelData } = data;
+      const { categoryIds, ...modelData } = data;
 
-    await model.update(modelData);
+      await model.update(modelData, { transaction });
 
-    if (categoryIds !== undefined) {
-      const uniqueCategoryIds = [...new Set(categoryIds)];
+      if (categoryIds !== undefined) {
+        const uniqueCategoryIds = [...new Set(categoryIds)];
 
-      await this.validateCategories(uniqueCategoryIds);
+        if (uniqueCategoryIds.length > 0) {
+          await this.validateCategories(uniqueCategoryIds, transaction);
+        }
 
-      await DigitalModelCategory.destroy({
-        where: {
-          digitalModelId: model.id,
-        },
+        await DigitalModelCategory.destroy({
+          where: {
+            digitalModelId: model.id,
+          },
+          transaction,
+        });
+
+        if (uniqueCategoryIds.length > 0) {
+          await DigitalModelCategory.bulkCreate(
+            uniqueCategoryIds.map((categoryId) => ({
+              digitalModelId: model.id,
+              categoryId,
+            })),
+            { transaction },
+          );
+        }
+      }
+
+      await model.reload({
+        include: [
+          {
+            model: Category,
+            as: "categories",
+            attributes: ["id", "name", "slug"],
+            through: {
+              attributes: [],
+            },
+          },
+        ],
+        transaction,
       });
 
-      if (uniqueCategoryIds.length > 0) {
-        await DigitalModelCategory.bulkCreate(
-          uniqueCategoryIds.map((categoryId) => ({
-            digitalModelId: model.id,
-            categoryId,
-          })),
-        );
-      }
-    }
-
-    await model.reload({
-      include: [
-        {
-          model: Category,
-          as: "categories",
-          attributes: ["id", "name", "slug"],
-          through: {
-            attributes: [],
-          },
-        },
-      ],
+      return model;
     });
-
-    return model;
   }
 
   public async archive(id: string, sellerId: string): Promise<DigitalModel> {
