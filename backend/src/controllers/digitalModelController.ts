@@ -2,7 +2,10 @@ import { Request, Response } from "express";
 import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import { DigitalModel, DigitalModelStatus } from "../models/DigitalModel";
-import { DigitalModelService } from "../services/digitalModelService";
+import {
+  CatalogQuery,
+  DigitalModelService,
+} from "../services/digitalModelService";
 import { BaseController } from "./baseController";
 import { Category } from "../models/Category";
 
@@ -62,11 +65,66 @@ export class DigitalModelController extends BaseController<DigitalModel> {
     return id;
   }
 
-  public getPublished = async (_req: Request, res: Response) => {
-    const models = await this.digitalModelService.getPublished();
+  private parseCatalogQuery(req: Request): CatalogQuery {
+    const { search, category, minPrice, maxPrice, sort, page, limit } =
+      req.query;
+
+    const query: CatalogQuery = {};
+
+    if (typeof search === "string" && search.trim()) {
+      query.search = search.trim();
+    }
+
+    if (typeof category === "string" && category.trim()) {
+      query.category = category.trim();
+    }
+
+    if (typeof minPrice === "string") {
+      const parsed = Number(minPrice);
+      if (Number.isInteger(parsed) && parsed >= 0) {
+        query.minPrice = parsed;
+      }
+    }
+
+    if (typeof maxPrice === "string") {
+      const parsed = Number(maxPrice);
+      if (Number.isInteger(parsed) && parsed >= 0) {
+        query.maxPrice = parsed;
+      }
+    }
+
+    const validSorts = ["price_asc", "price_desc", "newest", "oldest"] as const;
+    if (
+      typeof sort === "string" &&
+      validSorts.includes(sort as (typeof validSorts)[number])
+    ) {
+      query.sort = sort as CatalogQuery["sort"];
+    }
+
+    if (typeof page === "string") {
+      const parsed = Number(page);
+      if (Number.isInteger(parsed) && parsed >= 1) {
+        query.page = parsed;
+      }
+    }
+
+    if (typeof limit === "string") {
+      const parsed = Number(limit);
+      if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 100) {
+        query.limit = parsed;
+      }
+    }
+
+    return query;
+  }
+
+  public getPublished = async (req: Request, res: Response) => {
+    const query = this.parseCatalogQuery(req);
+    const result = await this.digitalModelService.getPublished(query);
 
     return res.status(200).json({
-      data: models.map((model) => this.serialize(model)),
+      data: result.items.map((model) => this.serialize(model)),
+      pagination: result.pagination,
     });
   };
 

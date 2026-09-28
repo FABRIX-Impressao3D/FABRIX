@@ -4,6 +4,7 @@ import { User } from "../models/User";
 import { Category } from "../models/Category";
 import { DigitalModelCategory } from "../models/DigitalModelCategory";
 import { BaseService } from "./baseService";
+import { Op } from "sequelize";
 
 interface CreateDigitalModelData {
   sellerId: string;
@@ -23,6 +24,26 @@ export interface UpdateDigitalModelData {
   thumbnailUrl?: string | null;
   status?: DigitalModelStatus;
   categoryIds?: string[];
+}
+
+export interface CatalogQuery {
+  search?: string;
+  category?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  sort?: "price_asc" | "price_desc" | "newest" | "oldest";
+  page?: number;
+  limit?: number;
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  pagination: {
+    page: number;
+    limit: number;
+    totalItems: number;
+    totalPages: number;
+  };
 }
 
 export class DigitalModelService extends BaseService<DigitalModel> {
@@ -84,32 +105,96 @@ export class DigitalModelService extends BaseService<DigitalModel> {
     return model;
   }
 
-  public async getPublished(): Promise<DigitalModel[]> {
-    return this.model.findAll({
-      where: {
-        status: "published",
-      },
+  public async getPublished(
+    query: CatalogQuery,
+  ): Promise<PaginatedResult<DigitalModel>> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const offset = (page - 1) * limit;
+
+    const where: Record<string, unknown> = {
+      status: "published",
+    };
+
+    if (query.search) {
+      const searchPattern = `%${query.search}%`;
+      where[Op.or as unknown as string] = [
+        { title: { [Op.iLike]: searchPattern } },
+        { description: { [Op.iLike]: searchPattern } },
+      ];
+    }
+
+    if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+      const priceCondition: Record<symbol, number> = {};
+
+      if (query.minPrice !== undefined) {
+        priceCondition[Op.gte] = query.minPrice;
+      }
+      if (query.maxPrice !== undefined) {
+        priceCondition[Op.lte] = query.maxPrice;
+      }
+
+      where.priceCents = priceCondition;
+    }
+
+    const categoryInclude: Record<string, unknown> = {
+      model: Category,
+      as: "categories",
+      attributes: ["id", "name", "slug"],
+      through: { attributes: [] },
+    };
+
+    if (query.category) {
+      categoryInclude.where = {
+        slug: query.category,
+      };
+      categoryInclude.required = true;
+    }
+
+    let order: [string, string][];
+
+    switch (query.sort) {
+      case "price_asc":
+        order = [["priceCents", "ASC"]];
+        break;
+      case "price_desc":
+        order = [["priceCents", "DESC"]];
+        break;
+      case "oldest":
+        order = [["createdAt", "ASC"]];
+        break;
+      case "newest":
+      default:
+        order = [["createdAt", "DESC"]];
+        break;
+    }
+    const { count, rows } = await this.model.findAndCountAll({
+      where,
       include: [
         {
           model: User,
           as: "seller",
           attributes: ["id", "name"],
-          where: {
-            sellerAuthorized: true,
-          },
+          where: { sellerAuthorized: true },
           required: true,
         },
-        {
-          model: Category,
-          as: "categories",
-          attributes: ["id", "name", "slug"],
-          through: {
-            attributes: [],
-          },
-        },
+        categoryInclude,
       ],
-      order: [["createdAt", "DESC"]],
+      order,
+      limit,
+      offset,
+      distinct: true,
     });
+
+    return {
+      items: rows,
+      pagination: {
+        page,
+        limit,
+        totalItems: count,
+        totalPages: Math.ceil(count / limit),
+      },
+    };
   }
 
   public async getPublishedById(id: string): Promise<DigitalModel> {
