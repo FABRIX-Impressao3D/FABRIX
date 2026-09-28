@@ -6,6 +6,9 @@ import "./models/Category";
 import "./models/DigitalModel";
 import "./models/DigitalModelCategory";
 import "./models/categoryAssociations";
+import "./models/Cart";
+import "./models/CartItem";
+import "./models/cartAssociations";
 
 const startServer = async () => {
   try {
