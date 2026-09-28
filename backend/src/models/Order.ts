@@ -1,7 +1,7 @@
 import { DataTypes, Model, Optional } from "sequelize";
 import { sequelize } from "../config/database";
 
-export type OrderStatus = "pending_payment" | "completed" | "canceled";
+export type OrderStatus = "pending_payment" | "paid" | "canceled";
 
 interface OrderAttributes {
   id: string;

@@ -9,7 +9,7 @@ module.exports = {
         allowNull: false,
         primaryKey: true,
       },
-      buyerId: {
+      buyer_id: {
         type: Sequelize.UUID,
         allowNull: false,
         references: {
@@ -40,7 +40,7 @@ module.exports = {
       },
     });
 
-    await queryInterface.addIndex("orders", ["buyerId"]);
+    await queryInterface.addIndex("orders", ["buyer_id"]);
     await queryInterface.addIndex("orders", ["status"]);
   },
 
