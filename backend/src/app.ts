@@ -5,6 +5,7 @@ import { userRoutes } from "./routes/userRoutes";
 import { authRoutes } from "./routes/authRoutes";
 import { categoryRoutes } from "./routes/categoryRoutes";
 import { cartRoutes } from "./routes/cartRoutes";
+import { orderRoutes } from "./routes/orderRoutes";
 import express from "express";
 
 const app = express();
@@ -17,6 +18,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/digital-models", digitalModelRoutes);
 app.use("/api/cart", cartRoutes);
+app.use("/api/orders", orderRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

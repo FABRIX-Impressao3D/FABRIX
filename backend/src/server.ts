@@ -9,6 +9,9 @@ import "./models/categoryAssociations";
 import "./models/Cart";
 import "./models/CartItem";
 import "./models/cartAssociations";
+import "./models/Order";
+import "./models/OrdemItem";
+import "./models/orderAssociations";
 
 const startServer = async () => {
   try {
