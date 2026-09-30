@@ -12,6 +12,8 @@ import "./models/cartAssociations";
 import "./models/Order";
 import "./models/OrdemItem";
 import "./models/orderAssociations";
+import "./models/Payment";
+import "./models/paymentAssociations";
 
 const startServer = async () => {
   try {

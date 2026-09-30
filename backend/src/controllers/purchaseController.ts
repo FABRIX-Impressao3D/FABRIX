@@ -3,7 +3,7 @@ import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import { PurchaseService } from "../services/purchaseService";
 
-class PurchaseController {
+export class PurchaseController {
   private readonly purchaseService: PurchaseService;
 
   constructor() {
