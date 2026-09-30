@@ -14,6 +14,8 @@ import "./models/OrdemItem";
 import "./models/orderAssociations";
 import "./models/Payment";
 import "./models/paymentAssociations";
+import "./models/PrintRequest";
+import "./models/printRequestAssociations";
 
 const startServer = async () => {
   try {
