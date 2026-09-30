@@ -1,0 +1,186 @@
+import { DataTypes, Model, Optional } from "sequelize";
+import { sequelize } from "../config/database";
+
+export type PrintMaterial = "pla" | "abs" | "petg" | "resin" | "tpu";
+export type PrintRequestStatus =
+  | "requested"
+  | "quoted"
+  | "paid"
+  | "in_production"
+  | "shipped"
+  | "delivered"
+  | "canceled";
+
+interface PrintRequestAttributes {
+  id: string;
+  userId: string;
+  digitalModelId: string | null;
+  customFileKey: string | null;
+  material: PrintMaterial;
+  color: string;
+  infillPercentage: number;
+  layerHeightMm: number;
+  quantity: number;
+  notes: string | null;
+  shippingAddress: string;
+  trackingCode: string | null;
+  estimatedPriceCents: number;
+  status: PrintRequestStatus;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+type PrintRequestCreationAttributes = Optional<
+  PrintRequestAttributes,
+  | "id"
+  | "digitalModelId"
+  | "customFileKey"
+  | "material"
+  | "color"
+  | "infillPercentage"
+  | "layerHeightMm"
+  | "quantity"
+  | "notes"
+  | "trackingCode"
+  | "status"
+  | "createdAt"
+  | "updatedAt"
+>;
+
+export class PrintRequest
+  extends Model<PrintRequestAttributes, PrintRequestCreationAttributes>
+  implements PrintRequestAttributes
+{
+  declare id: string;
+  declare userId: string;
+  declare digitalModelId: string | null;
+  declare customFileKey: string | null;
+  declare material: PrintMaterial;
+  declare color: string;
+  declare infillPercentage: number;
+  declare layerHeightMm: number;
+  declare quantity: number;
+  declare notes: string | null;
+  declare shippingAddress: string;
+  declare trackingCode: string | null;
+  declare estimatedPriceCents: number;
+  declare status: PrintRequestStatus;
+  declare createdAt: Date;
+  declare updatedAt: Date;
+}
+
+PrintRequest.init(
+  {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      allowNull: false,
+      primaryKey: true,
+    },
+    userId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: "user_id",
+    },
+    digitalModelId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: "digital_model_id",
+    },
+    customFileKey: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      field: "custom_file_key",
+    },
+    material: {
+      type: DataTypes.ENUM("pla", "abs", "petg", "resin", "tpu"),
+      allowNull: false,
+      defaultValue: "pla",
+    },
+    color: {
+      type: DataTypes.STRING(50),
+      allowNull: false,
+      defaultValue: "Preto",
+    },
+    infillPercentage: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 20,
+      field: "infill_percentage",
+      validate: {
+        min: 10,
+        max: 100,
+        isInt: true,
+      },
+    },
+    layerHeightMm: {
+      type: DataTypes.DECIMAL(3, 2),
+      allowNull: false,
+      defaultValue: 0.2,
+      field: "layer_height_mm",
+    },
+    quantity: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 1,
+      validate: {
+        min: 1,
+        isInt: true,
+      },
+    },
+    notes: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    shippingAddress: {
+      type: DataTypes.TEXT,
+      allowNull: false,
+      field: "shipping_address",
+    },
+    trackingCode: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      field: "tracking_code",
+    },
+    estimatedPriceCents: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      field: "estimated_price_cents",
+      validate: {
+        min: 0,
+        isInt: true,
+      },
+    },
+    status: {
+      type: DataTypes.ENUM(
+        "requested",
+        "quoted",
+        "paid",
+        "in_production",
+        "shipped",
+        "delivered",
+        "canceled",
+      ),
+      allowNull: false,
+      defaultValue: "requested",
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
+      field: "created_at",
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
+      field: "updated_at",
+    },
+  },
+  {
+    sequelize,
+    tableName: "print_requests",
+    timestamps: true,
+    underscored: true,
+  },
+);
