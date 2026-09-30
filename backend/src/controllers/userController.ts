@@ -22,6 +22,7 @@ export class UserController extends BaseController<User> {
       name: user.name,
       email: user.email,
       sellerAuthorized: user.sellerAuthorized,
+      isAdmin: user.isAdmin,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };

@@ -66,4 +66,31 @@ export class AuthMiddleware {
     }
     return next();
   };
+
+  public requireAdmin = async (
+    req: AuthenticatedRequest,
+    _res: Response,
+    next: NextFunction,
+  ) => {
+    if (!req.userId) {
+      return next(new AppError("Usuário não autenticado", 401));
+    }
+
+    const user = await User.findByPk(req.userId);
+
+    if (!user) {
+      return next(new AppError("Usuário não encontrado", 404));
+    }
+
+    if (!user.isAdmin) {
+      return next(
+        new AppError(
+          "Acesso negado. Apenas administradores podem executar esta ação.",
+          403,
+        ),
+      );
+    }
+
+    return next();
+  };
 }

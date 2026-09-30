@@ -6,13 +6,33 @@ const sellerApplicationRoutes = Router();
 const sellerApplicationController = new SellerApplicationController();
 const authMiddleware = new AuthMiddleware();
 
+// Todas as rotas de solicitação de vendedor exigem autenticação
 sellerApplicationRoutes.use(authMiddleware.authenticate);
 
+// Rotas do Usuário Comum
 sellerApplicationRoutes.post("/", sellerApplicationController.create);
 sellerApplicationRoutes.get("/mine", sellerApplicationController.getMine);
-sellerApplicationRoutes.get("/", sellerApplicationController.getAll);
-sellerApplicationRoutes.get("/:id", sellerApplicationController.getById);
-sellerApplicationRoutes.patch("/:id/approve", sellerApplicationController.approve);
-sellerApplicationRoutes.patch("/:id/reject", sellerApplicationController.reject);
+
+// Rotas Exclusivas do Administrador
+sellerApplicationRoutes.get(
+  "/",
+  authMiddleware.requireAdmin,
+  sellerApplicationController.getAll,
+);
+sellerApplicationRoutes.get(
+  "/:id",
+  authMiddleware.requireAdmin,
+  sellerApplicationController.getById,
+);
+sellerApplicationRoutes.patch(
+  "/:id/approve",
+  authMiddleware.requireAdmin,
+  sellerApplicationController.approve,
+);
+sellerApplicationRoutes.patch(
+  "/:id/reject",
+  authMiddleware.requireAdmin,
+  sellerApplicationController.reject,
+);
 
 export { sellerApplicationRoutes };

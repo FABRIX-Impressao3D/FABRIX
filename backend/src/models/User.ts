@@ -7,13 +7,14 @@ interface UserAttributes {
   email: string;
   passwordHash: string;
   sellerAuthorized: boolean;
+  isAdmin: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
 
 type UserCreationAttributes = Optional<
   UserAttributes,
-  "id" | "sellerAuthorized" | "createdAt" | "updatedAt"
+  "id" | "sellerAuthorized" | "isAdmin" | "createdAt" | "updatedAt"
 >;
 
 export class User
@@ -25,6 +26,7 @@ export class User
   declare email: string;
   declare passwordHash: string;
   declare sellerAuthorized: boolean;
+  declare isAdmin: boolean;
   declare createdAt: Date;
   declare updatedAt: Date;
 }
@@ -56,6 +58,12 @@ User.init(
       allowNull: false,
       defaultValue: false,
       field: "seller_authorized",
+    },
+    isAdmin: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+      field: "is_admin",
     },
     createdAt: {
       type: DataTypes.DATE,
