@@ -18,18 +18,29 @@ import {
 
 export class S3StorageProvider implements IStorageProvider {
   private readonly client: S3Client;
+  private readonly signingClient: S3Client;
   private bucketReady?: Promise<void>;
 
   constructor() {
-    this.client = new S3Client({
+    const clientOptions = {
       region: env.storage.region,
-      endpoint: env.storage.endpoint,
       forcePathStyle: env.storage.forcePathStyle,
       credentials: {
         accessKeyId: env.storage.accessKeyId,
         secretAccessKey: env.storage.secretAccessKey,
       },
+    };
+
+    this.client = new S3Client({
+      ...clientOptions,
+      endpoint: env.storage.endpoint,
     });
+    this.signingClient = env.storage.publicEndpoint
+      ? new S3Client({
+          ...clientOptions,
+          endpoint: env.storage.publicEndpoint,
+        })
+      : this.client;
   }
 
   private async ensureBucket(): Promise<void> {
@@ -176,7 +187,7 @@ export class S3StorageProvider implements IStorageProvider {
 
     await this.ensureBucket();
     return getSignedUrl(
-      this.client,
+      this.signingClient,
       new GetObjectCommand({
         Bucket: env.storage.bucketName,
         Key: fileKey,
