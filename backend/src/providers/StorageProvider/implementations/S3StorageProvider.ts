@@ -46,22 +46,88 @@ export class S3StorageProvider implements IStorageProvider {
   }
 
   private async createBucketIfMissing(): Promise<void> {
-    try {
-      await this.client.send(
-        new HeadBucketCommand({ Bucket: env.storage.bucketName }),
-      );
-    } catch {
+    let lastError: unknown;
+
+    for (let attempt = 1; attempt <= 10; attempt += 1) {
       try {
         await this.client.send(
-          new CreateBucketCommand({ Bucket: env.storage.bucketName }),
+          new HeadBucketCommand({ Bucket: env.storage.bucketName }),
         );
+        return;
       } catch (error) {
-        throw new AppError(
-          "Não foi possível preparar o bucket de armazenamento.",
-          503,
-        );
+        lastError = error;
+
+        if (!this.isBucketMissingError(error)) {
+          if (attempt < 10) {
+            await this.wait(500);
+            continue;
+          }
+
+          throw new AppError(
+            "Não foi possível conectar ao armazenamento.",
+            503,
+          );
+        }
+
+        try {
+          await this.client.send(
+            new CreateBucketCommand({ Bucket: env.storage.bucketName }),
+          );
+          return;
+        } catch (createError) {
+          if (this.isBucketAlreadyOwnedError(createError)) {
+            return;
+          }
+
+          lastError = createError;
+          if (attempt < 10) {
+            await this.wait(500);
+            continue;
+          }
+        }
       }
     }
+
+    console.error("Falha ao preparar o bucket de armazenamento.", lastError);
+    throw new AppError(
+      "Não foi possível preparar o bucket de armazenamento.",
+      503,
+    );
+  }
+
+  private isBucketMissingError(error: unknown): boolean {
+    if (!error || typeof error !== "object") {
+      return false;
+    }
+
+    const candidate = error as {
+      name?: string;
+      Code?: string;
+      $metadata?: { httpStatusCode?: number };
+    };
+
+    return (
+      candidate.$metadata?.httpStatusCode === 404 ||
+      candidate.name === "NotFound" ||
+      candidate.name === "NoSuchBucket" ||
+      candidate.Code === "NoSuchBucket"
+    );
+  }
+
+  private isBucketAlreadyOwnedError(error: unknown): boolean {
+    if (!error || typeof error !== "object") {
+      return false;
+    }
+
+    const candidate = error as { name?: string; Code?: string };
+    return (
+      candidate.name === "BucketAlreadyOwnedByYou" ||
+      candidate.Code === "BucketAlreadyOwnedByYou"
+    );
+  }
+
+  private wait(milliseconds: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, milliseconds));
   }
 
   public async uploadFile(file: StorageFile, folder: string): Promise<string> {
