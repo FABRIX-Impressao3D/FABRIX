@@ -7,10 +7,14 @@ const userController = new UserController();
 const authMiddleware = new AuthMiddleware();
 
 userRoutes.post("/", userController.create);
-userRoutes.get("/all", userController.getAll);
 
 userRoutes.use(authMiddleware.authenticate);
 
 userRoutes.get("/me", userController.getMe);
+userRoutes.get(
+  "/all",
+  authMiddleware.requireAdmin,
+  userController.getAll,
+);
 
 export { userRoutes };

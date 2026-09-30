@@ -109,9 +109,25 @@ export class PrintRequestService extends BaseService<PrintRequest> {
     }
 
     if (data.digitalModelId) {
-      const model = await DigitalModel.findByPk(data.digitalModelId);
+      const model = await DigitalModel.findByPk(data.digitalModelId, {
+        include: [
+          {
+            model: User,
+            as: "seller",
+            attributes: ["id", "sellerAuthorized"],
+          },
+        ],
+      });
       if (!model) {
         throw new AppError("Modelo digital informado não foi encontrado.", 404);
+      }
+
+      const seller = model.get("seller") as User | undefined;
+      if (model.status !== "published" || !seller?.sellerAuthorized) {
+        throw new AppError(
+          "O modelo digital informado não está disponível para impressão.",
+          400,
+        );
       }
     }
 
