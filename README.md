@@ -1,75 +1,55 @@
-# React + TypeScript + Vite
+# 🖨️ FABRIX
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+> **Conectando criatividade, tecnologia e fabricação digital em um só lugar.**
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 🌟 O que é a FABRIX?
 
-## React Compiler
+A **FABRIX** é uma plataforma e ecossistema digital desenvolvido para aproximar criadores, designers 3D, makers e entusiastas da impressão 3D. 
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Nosso objetivo é transformar a maneira como modelos tridimensionais são compartilhados, descobertos e comercializados, oferecendo um ambiente moderno, acessível e intuitivo para quem cria e para quem imprime.
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## 🎯 Nossa Missão e Visão
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- **Democratizar a Fabricação Digital:** Tornar o acesso a projetos e arquivos 3D de qualidade simples e direto para qualquer pessoa ou laboratório maker.
+- **Valorizar Designers e Criadores:** Proporcionar uma vitrine justa e eficiente para que modeladores e artistas 3D monetizem suas criações e alcancem novos públicos.
+- **Fortalecer a Comunidade Maker:** Estimular a inovação, o aprendizado contínuo e a troca de conhecimento no universo da impressão 3D.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+---
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## ✨ O que você encontra na FABRIX?
 
-```
+| Recurso | Descrição |
+| :--- | :--- |
+| 🛍️ **Marketplace de Modelos 3D** | Catálogo diversificado com modelos digitais prontos para impressão. |
+| 🗂️ **Categorias Variadas** | Projetos organizados em Decoração, Ferramentas, Jogos, Miniaturas, Utilidades, Cosplay e muito mais. |
+| 🎨 **Área do Criador** | Ferramentas para upload, precificação, gestão de portfólio e acompanhamento de vendas. |
+| 💳 **Experiência Ágil de Compra** | Carrinho de compras, checkout simplificado e acesso rápido aos arquivos digitais adquiridos. |
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+---
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## 🏗️ Estrutura do Ecossistema
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+A organização FABRIX é composta por diferentes módulos integrados que garantem uma experiência fluida:
 
-```
+- **🌐 Interface Web (Frontend):** Aplicação interativa, responsiva e amigável para navegação, busca de modelos e gerenciamento de perfil.
+- **⚙️ Serviços & API (Backend):** Núcleo de gerenciamento de usuários, catálogo de modelos, processamento de pedidos e autenticação segura.
+
+---
+
+## 🤝 Faça Parte da Comunidade
+
+A FABRIX acredita no poder da colaboração e da cultura maker. Seja você um designer experiente, um operador de impressora 3D ou um entusiasta dando os primeiros passos no mundo 3D:
+
+- Compartilhe suas ideias e feedbacks.
+- Explore novas possibilidades de fabricação digital.
+- Ajude a moldar o futuro da impressão 3D com a gente!
+
+---
+
+<div align="center">
+  <sub>Feito com paixão pela impressão 3D e fabricação digital • <strong>FABRIX</strong></sub>
+</div>
