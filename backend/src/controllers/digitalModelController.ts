@@ -198,6 +198,10 @@ export class DigitalModelController extends BaseController<DigitalModel> {
       throw new AppError("O Arquivo do modelo é obrigatório.", 400);
     }
 
+    if (!normalizedFileKey.startsWith("models/")) {
+      throw new AppError("A chave do arquivo do modelo é inválida.", 400);
+    }
+
     if (
       thumbnailUrl !== undefined &&
       thumbnailUrl !== null &&
@@ -298,7 +302,12 @@ export class DigitalModelController extends BaseController<DigitalModel> {
         throw new AppError("O arquivo do modelo não pode estar vazio.", 400);
       }
 
-      data.fileKey = fileKey.trim();
+      const normalizedFileKey = fileKey.trim();
+      if (!normalizedFileKey.startsWith("models/")) {
+        throw new AppError("A chave do arquivo do modelo é inválida.", 400);
+      }
+
+      data.fileKey = normalizedFileKey;
     }
 
     if (thumbnailUrl !== undefined) {

@@ -10,6 +10,7 @@ import { paymentRoutes } from "./routes/paymentRoutes";
 import { purchaseRoutes } from "./routes/purchaseRoutes";
 import { printRequestRoutes } from "./routes/printRequestRoutes";
 import { sellerApplicationRoutes } from "./routes/sellerApplicationRoutes";
+import { uploadRoutes } from "./routes/uploadRoutes";
 import express from "express";
 
 const app = express();
@@ -27,6 +28,7 @@ app.use("/api/payments", paymentRoutes);
 app.use("/api/purchases", purchaseRoutes);
 app.use("/api/print-requests", printRequestRoutes);
 app.use("/api/seller-applications", sellerApplicationRoutes);
+app.use("/api/uploads", uploadRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

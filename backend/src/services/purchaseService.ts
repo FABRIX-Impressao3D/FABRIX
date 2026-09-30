@@ -4,6 +4,7 @@ import { DigitalModel } from "../models/DigitalModel";
 import { OrderItem } from "../models/OrdemItem";
 import { Order } from "../models/Order";
 import { User } from "../models/User";
+import { storageProvider } from "../providers/StorageProvider/implementations/S3StorageProvider";
 
 export interface DownloadAuthorizationResult {
   digitalModelId: string;
@@ -11,6 +12,7 @@ export interface DownloadAuthorizationResult {
   fileKey: string;
   authorizedAt: Date;
   accessType: "buyer" | "seller";
+  downloadUrl: string;
 }
 
 export class PurchaseService {
@@ -96,6 +98,7 @@ export class PurchaseService {
         fileKey: model.fileKey,
         authorizedAt: new Date(),
         accessType: "seller",
+        downloadUrl: await storageProvider.getDownloadUrl(model.fileKey),
       };
     }
 
@@ -129,6 +132,7 @@ export class PurchaseService {
       fileKey: model.fileKey,
       authorizedAt: new Date(),
       accessType: "buyer",
+      downloadUrl: await storageProvider.getDownloadUrl(model.fileKey),
     };
   }
 }
