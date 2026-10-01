@@ -53,6 +53,23 @@ test("payment controller rejects unsupported methods before calling the service"
   assert.equal(serviceCalled, false);
 });
 
+test("payment controller rejects a missing order identifier through shared validation", async () => {
+  const controller = new PaymentController();
+
+  await assert.rejects(
+    controller.processPayment(
+      {
+        body: { orderId: " ", method: "pix" },
+        userId: "buyer-id",
+      } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 &&
+      error.message === "O identificador do pedido é obrigatório.",
+  );
+});
+
 test("payment controller normalizes valid methods before calling the service", async () => {
   const controller = new PaymentController();
   let receivedMethod: string | undefined;
