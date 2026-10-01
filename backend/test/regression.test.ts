@@ -1,0 +1,106 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { PaymentController } from "../src/controllers/paymentController";
+import { AuthMiddleware } from "../src/middlewares/authMiddleware";
+
+const createResponse = () => {
+  let statusCode = 200;
+  let body: unknown;
+
+  return {
+    status(code: number) {
+      statusCode = code;
+      return this;
+    },
+    json(value: unknown) {
+      body = value;
+      return this;
+    },
+    get statusCode() {
+      return statusCode;
+    },
+    get body() {
+      return body;
+    },
+  };
+};
+
+test("payment controller rejects unsupported methods before calling the service", async () => {
+  const controller = new PaymentController();
+  let serviceCalled = false;
+
+  (controller as any).paymentService = {
+    processPayment: async () => {
+      serviceCalled = true;
+    },
+  };
+
+  await assert.rejects(
+    controller.processPayment(
+      {
+        body: { orderId: "order-id", method: "cash" },
+        userId: "buyer-id",
+      } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 &&
+      error.message ===
+        "O método de pagamento deve ser pix, credit_card ou boleto.",
+  );
+
+  assert.equal(serviceCalled, false);
+});
+
+test("payment controller normalizes valid methods before calling the service", async () => {
+  const controller = new PaymentController();
+  let receivedMethod: string | undefined;
+
+  (controller as any).paymentService = {
+    processPayment: async (
+      _buyerId: string,
+      data: { method: string },
+    ) => {
+      receivedMethod = data.method;
+      return {
+        id: "payment-id",
+        orderId: "order-id",
+        amountCents: 100,
+        method: data.method,
+        status: "paid",
+        transactionId: "tx-id",
+        paidAt: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+    },
+  };
+
+  const response = createResponse();
+  await controller.processPayment(
+    {
+      body: { orderId: " order-id ", method: " PIX " },
+      userId: "buyer-id",
+    } as any,
+    response as any,
+  );
+
+  assert.equal(receivedMethod, "pix");
+  assert.equal(response.statusCode, 200);
+});
+
+test("authentication middleware rejects requests without a Bearer token", () => {
+  const middleware = new AuthMiddleware();
+  let receivedError: { statusCode?: number; message?: string } | undefined;
+
+  middleware.authenticate(
+    { headers: {} } as any,
+    {} as any,
+    (error?: unknown) => {
+      receivedError = error as typeof receivedError;
+    },
+  );
+
+  assert.equal(receivedError?.statusCode, 401);
+  assert.equal(receivedError?.message, "Token de autenticação não informado");
+});

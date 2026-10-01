@@ -41,12 +41,22 @@ export class PaymentController {
     }
 
     if (typeof method !== "string" || !method.trim()) {
-      throw new AppError("O método de pagemento é obrigatório.", 400);
+      throw new AppError("O método de pagamento é obrigatório.", 400);
+    }
+
+    const normalizedMethod = method.trim().toLowerCase();
+    const validMethods: PaymentMethod[] = ["pix", "credit_card", "boleto"];
+
+    if (!validMethods.includes(normalizedMethod as PaymentMethod)) {
+      throw new AppError(
+        "O método de pagamento deve ser pix, credit_card ou boleto.",
+        400,
+      );
     }
 
     const payment = await this.paymentService.processPayment(buyerId, {
       orderId: orderId.trim(),
-      method: method.trim() as PaymentMethod,
+      method: normalizedMethod as PaymentMethod,
     });
 
     return res.status(200).json({
