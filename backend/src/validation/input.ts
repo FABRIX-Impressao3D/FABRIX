@@ -37,3 +37,25 @@ export const requireEmail = (value: unknown, message: string): string => {
 
   return normalizedValue;
 };
+
+export const requireOptionalUrl = (
+  value: unknown,
+  message: string,
+): string | null => {
+  if (value === undefined || value === null) {
+    return null;
+  }
+
+  const normalizedValue = requireTrimmedString(value, message);
+
+  try {
+    const url = new URL(normalizedValue);
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      throw new Error("Unsupported URL protocol");
+    }
+  } catch {
+    throw new AppError(message, 400);
+  }
+
+  return normalizedValue;
+};

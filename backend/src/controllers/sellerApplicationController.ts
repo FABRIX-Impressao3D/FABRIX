@@ -7,6 +7,10 @@ import {
   SellerApplicationStatus,
 } from "../models/SellerApplication";
 import { User } from "../models/User";
+import {
+  requireOptionalUrl,
+  requireTrimmedString,
+} from "../validation/input";
 
 export class SellerApplicationController {
   private readonly sellerApplicationService: SellerApplicationService;
@@ -59,19 +63,35 @@ export class SellerApplicationController {
     const userId = this.getUserId(req);
     const { storeName, bio, portfolioUrl } = req.body;
 
-    if (typeof storeName !== "string" || !storeName.trim()) {
-      throw new AppError("O nome da loja ou marca é obrigatório.", 400);
+    const normalizedStoreName = requireTrimmedString(
+      storeName,
+      "O nome da loja ou marca é obrigatório.",
+    );
+    if (normalizedStoreName.length > 100) {
+      throw new AppError(
+        "O nome da loja ou marca pode ter no máximo 100 caracteres.",
+        400,
+      );
     }
 
-    if (typeof bio !== "string" || !bio.trim()) {
-      throw new AppError("A biografia ou experiência é obrigatória.", 400);
+    const normalizedBio = requireTrimmedString(
+      bio,
+      "A biografia ou experiência é obrigatória.",
+    );
+    if (normalizedBio.length > 2000) {
+      throw new AppError(
+        "A biografia ou experiência pode ter no máximo 2000 caracteres.",
+        400,
+      );
     }
 
     const application = await this.sellerApplicationService.create(userId, {
-      storeName: storeName.trim(),
-      bio: bio.trim(),
-      portfolioUrl:
-        typeof portfolioUrl === "string" ? portfolioUrl.trim() : null,
+      storeName: normalizedStoreName,
+      bio: normalizedBio,
+      portfolioUrl: requireOptionalUrl(
+        portfolioUrl,
+        "A URL do portfólio deve ser HTTP ou HTTPS.",
+      ),
     });
 
     return res.status(201).json({

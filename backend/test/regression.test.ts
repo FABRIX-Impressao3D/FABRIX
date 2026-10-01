@@ -4,6 +4,7 @@ import { PaymentController } from "../src/controllers/paymentController";
 import { AuthMiddleware } from "../src/middlewares/authMiddleware";
 import { isDigitalModelAvailableForPrint } from "../src/services/printRequestService";
 import { UserController } from "../src/controllers/userController";
+import { SellerApplicationController } from "../src/controllers/sellerApplicationController";
 
 const createResponse = () => {
   let statusCode = 200;
@@ -202,6 +203,87 @@ test("user registration normalizes valid name and email", async () => {
     name: "Ada Lovelace",
     email: "ada@example.com",
     password: "password",
+  });
+  assert.equal(response.statusCode, 201);
+});
+
+test("seller application rejects an overlong store name", async () => {
+  const controller = new SellerApplicationController();
+
+  await assert.rejects(
+    controller.create(
+      {
+        userId: "user-id",
+        body: {
+          storeName: "A".repeat(101),
+          bio: "Bio",
+        },
+      } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 &&
+      error.message ===
+        "O nome da loja ou marca pode ter no máximo 100 caracteres.",
+  );
+});
+
+test("seller application rejects an invalid portfolio URL", async () => {
+  const controller = new SellerApplicationController();
+
+  await assert.rejects(
+    controller.create(
+      {
+        userId: "user-id",
+        body: {
+          storeName: "Fabrix",
+          bio: "Bio",
+          portfolioUrl: "javascript:alert(1)",
+        },
+      } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 &&
+      error.message === "A URL do portfólio deve ser HTTP ou HTTPS.",
+  );
+});
+
+test("seller application normalizes a valid payload", async () => {
+  const controller = new SellerApplicationController();
+  let receivedData: Record<string, unknown> | undefined;
+
+  (controller as any).sellerApplicationService = {
+    create: async (_userId: string, data: Record<string, unknown>) => {
+      receivedData = data;
+      return {
+        id: "application-id",
+        userId: "user-id",
+        ...data,
+        get: () => undefined,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+    },
+  };
+
+  const response = createResponse();
+  await controller.create(
+    {
+      userId: "user-id",
+      body: {
+        storeName: " Fabrix 3D ",
+        bio: " Modelos para impressão ",
+        portfolioUrl: " https://example.com/portfolio ",
+      },
+    } as any,
+    response as any,
+  );
+
+  assert.deepEqual(receivedData, {
+    storeName: "Fabrix 3D",
+    bio: "Modelos para impressão",
+    portfolioUrl: "https://example.com/portfolio",
   });
   assert.equal(response.statusCode, 201);
 });
