@@ -84,3 +84,28 @@ export const requireStringArray = (
 
   return value.map((item) => item.trim());
 };
+
+export const requireUuid = (value: unknown, message: string): string => {
+  const normalizedValue = requireTrimmedString(value, message);
+
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      normalizedValue,
+    )
+  ) {
+    throw new AppError(message, 400);
+  }
+
+  return normalizedValue;
+};
+
+export const requireUuidArray = (
+  value: unknown,
+  message: string,
+): string[] => {
+  if (!Array.isArray(value)) {
+    throw new AppError(message, 400);
+  }
+
+  return value.map((item) => requireUuid(item, message));
+};

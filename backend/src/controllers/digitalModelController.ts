@@ -11,8 +11,9 @@ import { Category } from "../models/Category";
 import {
   requireNonNegativeInteger,
   requireOptionalUrl,
-  requireStringArray,
   requireTrimmedString,
+  requireUuid,
+  requireUuidArray,
 } from "../validation/input";
 
 export class DigitalModelController extends BaseController<DigitalModel> {
@@ -65,10 +66,7 @@ export class DigitalModelController extends BaseController<DigitalModel> {
   private getId(req: Request): string {
     const { id } = req.params;
 
-    if (typeof id !== "string") {
-      throw new AppError("Identificador inválido.", 400);
-    }
-    return id;
+    return requireUuid(id, "Identificador inválido.");
   }
 
   private parseCatalogQuery(req: Request): CatalogQuery {
@@ -199,9 +197,9 @@ export class DigitalModelController extends BaseController<DigitalModel> {
     const normalizedCategoryIds =
       categoryIds === undefined
         ? undefined
-        : requireStringArray(
+        : requireUuidArray(
             categoryIds,
-            "categoryIds deve ser um array de identificadores não vazios.",
+            "categoryIds deve conter identificadores UUID válidos.",
           );
 
     const model = await this.digitalModelService.create({
@@ -307,9 +305,9 @@ export class DigitalModelController extends BaseController<DigitalModel> {
     }
 
     if (categoryIds !== undefined) {
-      data.categoryIds = requireStringArray(
+      data.categoryIds = requireUuidArray(
         categoryIds,
-        "categoryIds deve ser um array de identificadores não vazios.",
+        "categoryIds deve conter identificadores UUID válidos.",
       );
     }
 

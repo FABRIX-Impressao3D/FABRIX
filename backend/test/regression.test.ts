@@ -369,7 +369,10 @@ test("digital model creation normalizes valid fields and categories", async () =
         priceCents: 1000,
         fileKey: " models/model.stl ",
         thumbnailUrl: " https://example.com/model.png ",
-        categoryIds: [" category-a ", "category-b"],
+        categoryIds: [
+          " 11111111-1111-4111-8111-111111111111 ",
+          "22222222-2222-4222-8222-222222222222",
+        ],
       },
     } as any,
     response as any,
@@ -382,7 +385,10 @@ test("digital model creation normalizes valid fields and categories", async () =
     priceCents: 1000,
     fileKey: "models/model.stl",
     thumbnailUrl: "https://example.com/model.png",
-    categoryIds: ["category-a", "category-b"],
+    categoryIds: [
+      "11111111-1111-4111-8111-111111111111",
+      "22222222-2222-4222-8222-222222222222",
+    ],
   });
   assert.equal(response.statusCode, 201);
 });
@@ -401,7 +407,7 @@ test("digital model update rejects a file key outside the models prefix", async 
     controller.update(
       {
         userId: "seller-id",
-        params: { id: "model-id" },
+        params: { id: "33333333-3333-4333-8333-333333333333" },
         body: { fileKey: "uploads/model.stl" },
       } as any,
       createResponse() as any,
@@ -428,15 +434,15 @@ test("digital model update rejects empty category identifiers", async () => {
     controller.update(
       {
         userId: "seller-id",
-        params: { id: "model-id" },
-        body: { categoryIds: ["category-a", " "] },
+        params: { id: "33333333-3333-4333-8333-333333333333" },
+        body: { categoryIds: ["33333333-3333-4333-8333-333333333333", " "] },
       } as any,
       createResponse() as any,
     ),
     (error: { statusCode?: number; message?: string }) =>
       error.statusCode === 400 &&
       error.message ===
-        "categoryIds deve ser um array de identificadores não vazios.",
+        "categoryIds deve conter identificadores UUID válidos.",
   );
 
   assert.equal(serviceCalled, false);
@@ -477,20 +483,23 @@ test("digital model update normalizes valid fields before calling the service", 
   await controller.update(
     {
       userId: "seller-id",
-      params: { id: "model-id" },
+      params: { id: "44444444-4444-4444-8444-444444444444" },
       body: {
         title: " Updated model ",
         description: " Updated description ",
         priceCents: 2500,
         fileKey: " models/updated.stl ",
         thumbnailUrl: " https://example.com/updated.png ",
-        categoryIds: [" category-a ", "category-b "],
+        categoryIds: [
+          " 55555555-5555-4555-8555-555555555555 ",
+          "66666666-6666-4666-8666-666666666666 ",
+        ],
       },
     } as any,
     response as any,
   );
 
-  assert.equal(receivedId, "model-id");
+  assert.equal(receivedId, "44444444-4444-4444-8444-444444444444");
   assert.equal(receivedSellerId, "seller-id");
   assert.deepEqual(receivedData, {
     title: "Updated model",
@@ -498,7 +507,36 @@ test("digital model update normalizes valid fields before calling the service", 
     priceCents: 2500,
     fileKey: "models/updated.stl",
     thumbnailUrl: "https://example.com/updated.png",
-    categoryIds: ["category-a", "category-b"],
+    categoryIds: [
+      "55555555-5555-4555-8555-555555555555",
+      "66666666-6666-4666-8666-666666666666",
+    ],
   });
   assert.equal(response.statusCode, 200);
+});
+
+test("digital model update rejects an invalid route UUID before calling the service", async () => {
+  const controller = new DigitalModelController();
+  let serviceCalled = false;
+
+  (controller as any).digitalModelService = {
+    update: async () => {
+      serviceCalled = true;
+    },
+  };
+
+  await assert.rejects(
+    controller.update(
+      {
+        userId: "seller-id",
+        params: { id: "model-id" },
+        body: { priceCents: 1000 },
+      } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 && error.message === "Identificador inválido.",
+  );
+
+  assert.equal(serviceCalled, false);
 });
