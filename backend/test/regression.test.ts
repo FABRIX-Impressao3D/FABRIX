@@ -6,6 +6,10 @@ import { isDigitalModelAvailableForPrint } from "../src/services/printRequestSer
 import { UserController } from "../src/controllers/userController";
 import { SellerApplicationController } from "../src/controllers/sellerApplicationController";
 import { DigitalModelController } from "../src/controllers/digitalModelController";
+import { OrderController } from "../src/controllers/orderController";
+import { PrintRequestController } from "../src/controllers/printRequestController";
+import { CartController } from "../src/controllers/cartController";
+import { PurchaseController } from "../src/controllers/purchaseController";
 
 const createResponse = () => {
   let statusCode = 200;
@@ -42,7 +46,10 @@ test("payment controller rejects unsupported methods before calling the service"
   await assert.rejects(
     controller.processPayment(
       {
-        body: { orderId: "order-id", method: "cash" },
+        body: {
+          orderId: "11111111-1111-4111-8111-111111111111",
+          method: "cash",
+        },
         userId: "buyer-id",
       } as any,
       createResponse() as any,
@@ -100,7 +107,10 @@ test("payment controller normalizes valid methods before calling the service", a
   const response = createResponse();
   await controller.processPayment(
     {
-      body: { orderId: " order-id ", method: " PIX " },
+      body: {
+        orderId: " 11111111-1111-4111-8111-111111111111 ",
+        method: " PIX ",
+      },
       userId: "buyer-id",
     } as any,
     response as any,
@@ -531,6 +541,162 @@ test("digital model update rejects an invalid route UUID before calling the serv
         userId: "seller-id",
         params: { id: "model-id" },
         body: { priceCents: 1000 },
+      } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 && error.message === "Identificador inválido.",
+  );
+
+  assert.equal(serviceCalled, false);
+});
+
+test("order controller rejects an invalid route UUID before calling the service", async () => {
+  const controller = new OrderController();
+  let serviceCalled = false;
+
+  (controller as any).orderService = {
+    getByIdAndBuyer: async () => {
+      serviceCalled = true;
+    },
+  };
+
+  await assert.rejects(
+    controller.getById(
+      {
+        userId: "buyer-id",
+        params: { id: "order-id" },
+      } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 && error.message === "Identificador inválido",
+  );
+
+  assert.equal(serviceCalled, false);
+});
+
+test("print request controller rejects an invalid model UUID before calling the service", async () => {
+  const controller = new PrintRequestController();
+  let serviceCalled = false;
+
+  (controller as any).printRequestService = {
+    create: async () => {
+      serviceCalled = true;
+    },
+  };
+
+  await assert.rejects(
+    controller.create(
+      {
+        userId: "user-id",
+        body: {
+          digitalModelId: "model-id",
+          material: "pla",
+          shippingAddress: "Address",
+        },
+      } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 &&
+      error.message === "O identificador do modelo digital é inválido.",
+  );
+
+  assert.equal(serviceCalled, false);
+});
+
+test("cart controller rejects an invalid model UUID before adding an item", async () => {
+  const controller = new CartController();
+  let serviceCalled = false;
+
+  (controller as any).cartService = {
+    addItem: async () => {
+      serviceCalled = true;
+    },
+  };
+
+  await assert.rejects(
+    controller.addItem(
+      {
+        userId: "user-id",
+        body: { digitalModelId: "model-id" },
+      } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 &&
+      error.message === "O identificador do modelo digital é obrigatório.",
+  );
+
+  assert.equal(serviceCalled, false);
+});
+
+test("cart controller rejects an invalid item UUID before removing it", async () => {
+  const controller = new CartController();
+  let serviceCalled = false;
+
+  (controller as any).cartService = {
+    removeItem: async () => {
+      serviceCalled = true;
+    },
+  };
+
+  await assert.rejects(
+    controller.removeItem(
+      {
+        userId: "user-id",
+        params: { id: "item-id" },
+      } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 && error.message === "ID do item inválido.",
+  );
+
+  assert.equal(serviceCalled, false);
+});
+
+test("purchase controller rejects an invalid model UUID before authorizing download", async () => {
+  const controller = new PurchaseController();
+  let serviceCalled = false;
+
+  (controller as any).purchaseService = {
+    getDownloadAuthorization: async () => {
+      serviceCalled = true;
+    },
+  };
+
+  await assert.rejects(
+    controller.getDownloadAuthorization(
+      {
+        userId: "user-id",
+        params: { id: "model-id" },
+      } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 &&
+      error.message === "Identificador do modelo inválido.",
+  );
+
+  assert.equal(serviceCalled, false);
+});
+
+test("seller application admin rejects an invalid UUID before approval", async () => {
+  const controller = new SellerApplicationController();
+  let serviceCalled = false;
+
+  (controller as any).sellerApplicationService = {
+    approve: async () => {
+      serviceCalled = true;
+    },
+  };
+
+  await assert.rejects(
+    controller.approve(
+      {
+        params: { id: "application-id" },
       } as any,
       createResponse() as any,
     ),

@@ -2,6 +2,7 @@ import { Response } from "express";
 import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import { CartService } from "../services/cartService";
+import { requireUuid } from "../validation/input";
 
 export class CartController {
   private readonly cartService: CartService;
@@ -31,14 +32,14 @@ export class CartController {
     const userId = this.getUserId(req);
     const { digitalModelId } = req.body;
 
-    if (typeof digitalModelId !== "string" || !digitalModelId.trim()) {
-      throw new AppError(
-        "O identificador do modelo digital é obrigatório.",
-        400,
-      );
-    }
-
-    const cart = await this.cartService.addItem(userId, digitalModelId.trim());
+    const normalizedDigitalModelId = requireUuid(
+      digitalModelId,
+      "O identificador do modelo digital é obrigatório.",
+    );
+    const cart = await this.cartService.addItem(
+      userId,
+      normalizedDigitalModelId,
+    );
 
     return res.status(201).json({
       data: cart,
@@ -49,11 +50,8 @@ export class CartController {
     const userId = this.getUserId(req);
     const { id } = req.params;
 
-    if (typeof id !== "string" || !id.trim()) {
-      throw new AppError("ID do item inválido.", 400);
-    }
-
-    const cart = await this.cartService.removeItem(userId, id.trim());
+    const normalizedId = requireUuid(id, "ID do item inválido.");
+    const cart = await this.cartService.removeItem(userId, normalizedId);
 
     return res.status(200).json({
       data: cart,

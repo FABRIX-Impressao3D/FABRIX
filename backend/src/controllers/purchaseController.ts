@@ -2,6 +2,7 @@ import { Response } from "express";
 import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import { PurchaseService } from "../services/purchaseService";
+import { requireUuid } from "../validation/input";
 
 export class PurchaseController {
   private readonly purchaseService: PurchaseService;
@@ -33,13 +34,11 @@ export class PurchaseController {
     const userId = this.getUserId(req);
     const { id } = req.params;
 
-    if (!id || typeof id !== "string" || !id.trim()) {
-      throw new AppError("Identificador do modelo inválido.", 400);
-    }
+    const normalizedId = requireUuid(id, "Identificador do modelo inválido.");
 
     const authResult = await this.purchaseService.getDownloadAuthorization(
       userId,
-      id.trim(),
+      normalizedId,
     );
 
     return res.status(200).json({

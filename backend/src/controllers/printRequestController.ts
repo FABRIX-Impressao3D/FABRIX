@@ -4,6 +4,7 @@ import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import { PrintRequestService } from "../services/printRequestService";
 import { PrintRequest, PrintMaterial } from "../models/PrintRequest";
 import { DigitalModel } from "../models/DigitalModel";
+import { requireUuid } from "../validation/input";
 
 export class PrintRequestController {
   private readonly printRequestService: PrintRequestService;
@@ -21,10 +22,7 @@ export class PrintRequestController {
 
   private getId(req: Request): string {
     const { id } = req.params;
-    if (typeof id !== "string" || !id.trim()) {
-      throw new AppError("Identificador inválido.", 400);
-    }
-    return id.trim();
+    return requireUuid(id, "Identificador inválido.");
   }
 
   private serialize(request: PrintRequest) {
@@ -104,7 +102,12 @@ export class PrintRequestController {
 
     const printRequest = await this.printRequestService.create(userId, {
       digitalModelId:
-        typeof digitalModelId === "string" ? digitalModelId.trim() : null,
+        digitalModelId === undefined || digitalModelId === null
+          ? null
+          : requireUuid(
+              digitalModelId,
+              "O identificador do modelo digital é inválido.",
+            ),
       customFileKey:
         typeof customFileKey === "string" ? customFileKey.trim() : null,
       material: material.trim() as PrintMaterial,

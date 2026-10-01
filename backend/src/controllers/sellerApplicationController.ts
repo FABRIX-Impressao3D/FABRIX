@@ -10,6 +10,7 @@ import { User } from "../models/User";
 import {
   requireOptionalUrl,
   requireTrimmedString,
+  requireUuid,
 } from "../validation/input";
 
 export class SellerApplicationController {
@@ -28,10 +29,7 @@ export class SellerApplicationController {
 
   private getId(req: Request): string {
     const { id } = req.params;
-    if (typeof id !== "string" || !id.trim()) {
-      throw new AppError("Identificador inválido.", 400);
-    }
-    return id.trim();
+    return requireUuid(id, "Identificador inválido.");
   }
 
   private serialize(application: SellerApplication) {

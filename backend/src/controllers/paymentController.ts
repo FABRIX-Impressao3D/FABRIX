@@ -5,7 +5,7 @@ import { Payment, PaymentMethod } from "../models/Payment";
 import { PaymentService } from "../services/paymentService";
 import {
   requireEnumValue,
-  requireTrimmedString,
+  requireUuid,
 } from "../validation/input";
 
 export class PaymentController {
@@ -41,7 +41,7 @@ export class PaymentController {
     const { orderId, method } = req.body;
 
     const validMethods: PaymentMethod[] = ["pix", "credit_card", "boleto"];
-    const normalizedOrderId = requireTrimmedString(
+    const normalizedOrderId = requireUuid(
       orderId,
       "O identificador do pedido é obrigatório.",
     );
@@ -68,13 +68,14 @@ export class PaymentController {
     const buyerId = this.getUserId(req);
     const { orderId } = req.params;
 
-    if (typeof orderId !== "string" || !orderId.trim()) {
-      throw new AppError("Identificador do pedido inválido.", 400);
-    }
+    const normalizedOrderId = requireUuid(
+      orderId,
+      "Identificador do pedido inválido.",
+    );
 
     const payment = await this.paymentService.getPaymentByOrderId(
       buyerId,
-      orderId.trim(),
+      normalizedOrderId,
     );
 
     return res.status(200).json({

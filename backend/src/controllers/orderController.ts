@@ -6,6 +6,7 @@ import { OrderItem } from "../models/OrdemItem";
 import { Order } from "../models/Order";
 import { User } from "../models/User";
 import { OrderService } from "../services/orderService";
+import { requireUuid } from "../validation/input";
 
 export class OrderController {
   private readonly orderService: OrderService;
@@ -23,11 +24,7 @@ export class OrderController {
 
   private getId(req: AuthenticatedRequest): string {
     const { id } = req.params;
-    if (typeof id !== "string" || !id.trim()) {
-      throw new AppError("Identificador inválido", 400);
-    }
-
-    return id.trim();
+    return requireUuid(id, "Identificador inválido");
   }
 
   private serialize(order: Order) {
