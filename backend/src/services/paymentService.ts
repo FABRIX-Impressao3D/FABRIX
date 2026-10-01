@@ -37,12 +37,8 @@ export class PaymentService extends BaseService<Payment> {
       );
     }
 
-    if (order.status === "paid") {
-      throw new AppError("Este pedido já está pago.", 400);
-    }
-
     if (order.status === "canceled") {
-      throw new AppError("Este pedido já está pago.", 400);
+      throw new AppError("Este pedido está cancelado.", 400);
     }
 
     return sequelize.transaction(async (transaction) => {
@@ -55,6 +51,10 @@ export class PaymentService extends BaseService<Payment> {
       });
 
       if (payment) {
+        if (payment.status === "paid" && order.status === "paid") {
+          return payment;
+        }
+
         await payment.update(
           {
             amountCents: order.totalPriceCents,

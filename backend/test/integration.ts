@@ -54,11 +54,20 @@ const main = async () => {
     const { CartItem } = await import("../src/models/CartItem");
     const { Order } = await import("../src/models/Order");
     const { OrderItem } = await import("../src/models/OrdemItem");
+    const { Payment } = await import("../src/models/Payment");
     const { CartService } = await import("../src/services/cartService");
     const { OrderService } = await import("../src/services/orderService");
+    const { PaymentService } = await import("../src/services/paymentService");
+    const { PurchaseService } = await import("../src/services/purchaseService");
+    const {
+      storageProvider,
+    } = await import(
+      "../src/providers/StorageProvider/implementations/S3StorageProvider"
+    );
     await import("../src/models/cartAssociations");
     await import("../src/models/categoryAssociations");
     await import("../src/models/orderAssociations");
+    await import("../src/models/paymentAssociations");
 
     const email = `integration-${randomUUID()}@example.com`;
     const user = await User.create({
@@ -155,6 +164,49 @@ const main = async () => {
     assert.equal(persistedOrder?.get("items")?.length, 2);
     assert.equal(await CartItem.count({ where: { cartId: cart.id } }), 0);
 
+    const paymentService = new PaymentService();
+    const payment = await paymentService.processPayment(user.id, {
+      orderId: order.id,
+      method: "pix",
+    });
+    const repeatedPayment = await paymentService.processPayment(user.id, {
+      orderId: order.id,
+      method: "credit_card",
+    });
+
+    assert.equal(payment.status, "paid");
+    assert.equal(repeatedPayment.id, payment.id);
+    assert.equal(repeatedPayment.transactionId, payment.transactionId);
+    assert.equal(await Payment.count({ where: { orderId: order.id } }), 1);
+    assert.equal((await Order.findByPk(order.id))?.status, "paid");
+
+    const originalDownloadUrl = storageProvider.getDownloadUrl;
+    storageProvider.getDownloadUrl = async (fileKey: string) =>
+      `https://storage.test/${fileKey}`;
+    const purchaseService = new PurchaseService();
+
+    await assert.rejects(
+      purchaseService.getDownloadAuthorization(
+        randomUUID(),
+        serviceModel.id,
+      ),
+      /não possui autorização/,
+    );
+
+    const sellerDownload = await purchaseService.getDownloadAuthorization(
+      seller.id,
+      serviceModel.id,
+    );
+    assert.equal(sellerDownload.accessType, "seller");
+
+    const buyerDownload = await purchaseService.getDownloadAuthorization(
+      user.id,
+      serviceModel.id,
+    );
+    assert.equal(buyerDownload.accessType, "buyer");
+    assert.equal(buyerDownload.downloadUrl, "https://storage.test/models/service-integration.stl");
+    storageProvider.getDownloadUrl = originalDownloadUrl;
+
     const rollbackBuyer = await User.create({
       name: "Rollback Buyer",
       email: `rollback-${randomUUID()}@example.com`,
@@ -191,6 +243,7 @@ const main = async () => {
     await rollbackCart.destroy();
     await rollbackBuyer.destroy();
     await OrderItem.destroy({ where: { orderId: order.id } });
+    await Payment.destroy({ where: { orderId: order.id } });
     await order.destroy();
     await cartItem.destroy();
     await CartItem.destroy({ where: { digitalModelId: serviceModel.id } });
