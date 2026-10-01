@@ -4,6 +4,10 @@ import { BaseController } from "./baseController";
 import { User } from "../models/User";
 import { Request, Response } from "express";
 import { AppError } from "../errors/AppError";
+import {
+  requireEmail,
+  requireTrimmedString,
+} from "../validation/input";
 
 export class UserController extends BaseController<User> {
   private readonly userService: UserService;
@@ -31,26 +35,17 @@ export class UserController extends BaseController<User> {
   public create = async (req: Request, res: Response) => {
     const { name, email, password } = req.body;
 
-    if (
-      typeof name !== "string" ||
-      typeof email !== "string" ||
-      typeof password !== "string"
-    ) {
-      throw new AppError("Nome, e-mail e senha são obrigatórios.", 400);
-    }
-    const normalizedName = name.trim();
-    const normalizedEmail = email.trim().toLowerCase();
-    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
-
-    if (!normalizedName) {
-      throw new AppError("O nome não pode estar vazio.", 400);
+    const normalizedName = requireTrimmedString(
+      name,
+      "O nome não pode estar vazio.",
+    );
+    if (normalizedName.length > 100) {
+      throw new AppError("O nome pode ter no máximo 100 caracteres.", 400);
     }
 
-    if (!validEmail) {
-      throw new AppError("Informe um e-mail válido.", 400);
-    }
+    const normalizedEmail = requireEmail(email, "Informe um e-mail válido.");
 
-    if (password.length < 8) {
+    if (typeof password !== "string" || password.length < 8) {
       throw new AppError("A senha deve ter pelo menos 8 caracteres.", 400);
     }
 

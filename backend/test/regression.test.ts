@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { PaymentController } from "../src/controllers/paymentController";
 import { AuthMiddleware } from "../src/middlewares/authMiddleware";
 import { isDigitalModelAvailableForPrint } from "../src/services/printRequestService";
+import { UserController } from "../src/controllers/userController";
 
 const createResponse = () => {
   let statusCode = 200;
@@ -131,4 +132,76 @@ test("print requests reject unavailable model states or sellers", () => {
   assert.equal(isDigitalModelAvailableForPrint("draft", true), false);
   assert.equal(isDigitalModelAvailableForPrint("archived", true), false);
   assert.equal(isDigitalModelAvailableForPrint("published", false), false);
+});
+
+test("user registration rejects an invalid email", async () => {
+  const controller = new UserController();
+
+  await assert.rejects(
+    controller.create(
+      { body: { name: "Ada", email: "invalid", password: "password" } } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 && error.message === "Informe um e-mail válido.",
+  );
+});
+
+test("user registration rejects an overlong name", async () => {
+  const controller = new UserController();
+
+  await assert.rejects(
+    controller.create(
+      {
+        body: {
+          name: "A".repeat(101),
+          email: "ada@example.com",
+          password: "password",
+        },
+      } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 &&
+      error.message === "O nome pode ter no máximo 100 caracteres.",
+  );
+});
+
+test("user registration normalizes valid name and email", async () => {
+  const controller = new UserController();
+  let receivedData: { name: string; email: string; password: string } | undefined;
+
+  (controller as any).userService = {
+    create: async (data: typeof receivedData) => {
+      receivedData = data;
+      return {
+        id: "user-id",
+        name: data?.name,
+        email: data?.email,
+        sellerAuthorized: false,
+        isAdmin: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+    },
+  };
+
+  const response = createResponse();
+  await controller.create(
+    {
+      body: {
+        name: " Ada Lovelace ",
+        email: " ADA@EXAMPLE.COM ",
+        password: "password",
+      },
+    } as any,
+    response as any,
+  );
+
+  assert.deepEqual(receivedData, {
+    name: "Ada Lovelace",
+    email: "ada@example.com",
+    password: "password",
+  });
+  assert.equal(response.statusCode, 201);
 });

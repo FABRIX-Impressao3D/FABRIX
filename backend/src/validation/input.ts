@@ -24,3 +24,16 @@ export const requireEnumValue = <T extends string>(
 
   return normalizedValue as T;
 };
+
+export const requireEmail = (value: unknown, message: string): string => {
+  const normalizedValue = requireTrimmedString(value, message).toLowerCase();
+
+  if (
+    normalizedValue.length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedValue)
+  ) {
+    throw new AppError(message, 400);
+  }
+
+  return normalizedValue;
+};
