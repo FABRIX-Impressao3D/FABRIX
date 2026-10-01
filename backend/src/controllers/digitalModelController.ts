@@ -8,6 +8,12 @@ import {
 } from "../services/digitalModelService";
 import { BaseController } from "./baseController";
 import { Category } from "../models/Category";
+import {
+  requireNonNegativeInteger,
+  requireOptionalUrl,
+  requireStringArray,
+  requireTrimmedString,
+} from "../validation/input";
 
 export class DigitalModelController extends BaseController<DigitalModel> {
   private readonly digitalModelService: DigitalModelService;
@@ -160,75 +166,52 @@ export class DigitalModelController extends BaseController<DigitalModel> {
       categoryIds,
     } = req.body;
 
-    if (
-      typeof title !== "string" ||
-      typeof description !== "string" ||
-      typeof priceCents !== "number" ||
-      typeof fileKey !== "string"
-    ) {
-      throw new AppError(
-        "Título, descrição, preço e arquivo são obrigatórios.",
-        400,
-      );
-    }
-    const normalizedTitle = title.trim();
-    const normalizedDescription = description.trim();
-    const normalizedFileKey = fileKey.trim();
-
-    if (!normalizedTitle) {
-      throw new AppError("O título não pode estar vazio.", 400);
-    }
+    const normalizedTitle = requireTrimmedString(
+      title,
+      "O título não pode estar vazio.",
+    );
 
     if (normalizedTitle.length > 150) {
       throw new AppError("O título pode ter no máximo 150 caracteres.", 400);
     }
 
-    if (!normalizedDescription) {
-      throw new AppError("A descrição não pode estar vazia.", 400);
-    }
-
-    if (priceCents < 0 || !Number.isInteger(priceCents)) {
-      throw new AppError(
-        "O preço deve ser um número inteiro maior ou igual a zero.",
-        400,
-      );
-    }
-
-    if (!normalizedFileKey) {
-      throw new AppError("O Arquivo do modelo é obrigatório.", 400);
-    }
+    const normalizedDescription = requireTrimmedString(
+      description,
+      "A descrição não pode estar vazia.",
+    );
+    const normalizedPriceCents = requireNonNegativeInteger(
+      priceCents,
+      "O preço deve ser um número inteiro maior ou igual a zero.",
+    );
+    const normalizedFileKey = requireTrimmedString(
+      fileKey,
+      "O arquivo do modelo é obrigatório.",
+    );
 
     if (!normalizedFileKey.startsWith("models/")) {
       throw new AppError("A chave do arquivo do modelo é inválida.", 400);
     }
 
-    if (
-      thumbnailUrl !== undefined &&
-      thumbnailUrl !== null &&
-      typeof thumbnailUrl !== "string"
-    ) {
-      throw new AppError("A thumbnail deve ser uma URL válida.", 400);
-    }
+    const normalizedThumbnailUrl = requireOptionalUrl(
+      thumbnailUrl,
+      "A thumbnail deve ser uma URL HTTP ou HTTPS válida.",
+    );
+    const normalizedCategoryIds =
+      categoryIds === undefined
+        ? undefined
+        : requireStringArray(
+            categoryIds,
+            "categoryIds deve ser um array de identificadores não vazios.",
+          );
 
-    if (
-      categoryIds !== undefined &&
-      (!Array.isArray(categoryIds) ||
-        categoryIds.some((categoryId) => typeof categoryId !== "string"))
-    ) {
-      throw new AppError(
-        "categoryIds deve ser um array de identificadores.",
-        400,
-      );
-    }
     const model = await this.digitalModelService.create({
       sellerId,
       title: normalizedTitle,
       description: normalizedDescription,
-      priceCents,
+      priceCents: normalizedPriceCents,
       fileKey: normalizedFileKey,
-      thumbnailUrl:
-        typeof thumbnailUrl === "string" ? thumbnailUrl.trim() : null,
-      categoryIds: categoryIds,
+      thumbnailUrl: normalizedThumbnailUrl,
+      categoryIds: normalizedCategoryIds,
     });
 
     return res.status(201).json({
@@ -261,11 +244,10 @@ export class DigitalModelController extends BaseController<DigitalModel> {
     } = {};
 
     if (title !== undefined) {
-      if (typeof title !== "string" || !title.trim()) {
-        throw new AppError("O título deve ser uma string não vazia.", 400);
-      }
-
-      const normalizedTitle = title.trim();
+      const normalizedTitle = requireTrimmedString(
+        title,
+        "O título deve ser uma string não vazia.",
+      );
 
       if (normalizedTitle.length > 150) {
         throw new AppError("O título pode ter no máximo 150 caracteres.", 400);
@@ -275,34 +257,24 @@ export class DigitalModelController extends BaseController<DigitalModel> {
     }
 
     if (description !== undefined) {
-      if (typeof description !== "string" || !description.trim()) {
-        throw new AppError("A descrição deve ser um string não vazia.", 400);
-      }
-
-      data.description = description.trim();
+      data.description = requireTrimmedString(
+        description,
+        "A descrição deve ser uma string não vazia.",
+      );
     }
 
     if (priceCents !== undefined) {
-      if (
-        typeof priceCents !== "number" ||
-        priceCents < 0 ||
-        !Number.isInteger(priceCents)
-      ) {
-        throw new AppError(
-          "O preço deve ser um número inteiro maior ou igual a zero.",
-          400,
-        );
-      }
-
-      data.priceCents = priceCents;
+      data.priceCents = requireNonNegativeInteger(
+        priceCents,
+        "O preço deve ser um número inteiro maior ou igual a zero.",
+      );
     }
 
     if (fileKey !== undefined) {
-      if (typeof fileKey !== "string" || !fileKey.trim()) {
-        throw new AppError("O arquivo do modelo não pode estar vazio.", 400);
-      }
-
-      const normalizedFileKey = fileKey.trim();
+      const normalizedFileKey = requireTrimmedString(
+        fileKey,
+        "O arquivo do modelo não pode estar vazio.",
+      );
       if (!normalizedFileKey.startsWith("models/")) {
         throw new AppError("A chave do arquivo do modelo é inválida.", 400);
       }
@@ -311,12 +283,10 @@ export class DigitalModelController extends BaseController<DigitalModel> {
     }
 
     if (thumbnailUrl !== undefined) {
-      if (thumbnailUrl !== null && typeof thumbnailUrl !== "string") {
-        throw new AppError("A thumbnail deve ser uma string ou null.", 400);
-      }
-
-      data.thumbnailUrl =
-        typeof thumbnailUrl === "string" ? thumbnailUrl.trim() : null;
+      data.thumbnailUrl = requireOptionalUrl(
+        thumbnailUrl,
+        "A thumbnail deve ser uma URL HTTP ou HTTPS válida.",
+      );
     }
 
     if (status !== undefined) {
@@ -337,18 +307,10 @@ export class DigitalModelController extends BaseController<DigitalModel> {
     }
 
     if (categoryIds !== undefined) {
-      if (
-        categoryIds !== undefined &&
-        (!Array.isArray(categoryIds) ||
-          categoryIds.some((categoryId) => typeof categoryId !== "string"))
-      ) {
-        throw new AppError(
-          "categoryIds deve ser um array de identificadores.",
-          400,
-        );
-      }
-
-      data.categoryIds = categoryIds;
+      data.categoryIds = requireStringArray(
+        categoryIds,
+        "categoryIds deve ser um array de identificadores não vazios.",
+      );
     }
 
     if (Object.keys(data).length === 0) {

@@ -5,6 +5,7 @@ import { AuthMiddleware } from "../src/middlewares/authMiddleware";
 import { isDigitalModelAvailableForPrint } from "../src/services/printRequestService";
 import { UserController } from "../src/controllers/userController";
 import { SellerApplicationController } from "../src/controllers/sellerApplicationController";
+import { DigitalModelController } from "../src/controllers/digitalModelController";
 
 const createResponse = () => {
   let statusCode = 200;
@@ -284,6 +285,104 @@ test("seller application normalizes a valid payload", async () => {
     storeName: "Fabrix 3D",
     bio: "Modelos para impressão",
     portfolioUrl: "https://example.com/portfolio",
+  });
+  assert.equal(response.statusCode, 201);
+});
+
+test("digital model creation rejects a negative price", async () => {
+  const controller = new DigitalModelController();
+
+  await assert.rejects(
+    controller.create(
+      {
+        userId: "seller-id",
+        body: {
+          title: "Model",
+          description: "Description",
+          priceCents: -1,
+          fileKey: "models/model.stl",
+        },
+      } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 &&
+      error.message ===
+        "O preço deve ser um número inteiro maior ou igual a zero.",
+  );
+});
+
+test("digital model creation rejects a non-http thumbnail URL", async () => {
+  const controller = new DigitalModelController();
+
+  await assert.rejects(
+    controller.create(
+      {
+        userId: "seller-id",
+        body: {
+          title: "Model",
+          description: "Description",
+          priceCents: 1000,
+          fileKey: "models/model.stl",
+          thumbnailUrl: "javascript:alert(1)",
+        },
+      } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 &&
+      error.message ===
+        "A thumbnail deve ser uma URL HTTP ou HTTPS válida.",
+  );
+});
+
+test("digital model creation normalizes valid fields and categories", async () => {
+  const controller = new DigitalModelController();
+  let receivedData: Record<string, unknown> | undefined;
+
+  (controller as any).digitalModelService = {
+    create: async (data: Record<string, unknown>) => {
+      receivedData = data;
+      return {
+        id: "model-id",
+        sellerId: "seller-id",
+        title: data.title,
+        description: data.description,
+        priceCents: data.priceCents,
+        fileKey: data.fileKey,
+        thumbnailUrl: data.thumbnailUrl,
+        status: "draft",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        get: () => undefined,
+      };
+    },
+  };
+
+  const response = createResponse();
+  await controller.create(
+    {
+      userId: "seller-id",
+      body: {
+        title: " Model ",
+        description: " Description ",
+        priceCents: 1000,
+        fileKey: " models/model.stl ",
+        thumbnailUrl: " https://example.com/model.png ",
+        categoryIds: [" category-a ", "category-b"],
+      },
+    } as any,
+    response as any,
+  );
+
+  assert.deepEqual(receivedData, {
+    sellerId: "seller-id",
+    title: "Model",
+    description: "Description",
+    priceCents: 1000,
+    fileKey: "models/model.stl",
+    thumbnailUrl: "https://example.com/model.png",
+    categoryIds: ["category-a", "category-b"],
   });
   assert.equal(response.statusCode, 201);
 });

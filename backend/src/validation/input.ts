@@ -59,3 +59,28 @@ export const requireOptionalUrl = (
 
   return normalizedValue;
 };
+
+export const requireNonNegativeInteger = (
+  value: unknown,
+  message: string,
+): number => {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+    throw new AppError(message, 400);
+  }
+
+  return value;
+};
+
+export const requireStringArray = (
+  value: unknown,
+  message: string,
+): string[] => {
+  if (
+    !Array.isArray(value) ||
+    value.some((item) => typeof item !== "string" || !item.trim())
+  ) {
+    throw new AppError(message, 400);
+  }
+
+  return value.map((item) => item.trim());
+};
