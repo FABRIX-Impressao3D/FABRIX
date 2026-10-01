@@ -386,3 +386,119 @@ test("digital model creation normalizes valid fields and categories", async () =
   });
   assert.equal(response.statusCode, 201);
 });
+
+test("digital model update rejects a file key outside the models prefix", async () => {
+  const controller = new DigitalModelController();
+  let serviceCalled = false;
+
+  (controller as any).digitalModelService = {
+    update: async () => {
+      serviceCalled = true;
+    },
+  };
+
+  await assert.rejects(
+    controller.update(
+      {
+        userId: "seller-id",
+        params: { id: "model-id" },
+        body: { fileKey: "uploads/model.stl" },
+      } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 &&
+      error.message === "A chave do arquivo do modelo é inválida.",
+  );
+
+  assert.equal(serviceCalled, false);
+});
+
+test("digital model update rejects empty category identifiers", async () => {
+  const controller = new DigitalModelController();
+  let serviceCalled = false;
+
+  (controller as any).digitalModelService = {
+    update: async () => {
+      serviceCalled = true;
+    },
+  };
+
+  await assert.rejects(
+    controller.update(
+      {
+        userId: "seller-id",
+        params: { id: "model-id" },
+        body: { categoryIds: ["category-a", " "] },
+      } as any,
+      createResponse() as any,
+    ),
+    (error: { statusCode?: number; message?: string }) =>
+      error.statusCode === 400 &&
+      error.message ===
+        "categoryIds deve ser um array de identificadores não vazios.",
+  );
+
+  assert.equal(serviceCalled, false);
+});
+
+test("digital model update normalizes valid fields before calling the service", async () => {
+  const controller = new DigitalModelController();
+  let receivedId: string | undefined;
+  let receivedSellerId: string | undefined;
+  let receivedData: Record<string, unknown> | undefined;
+
+  (controller as any).digitalModelService = {
+    update: async (
+      id: string,
+      sellerId: string,
+      data: Record<string, unknown>,
+    ) => {
+      receivedId = id;
+      receivedSellerId = sellerId;
+      receivedData = data;
+      return {
+        id,
+        sellerId,
+        title: data.title,
+        description: data.description,
+        priceCents: data.priceCents,
+        fileKey: data.fileKey,
+        thumbnailUrl: data.thumbnailUrl,
+        status: "draft",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        get: () => undefined,
+      };
+    },
+  };
+
+  const response = createResponse();
+  await controller.update(
+    {
+      userId: "seller-id",
+      params: { id: "model-id" },
+      body: {
+        title: " Updated model ",
+        description: " Updated description ",
+        priceCents: 2500,
+        fileKey: " models/updated.stl ",
+        thumbnailUrl: " https://example.com/updated.png ",
+        categoryIds: [" category-a ", "category-b "],
+      },
+    } as any,
+    response as any,
+  );
+
+  assert.equal(receivedId, "model-id");
+  assert.equal(receivedSellerId, "seller-id");
+  assert.deepEqual(receivedData, {
+    title: "Updated model",
+    description: "Updated description",
+    priceCents: 2500,
+    fileKey: "models/updated.stl",
+    thumbnailUrl: "https://example.com/updated.png",
+    categoryIds: ["category-a", "category-b"],
+  });
+  assert.equal(response.statusCode, 200);
+});
