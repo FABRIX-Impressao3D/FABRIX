@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PaymentController } from "../src/controllers/paymentController";
 import { AuthMiddleware } from "../src/middlewares/authMiddleware";
+import { isDigitalModelAvailableForPrint } from "../src/services/printRequestService";
 
 const createResponse = () => {
   let statusCode = 200;
@@ -103,4 +104,14 @@ test("authentication middleware rejects requests without a Bearer token", () => 
 
   assert.equal(receivedError?.statusCode, 401);
   assert.equal(receivedError?.message, "Token de autenticação não informado");
+});
+
+test("print requests allow published models from authorized sellers", () => {
+  assert.equal(isDigitalModelAvailableForPrint("published", true), true);
+});
+
+test("print requests reject unavailable model states or sellers", () => {
+  assert.equal(isDigitalModelAvailableForPrint("draft", true), false);
+  assert.equal(isDigitalModelAvailableForPrint("archived", true), false);
+  assert.equal(isDigitalModelAvailableForPrint("published", false), false);
 });

@@ -33,6 +33,11 @@ export interface CreatePrintRequestData {
   shippingAddress: string;
 }
 
+export const isDigitalModelAvailableForPrint = (
+  status: DigitalModel["status"],
+  sellerAuthorized: boolean,
+): boolean => status === "published" && sellerAuthorized;
+
 export class PrintRequestService extends BaseService<PrintRequest> {
   constructor() {
     super(PrintRequest);
@@ -123,7 +128,12 @@ export class PrintRequestService extends BaseService<PrintRequest> {
       }
 
       const seller = model.get("seller") as User | undefined;
-      if (model.status !== "published" || !seller?.sellerAuthorized) {
+      if (
+        !isDigitalModelAvailableForPrint(
+          model.status,
+          seller?.sellerAuthorized ?? false,
+        )
+      ) {
         throw new AppError(
           "O modelo digital informado não está disponível para impressão.",
           400,
