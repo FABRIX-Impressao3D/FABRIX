@@ -67,7 +67,7 @@ app.use("/api", apiRateLimiter);
 
 app.use("/health", healthRoutes);
 app.use("/api/users", userRoutes);
-app.use("/api/auth", authRoutes);
+app.use("/api/auth", authRateLimiter, authRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/digital-models", digitalModelRoutes);
 app.use("/api/cart", cartRoutes);
