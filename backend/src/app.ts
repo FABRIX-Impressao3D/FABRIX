@@ -22,6 +22,7 @@ import rateLimit from "express-rate-limit";
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
+import { favoriteRoutes } from "./routes/favoriteRoutes";
 
 const app = express();
 
@@ -83,6 +84,7 @@ app.use("/api/print-requests", printRequestRoutes);
 app.use("/api/seller-applications", sellerApplicationRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/creators", creatorRoutes);
+app.use("/api", favoriteRoutes);
 
 app.get("/openapi.json", (_req, res) => {
   return res.json(openApiSpec);

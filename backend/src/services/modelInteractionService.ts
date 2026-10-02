@@ -2,6 +2,8 @@ import { AppError } from "../errors/AppError";
 import { DigitalModel } from "../models/DigitalModel";
 import { ModelFavorite } from "../models/ModelFavorite";
 import { ModelLike } from "../models/ModelLike";
+import { Category } from "../models/Category";
+import { User } from "../models/User";
 
 export class ModelInteractionService {
   private async ensurePublishedModel(digitalModelId: string) {
@@ -83,5 +85,45 @@ export class ModelInteractionService {
     });
 
     return this.getUserState(userId, digitalModelId);
+  }
+
+  public async getFavorites(userId: string, page = 1, limit = 20) {
+    const offset = (page - 1) * limit;
+
+    const { count, rows } = await DigitalModel.findAndCountAll({
+      where: {
+        status: "published",
+      },
+      include: [
+        {
+          model: User,
+          as: "favoritedBy",
+          attributes: [],
+          where: { id: userId },
+          through: { attributes: [] },
+          required: true,
+        },
+        {
+          model: Category,
+          as: "categories",
+          attributes: ["id", "name", "slug"],
+          through: { attributes: [] },
+        },
+      ],
+      order: [["createdAt", "DESC"]],
+      limit,
+      offset,
+      distinct: true,
+    });
+
+    return {
+      items: rows,
+      pagination: {
+        page,
+        limit,
+        totalItems: count,
+        totalPages: Math.ceil(count / limit),
+      },
+    };
   }
 }
