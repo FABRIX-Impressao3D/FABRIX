@@ -12,6 +12,7 @@ import "./PrintRequest";
 import "./SellerApplication";
 import "./ModelLike";
 import "./ModelFavorite";
+import "./ModelComment";
 
 // Associations
 import "./categoryAssociations";
@@ -21,3 +22,4 @@ import "./paymentAssociations";
 import "./printRequestAssociations";
 import "./sellerApplicationAssociations";
 import "./modelInteractionAssociations";
+import "./modelCommentAssociations";
