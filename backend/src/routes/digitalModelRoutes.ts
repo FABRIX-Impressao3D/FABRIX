@@ -2,11 +2,13 @@ import { Router } from "express";
 import { DigitalModelController } from "../controllers/digitalModelController";
 import { AuthMiddleware } from "../middlewares/authMiddleware";
 import { PurchaseController } from "../controllers/purchaseController";
+import { ModelInteractionController } from "../controllers/modelInteractionController";
 
 const digitalModelRoutes = Router();
 const digitalModelController = new DigitalModelController();
 const purchaseController = new PurchaseController();
 const authMiddleware = new AuthMiddleware();
+const modelInteractionController = new ModelInteractionController();
 
 // Públicas
 digitalModelRoutes.get("/", digitalModelController.getPublished);
@@ -21,6 +23,39 @@ digitalModelRoutes.get(
   "/:id/download",
   authMiddleware.authenticate,
   purchaseController.getDownloadAuthorization,
+);
+digitalModelRoutes.get(
+  "/:id/interactions",
+  modelInteractionController.getPublicState,
+);
+digitalModelRoutes.get(
+  "/:id/interactions/me",
+  authMiddleware.authenticate,
+  modelInteractionController.getMyState,
+);
+
+digitalModelRoutes.put(
+  "/:id/like",
+  authMiddleware.authenticate,
+  modelInteractionController.like,
+);
+
+digitalModelRoutes.delete(
+  "/:id/like",
+  authMiddleware.authenticate,
+  modelInteractionController.unlike,
+);
+
+digitalModelRoutes.put(
+  "/:id/favorite",
+  authMiddleware.authenticate,
+  modelInteractionController.favorite,
+);
+
+digitalModelRoutes.delete(
+  "/:id/favorite",
+  authMiddleware.authenticate,
+  modelInteractionController.unfavorite,
 );
 digitalModelRoutes.get("/:id", digitalModelController.getPublishedById);
 
