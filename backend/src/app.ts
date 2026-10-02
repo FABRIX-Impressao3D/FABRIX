@@ -8,6 +8,7 @@ import { paymentRoutes } from "./routes/paymentRoutes";
 import { requestLogger } from "./middlewares/requestLogger";
 import { healthRoutes } from "./routes/healthRoutes";
 import { uploadRoutes } from "./routes/uploadRoutes";
+import { openApiSpec } from "./config/openapi";
 import { orderRoutes } from "./routes/orderRoutes";
 import { userRoutes } from "./routes/userRoutes";
 import { authRoutes } from "./routes/authRoutes";
@@ -15,6 +16,7 @@ import { cartRoutes } from "./routes/cartRoutes";
 import { requestId } from "./middlewares/requestId";
 import { AppError } from "./errors/AppError";
 import { env } from "./config/env";
+import swaggerUi from "swagger-ui-express";
 import rateLimit from "express-rate-limit";
 import express from "express";
 import helmet from "helmet";
@@ -79,6 +81,17 @@ app.use("/api/purchases", purchaseRoutes);
 app.use("/api/print-requests", printRequestRoutes);
 app.use("/api/seller-applications", sellerApplicationRoutes);
 app.use("/api/uploads", uploadRoutes);
+
+app.get("/openapi.json", (_req, res) => {
+  return res.json(openApiSpec);
+});
+app.use(
+  "/docs",
+  swaggerUi.serve,
+  swaggerUi.setup(openApiSpec, {
+    customSiteTitle: "FABRIX API Docs",
+  }),
+);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
