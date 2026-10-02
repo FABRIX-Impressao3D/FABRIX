@@ -1,23 +1,24 @@
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
+import { sellerApplicationRoutes } from "./routes/sellerApplicationRoutes";
 import { digitalModelRoutes } from "./routes/digitalModelRoutes";
+import { printRequestRoutes } from "./routes/printRequestRoutes";
+import { categoryRoutes } from "./routes/categoryRoutes";
+import { purchaseRoutes } from "./routes/purchaseRoutes";
+import { paymentRoutes } from "./routes/paymentRoutes";
+import { requestLogger } from "./middlewares/requestLogget";
 import { healthRoutes } from "./routes/healthRoutes";
+import { uploadRoutes } from "./routes/uploadRoutes";
+import { orderRoutes } from "./routes/orderRoutes";
 import { userRoutes } from "./routes/userRoutes";
 import { authRoutes } from "./routes/authRoutes";
-import { categoryRoutes } from "./routes/categoryRoutes";
 import { cartRoutes } from "./routes/cartRoutes";
-import { orderRoutes } from "./routes/orderRoutes";
-import { paymentRoutes } from "./routes/paymentRoutes";
-import { purchaseRoutes } from "./routes/purchaseRoutes";
-import { printRequestRoutes } from "./routes/printRequestRoutes";
-import { sellerApplicationRoutes } from "./routes/sellerApplicationRoutes";
-import { uploadRoutes } from "./routes/uploadRoutes";
 import { requestId } from "./middlewares/requestId";
+import { AppError } from "./errors/AppError";
+import { env } from "./config/env";
 import rateLimit from "express-rate-limit";
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
-import { env } from "./config/env";
-import { AppError } from "./errors/AppError";
 
 const app = express();
 
@@ -44,6 +45,7 @@ const authRateLimiter = rateLimit({
 app.disable("x-powered-by");
 
 app.use(requestId);
+app.use(requestLogger);
 app.use(helmet());
 
 app.use(
