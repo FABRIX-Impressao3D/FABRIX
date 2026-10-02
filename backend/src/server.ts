@@ -1,7 +1,7 @@
 import { sequelize } from "./config/database";
 import { env } from "./config/env";
 import { app } from "./app";
-import "./models"
+import "./models";
 
 const startServer = async () => {
   try {
