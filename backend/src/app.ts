@@ -5,7 +5,7 @@ import { printRequestRoutes } from "./routes/printRequestRoutes";
 import { categoryRoutes } from "./routes/categoryRoutes";
 import { purchaseRoutes } from "./routes/purchaseRoutes";
 import { paymentRoutes } from "./routes/paymentRoutes";
-import { requestLogger } from "./middlewares/requestLogget";
+import { requestLogger } from "./middlewares/requestLogger";
 import { healthRoutes } from "./routes/healthRoutes";
 import { uploadRoutes } from "./routes/uploadRoutes";
 import { orderRoutes } from "./routes/orderRoutes";
