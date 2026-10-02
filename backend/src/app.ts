@@ -11,11 +11,59 @@ import { purchaseRoutes } from "./routes/purchaseRoutes";
 import { printRequestRoutes } from "./routes/printRequestRoutes";
 import { sellerApplicationRoutes } from "./routes/sellerApplicationRoutes";
 import { uploadRoutes } from "./routes/uploadRoutes";
+import { requestId } from "./middlewares/requestId";
+import rateLimit from "express-rate-limit";
 import express from "express";
+import helmet from "helmet";
+import cors from "cors";
+import { env } from "./config/env";
+import { AppError } from "./errors/AppError";
 
 const app = express();
 
-app.use(express.json());
+const apiRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 300,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    error: "Muitas requisições. Tente novamente em alguns minutos.",
+  },
+});
+
+const authRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    error: "Muitas tentativas de autenticação. Tente novamente mais tarde.",
+  },
+});
+
+app.disable("x-powered-by");
+
+app.use(requestId);
+app.use(helmet());
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || env.cors.origins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+
+      callback(new AppError("Origem não permitida.", 403));
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  }),
+);
+
+app.use(express.json({ limit: "1mb" }));
+
+app.use("/api", apiRateLimiter);
 
 app.use("/health", healthRoutes);
 app.use("/api/users", userRoutes);

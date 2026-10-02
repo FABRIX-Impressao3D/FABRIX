@@ -1,0 +1,15 @@
+import { randomUUID } from "node:crypto";
+import { NextFunction, Request, Response } from "express";
+
+export const requestId = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const id = req.header("x-request-id") || randomUUID();
+
+  res.locals.requestId = id;
+  res.setHeader("x-request-id", id);
+
+  next();
+};

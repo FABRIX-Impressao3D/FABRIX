@@ -30,6 +30,7 @@ const getMulterErrorMessage = (error: multer.MulterError): string => {
 export const notFoundHandler = (_req: Request, res: Response) => {
   return res.status(404).json({
     error: "Rota não encontrada.",
+    requestId: res.locals.requestId,
   });
 };
 
@@ -42,12 +43,14 @@ export const errorHandler = (
   if (error instanceof AppError) {
     return res.status(error.statusCode).json({
       error: error.message,
+      requestId: res.locals.requestId,
     });
   }
 
   if (error instanceof multer.MulterError) {
     return res.status(400).json({
       error: getMulterErrorMessage(error),
+      requestId: res.locals.requestId,
     });
   }
 
@@ -55,5 +58,6 @@ export const errorHandler = (
 
   res.status(500).json({
     error: "Erro interno do servidor.",
+    requestId: res.locals.requestId,
   });
 };
