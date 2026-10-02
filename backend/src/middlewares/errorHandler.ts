@@ -54,7 +54,24 @@ export const errorHandler = (
     });
   }
 
-  console.error(error);
+  console.error(
+    JSON.stringify({
+      timestamp: new Date().toISOString(),
+      level: "error",
+      event: "unhandled_error",
+      requestId: res.locals.requestId,
+      method: _req.method,
+      path: _req.path,
+      error:
+        error instanceof Error
+          ? {
+              name: error.name,
+              message: error.message,
+              stack: error.stack,
+            }
+          : error,
+    }),
+  );
 
   res.status(500).json({
     error: "Erro interno do servidor.",
