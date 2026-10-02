@@ -30,6 +30,7 @@ export interface UpdateDigitalModelData {
 export interface CatalogQuery {
   search?: string;
   category?: string;
+  sellerId?: string;
   minPrice?: number;
   maxPrice?: number;
   sort?: "price_asc" | "price_desc" | "newest" | "oldest";
@@ -131,6 +132,10 @@ export class DigitalModelService extends BaseService<DigitalModel> {
     const where: Record<string, unknown> = {
       status: "published",
     };
+
+    if (query.sellerId) {
+      where.sellerId = query.sellerId;
+    }
 
     if (query.search) {
       const searchPattern = `%${query.search}%`;

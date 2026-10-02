@@ -7,7 +7,6 @@ import {
   DigitalModelService,
 } from "../services/digitalModelService";
 import { BaseController } from "./baseController";
-import { Category } from "../models/Category";
 import {
   requireNonNegativeInteger,
   requireOptionalUrl,
@@ -15,6 +14,10 @@ import {
   requireUuid,
   requireUuidArray,
 } from "../validation/input";
+import {
+  serializePublicDigitalModel,
+  serializeSellerDigitalModel,
+} from "../serializers/digitalModelSerializer";
 
 export class DigitalModelController extends BaseController<DigitalModel> {
   private readonly digitalModelService: DigitalModelService;
@@ -28,32 +31,11 @@ export class DigitalModelController extends BaseController<DigitalModel> {
   }
 
   protected serialize(model: DigitalModel) {
-    const categories = model.get("categories") as Category[] | undefined;
-
-    return {
-      id: model.id,
-      sellerId: model.sellerId,
-      title: model.title,
-      description: model.description,
-      priceCents: model.priceCents,
-      thumbnailUrl: model.thumbnailUrl,
-      status: model.status,
-      categories:
-        categories?.map((category) => ({
-          id: category.id,
-          name: category.name,
-          slug: category.slug,
-        })) ?? [],
-      createdAt: model.createdAt,
-      updatedAt: model.updatedAt,
-    };
+    return serializePublicDigitalModel(model);
   }
 
   private serializeSeller(model: DigitalModel) {
-    return {
-      ...this.serialize(model),
-      fileKey: model.fileKey,
-    };
+    return serializeSellerDigitalModel(model);
   }
 
   private getUserId(req: AuthenticatedRequest): string {

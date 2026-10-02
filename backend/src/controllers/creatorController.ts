@@ -1,9 +1,12 @@
+import { DigitalModelService } from "../services/digitalModelService";
+import { serializePublicDigitalModel } from "../serializers/digitalModelSerializer";
 import { Request, Response } from "express";
 import { CreatorService } from "../services/creatorService";
 import { requireUuid } from "../validation/input";
 
 export class CreatorController {
   private readonly creatorService = new CreatorService();
+  private readonly digitalModelService = new DigitalModelService();
 
   public getById = async (req: Request, res: Response) => {
     const creatorId = requireUuid(
@@ -15,6 +18,29 @@ export class CreatorController {
 
     return res.status(200).json({
       data: creator,
+    });
+  };
+
+  public getModels = async (req: Request, res: Response) => {
+    const creatorId = requireUuid(
+      req.params.id,
+      "Identificador do criador inválido.",
+    );
+
+    await this.creatorService.getPublicProfile(creatorId);
+
+    const page = Number(req.query.page);
+    const limit = Number(req.query.limit);
+
+    const result = await this.digitalModelService.getPublished({
+      sellerId: creatorId,
+      page: Number.isInteger(page) && page >= 1 ? page : 1,
+      limit: Number.isInteger(limit) && limit >= 1 && limit <= 100 ? limit : 20,
+    });
+
+    return res.status(200).json({
+      data: result.items.map(serializePublicDigitalModel),
+      pagination: result.pagination,
     });
   };
 }
