@@ -3,12 +3,14 @@ import { DigitalModelController } from "../controllers/digitalModelController";
 import { AuthMiddleware } from "../middlewares/authMiddleware";
 import { PurchaseController } from "../controllers/purchaseController";
 import { ModelInteractionController } from "../controllers/modelInteractionController";
+import { ModelCommentController } from "../controllers/modelCommentController";
 
 const digitalModelRoutes = Router();
 const digitalModelController = new DigitalModelController();
 const purchaseController = new PurchaseController();
 const authMiddleware = new AuthMiddleware();
 const modelInteractionController = new ModelInteractionController();
+const modelCommentController = new ModelCommentController();
 
 // Públicas
 digitalModelRoutes.get("/", digitalModelController.getPublished);
@@ -57,6 +59,15 @@ digitalModelRoutes.delete(
   authMiddleware.authenticate,
   modelInteractionController.unfavorite,
 );
+
+digitalModelRoutes.get("/:id/comments", modelCommentController.getPublic);
+
+digitalModelRoutes.post(
+  "/:id/comments",
+  authMiddleware.authenticate,
+  modelCommentController.create,
+);
+
 digitalModelRoutes.get("/:id", digitalModelController.getPublishedById);
 
 // Vendedores

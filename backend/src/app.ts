@@ -4,9 +4,11 @@ import { digitalModelRoutes } from "./routes/digitalModelRoutes";
 import { printRequestRoutes } from "./routes/printRequestRoutes";
 import { categoryRoutes } from "./routes/categoryRoutes";
 import { purchaseRoutes } from "./routes/purchaseRoutes";
+import { favoriteRoutes } from "./routes/favoriteRoutes";
 import { paymentRoutes } from "./routes/paymentRoutes";
 import { requestLogger } from "./middlewares/requestLogger";
 import { creatorRoutes } from "./routes/creatorRoutes";
+import { commentRoutes } from "./routes/commentRoutes";
 import { healthRoutes } from "./routes/healthRoutes";
 import { uploadRoutes } from "./routes/uploadRoutes";
 import { openApiSpec } from "./config/openapi";
@@ -22,7 +24,6 @@ import rateLimit from "express-rate-limit";
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
-import { favoriteRoutes } from "./routes/favoriteRoutes";
 
 const app = express();
 
@@ -85,6 +86,7 @@ app.use("/api/seller-applications", sellerApplicationRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/creators", creatorRoutes);
 app.use("/api", favoriteRoutes);
+app.use("/api/comments", commentRoutes);
 
 app.get("/openapi.json", (_req, res) => {
   return res.json(openApiSpec);
