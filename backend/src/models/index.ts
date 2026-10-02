@@ -13,6 +13,7 @@ import "./SellerApplication";
 import "./ModelLike";
 import "./ModelFavorite";
 import "./ModelComment";
+import "./CreatorFollow";
 
 // Associations
 import "./categoryAssociations";
@@ -23,3 +24,4 @@ import "./printRequestAssociations";
 import "./sellerApplicationAssociations";
 import "./modelInteractionAssociations";
 import "./modelCommentAssociations";
+import "./creatorFollowAssociations";
