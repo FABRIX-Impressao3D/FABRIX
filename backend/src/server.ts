@@ -1,23 +1,7 @@
 import { sequelize } from "./config/database";
 import { env } from "./config/env";
 import { app } from "./app";
-import "./models/User";
-import "./models/Category";
-import "./models/DigitalModel";
-import "./models/DigitalModelCategory";
-import "./models/categoryAssociations";
-import "./models/Cart";
-import "./models/CartItem";
-import "./models/cartAssociations";
-import "./models/Order";
-import "./models/OrdemItem";
-import "./models/orderAssociations";
-import "./models/Payment";
-import "./models/paymentAssociations";
-import "./models/PrintRequest";
-import "./models/printRequestAssociations";
-import "./models/SellerApplication";
-import "./models/sellerApplicationAssociations";
+import "./models"
 
 const startServer = async () => {
   try {

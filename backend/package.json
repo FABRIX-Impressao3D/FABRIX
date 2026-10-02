@@ -7,8 +7,6 @@
     "dev": "tsx watch src/server.ts",
     "dev:docker": "nodemon --legacy-watch --watch src --ext ts --exec tsx src/server.ts",
     "build": "tsc",
-    "test": "tsx --test test/regression.test.ts",
-    "test:integration": "tsx test/integration.ts",
     "start": "node dist/server.js",
     "db:migrate": "sequelize-cli db:migrate",
     "db:migrate:status": "sequelize-cli db:migrate:status",

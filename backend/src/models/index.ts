@@ -1,0 +1,20 @@
+// Models
+import "./User";
+import "./Category";
+import "./DigitalModel";
+import "./DigitalModelCategory";
+import "./Cart";
+import "./CartItem";
+import "./Order";
+import "./OrdemItem";
+import "./Payment";
+import "./PrintRequest";
+import "./SellerApplication";
+
+// Associations
+import "./categoryAssociations";
+import "./cartAssociations";
+import "./orderAssociations";
+import "./paymentAssociations";
+import "./printRequestAssociations";
+import "./sellerApplicationAssociations";
