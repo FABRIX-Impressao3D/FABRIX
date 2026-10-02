@@ -10,6 +10,8 @@ import "./OrdemItem";
 import "./Payment";
 import "./PrintRequest";
 import "./SellerApplication";
+import "./ModelLike";
+import "./ModelFavorite";
 
 // Associations
 import "./categoryAssociations";
@@ -18,3 +20,4 @@ import "./orderAssociations";
 import "./paymentAssociations";
 import "./printRequestAssociations";
 import "./sellerApplicationAssociations";
+import "./modelInteractionAssociations";
