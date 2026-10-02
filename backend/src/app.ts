@@ -6,6 +6,7 @@ import { categoryRoutes } from "./routes/categoryRoutes";
 import { purchaseRoutes } from "./routes/purchaseRoutes";
 import { paymentRoutes } from "./routes/paymentRoutes";
 import { requestLogger } from "./middlewares/requestLogger";
+import { creatorRoutes } from "./routes/creatorRoutes";
 import { healthRoutes } from "./routes/healthRoutes";
 import { uploadRoutes } from "./routes/uploadRoutes";
 import { openApiSpec } from "./config/openapi";
@@ -81,6 +82,7 @@ app.use("/api/purchases", purchaseRoutes);
 app.use("/api/print-requests", printRequestRoutes);
 app.use("/api/seller-applications", sellerApplicationRoutes);
 app.use("/api/uploads", uploadRoutes);
+app.use("/api/creators", creatorRoutes);
 
 app.get("/openapi.json", (_req, res) => {
   return res.json(openApiSpec);
