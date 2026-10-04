@@ -2,6 +2,7 @@ import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
 import { sellerApplicationRoutes } from "./routes/sellerApplicationRoutes";
 import { digitalModelRoutes } from "./routes/digitalModelRoutes";
 import { printRequestRoutes } from "./routes/printRequestRoutes";
+import { userBlockRoutes } from "./routes/userBlockRoutes";
 import { categoryRoutes } from "./routes/categoryRoutes";
 import { purchaseRoutes } from "./routes/purchaseRoutes";
 import { favoriteRoutes } from "./routes/favoriteRoutes";
@@ -11,6 +12,7 @@ import { creatorRoutes } from "./routes/creatorRoutes";
 import { commentRoutes } from "./routes/commentRoutes";
 import { healthRoutes } from "./routes/healthRoutes";
 import { uploadRoutes } from "./routes/uploadRoutes";
+import { followRoutes } from "./routes/followRoutes";
 import { openApiSpec } from "./config/openapi";
 import { orderRoutes } from "./routes/orderRoutes";
 import { userRoutes } from "./routes/userRoutes";
@@ -24,7 +26,6 @@ import rateLimit from "express-rate-limit";
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
-import { followRoutes } from "./routes/followRoutes";
 
 const app = express();
 
@@ -89,6 +90,7 @@ app.use("/api/creators", creatorRoutes);
 app.use("/api", favoriteRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api", followRoutes);
+app.use("/api", userBlockRoutes);
 
 app.get("/openapi.json", (_req, res) => {
   return res.json(openApiSpec);

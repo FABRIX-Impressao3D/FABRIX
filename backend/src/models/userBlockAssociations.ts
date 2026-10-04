@@ -14,3 +14,13 @@ User.belongsToMany(User, {
   otherKey: "blockerId",
   as: "blockedByUsers",
 });
+
+UserBlock.belongsTo(User, {
+  foreignKey: "blockerId",
+  as: "blocker",
+});
+
+UserBlock.belongsTo(User, {
+  foreignKey: "blockedId",
+  as: "blockedUser",
+});

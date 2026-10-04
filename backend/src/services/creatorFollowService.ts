@@ -3,9 +3,11 @@ import { CreatorFollow } from "../models/CreatorFollow";
 import { SellerApplication } from "../models/SellerApplication";
 import { User } from "../models/User";
 import { CreatorService } from "./creatorService";
+import { UserBlockService } from "./userBlockService";
 
 export class CreatorFollowService {
   private readonly creatorService = new CreatorService();
+  private readonly userBlockService = new UserBlockService();
 
   private async ensureCreator(creatorId: string) {
     await this.creatorService.getPublicProfile(creatorId);
@@ -31,6 +33,15 @@ export class CreatorFollowService {
     }
 
     await this.ensureCreator(creatorId);
+
+    const areBlocked = await this.userBlockService.areBlockedBetween(
+      followerId,
+      creatorId,
+    );
+
+    if (areBlocked) {
+      throw new AppError("Não é possível seguir este criador no momento.", 403);
+    }
 
     await CreatorFollow.findOrCreate({
       where: { followerId, creatorId },

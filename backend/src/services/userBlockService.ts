@@ -1,0 +1,87 @@
+import { Op } from "sequelize";
+import { AppError } from "../errors/AppError";
+import { CreatorFollow } from "../models/CreatorFollow";
+import { User } from "../models/User";
+import { UserBlock } from "../models/UserBlock";
+
+export class UserBlockService {
+  private async ensureUserExists(userId: string) {
+    const user = await User.findByPk(userId);
+
+    if (!user) {
+      throw new AppError("Usuário não encontrado.", 404);
+    }
+
+    return user;
+  }
+
+  public async block(blockerId: string, blockedId: string) {
+    if (blockerId === blockedId) {
+      throw new AppError("Você não pode bloquear a si mesmo.", 400);
+    }
+
+    await this.ensureUserExists(blockedId);
+
+    await UserBlock.findOrCreate({
+      where: { blockerId, blockedId },
+      defaults: { blockerId, blockedId },
+    });
+
+    await CreatorFollow.destroy({
+      where: {
+        [Op.or]: [
+          { followerId: blockerId, creatorId: blockedId },
+          { followerId: blockedId, creatorId: blockerId },
+        ],
+      },
+    });
+  }
+
+  public async unblock(blockerId: string, blockedId: string) {
+    await UserBlock.destroy({
+      where: { blockerId, blockedId },
+    });
+  }
+
+  public async getBlockedUsers(userId: string, page = 1, limit = 20) {
+    const offset = (page - 1) * limit;
+
+    const { count, rows } = await UserBlock.findAndCountAll({
+      where: { blockerId: userId },
+      include: [
+        {
+          model: User,
+          as: "blockedUser",
+          attributes: ["id", "name"],
+          required: true,
+        },
+      ],
+      order: [["createdAt", "DESC"]],
+      limit,
+      offset,
+    });
+
+    return {
+      items: rows,
+      pagination: {
+        page,
+        limit,
+        totalItems: count,
+        totalPages: Math.ceil(count / limit),
+      },
+    };
+  }
+
+  public async areBlockedBetween(userIdA: string, userIdB: string) {
+    const block = await UserBlock.findOne({
+      where: {
+        [Op.or]: [
+          { blockerId: userIdA, blockedId: userIdB },
+          { blockerId: userIdB, blockedId: userIdA },
+        ],
+      },
+    });
+
+    return Boolean(block);
+  }
+}
