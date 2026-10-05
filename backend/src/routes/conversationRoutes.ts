@@ -1,10 +1,29 @@
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { ConversationController } from "../controllers/conversationController";
-import { AuthMiddleware } from "../middlewares/authMiddleware";
+import {
+  AuthenticatedRequest,
+  AuthMiddleware,
+} from "../middlewares/authMiddleware";
 
 const conversationRoutes = Router();
 const authMiddleware = new AuthMiddleware();
 const conversationController = new ConversationController();
+
+const messageRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const authenticatedRequest = req as AuthenticatedRequest;
+
+    return authenticatedRequest.userId ?? req.ip ?? "unknown";
+  },
+  message: {
+    error: "Muitas mensagens enviadas. Tente novamente em alguns instantes.",
+  },
+});
 
 conversationRoutes.use(authMiddleware.authenticate);
 
@@ -15,7 +34,11 @@ conversationRoutes.post(
 
 conversationRoutes.get("/", conversationController.getConversations);
 conversationRoutes.get("/:id/messages", conversationController.getMessages);
-conversationRoutes.post("/:id/messages", conversationController.sendMessage);
+conversationRoutes.post(
+  "/:id/messages",
+  messageRateLimiter,
+  conversationController.sendMessage,
+);
 conversationRoutes.patch(
   "/:id/read",
   conversationController.markMessagesAsRead,
