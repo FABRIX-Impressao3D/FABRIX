@@ -2,8 +2,11 @@ import { AppError } from "../errors/AppError";
 import { DigitalModel } from "../models/DigitalModel";
 import { ModelComment } from "../models/ModelComment";
 import { User } from "../models/User";
+import { NotificationService } from "./notificationService";
 
 export class ModelCommentService {
+  private readonly notificationService = new NotificationService();
+
   private async ensurePublishedModel(digitalModelId: string) {
     const model = await DigitalModel.findOne({
       where: { id: digitalModelId, status: "published" },
@@ -12,13 +15,11 @@ export class ModelCommentService {
     if (!model) {
       throw new AppError("Modelo digital não encontrado.", 404);
     }
+
+    return model;
   }
 
-  public async getPublicComments(
-    digitalModelId: string,
-    page = 1,
-    limit = 20,
-  ) {
+  public async getPublicComments(digitalModelId: string, page = 1, limit = 20) {
     await this.ensurePublishedModel(digitalModelId);
 
     const offset = (page - 1) * limit;
@@ -52,18 +53,27 @@ export class ModelCommentService {
     };
   }
 
-  public async create(
-    authorId: string,
-    digitalModelId: string,
-    body: string,
-  ) {
-    await this.ensurePublishedModel(digitalModelId);
+  public async create(authorId: string, digitalModelId: string, body: string) {
+    const digitalModel = await this.ensurePublishedModel(digitalModelId);
 
     const comment = await ModelComment.create({
       authorId,
       digitalModelId,
       body,
     });
+
+    if (digitalModel.sellerId !== authorId) {
+      await this.notificationService.create({
+        recipientId: digitalModel.sellerId,
+        actorId: authorId,
+        type: "new_comment",
+        entityType: "model_comment",
+        entityId: comment.id,
+        data: {
+          digitalModelId,
+        },
+      });
+    }
 
     await comment.reload({
       include: [
@@ -136,11 +146,7 @@ export class ModelCommentService {
     }
   }
 
-  public async hide(
-    commentId: string,
-    actorId: string,
-    reason: string | null,
-  ) {
+  public async hide(commentId: string, actorId: string, reason: string | null) {
     const comment = await this.getCommentForModeration(commentId);
 
     await this.ensureCanModerate(comment, actorId);
@@ -168,7 +174,10 @@ export class ModelCommentService {
     await this.ensureCanModerate(comment, actorId);
 
     if (comment.status !== "hidden") {
-      throw new AppError("Apenas comentários ocultos podem ser restaurados.", 400);
+      throw new AppError(
+        "Apenas comentários ocultos podem ser restaurados.",
+        400,
+      );
     }
 
     await comment.update({

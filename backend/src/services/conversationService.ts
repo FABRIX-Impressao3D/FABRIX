@@ -7,10 +7,12 @@ import { User } from "../models/User";
 import { CreatorService } from "./creatorService";
 import { UserBlockService } from "./userBlockService";
 import { emitToUser } from "../realtime/socketServer";
+import { NotificationService } from "./notificationService";
 
 export class ConversationService {
   private readonly creatorService = new CreatorService();
   private readonly userBlockService = new UserBlockService();
+  private readonly notificationService = new NotificationService();
 
   private async getConversationForParticipant(
     conversationId: string,
@@ -217,6 +219,17 @@ export class ConversationService {
         createdAt: message.createdAt,
       },
     };
+
+    await this.notificationService.create({
+      recipientId: otherParticipantId,
+      actorId: senderId,
+      type: "new_message",
+      entityType: "conversation_message",
+      entityId: message.id,
+      data: {
+        conversationId,
+      },
+    });
 
     emitToUser(senderId, "conversation:message-created", payload);
     emitToUser(otherParticipantId, "conversation:message-created", payload);
