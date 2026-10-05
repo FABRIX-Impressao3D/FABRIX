@@ -6,6 +6,7 @@ import { ConversationMessage } from "../models/ConversationMessage";
 import { User } from "../models/User";
 import { CreatorService } from "./creatorService";
 import { UserBlockService } from "./userBlockService";
+import { emitToUser } from "../realtime/socketServer";
 
 export class ConversationService {
   private readonly creatorService = new CreatorService();
@@ -173,8 +174,8 @@ export class ConversationService {
       );
     }
 
-    return sequelize.transaction(async (transaction) => {
-      const message = await ConversationMessage.create(
+    const message = await sequelize.transaction(async (transaction) => {
+      const createdMessage = await ConversationMessage.create(
         {
           conversationId,
           senderId,
@@ -184,11 +185,11 @@ export class ConversationService {
       );
 
       await conversation.update(
-        { lastMessageAt: message.createdAt },
+        { lastMessageAt: createdMessage.createdAt },
         { transaction },
       );
 
-      await message.reload({
+      await createdMessage.reload({
         include: [
           {
             model: User,
@@ -199,15 +200,40 @@ export class ConversationService {
         transaction,
       });
 
-      return message;
+      return createdMessage;
     });
+
+    const sender = message.get("sender") as User | undefined;
+
+    const payload = {
+      conversationId,
+      message: {
+        id: message.id,
+        body: message.body,
+        sender: {
+          id: senderId,
+          name: sender?.name,
+        },
+        createdAt: message.createdAt,
+      },
+    };
+
+    emitToUser(senderId, "conversation:message-created", payload);
+    emitToUser(otherParticipantId, "conversation:message-created", payload);
+
+    return message;
   }
 
   public async markMessagesAsRead(conversationId: string, userId: string) {
-    await this.getConversationForParticipant(conversationId, userId);
+    const conversation = await this.getConversationForParticipant(
+      conversationId,
+      userId,
+    );
+
+    const readAt = new Date();
 
     const [updatedMessages] = await ConversationMessage.update(
-      { readAt: new Date() },
+      { readAt },
       {
         where: {
           conversationId,
@@ -217,6 +243,19 @@ export class ConversationService {
         },
       },
     );
+
+    if (updatedMessages > 0) {
+      const otherParticipantId = this.getOtherParticipantId(
+        conversation,
+        userId,
+      );
+
+      emitToUser(otherParticipantId, "conversation:messages-read", {
+        conversationId,
+        readByUserId: userId,
+        readAt,
+      });
+    }
 
     return updatedMessages;
   }
