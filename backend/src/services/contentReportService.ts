@@ -7,8 +7,11 @@ import {
 } from "../models/ContentReport";
 import { ModelComment } from "../models/ModelComment";
 import { User } from "../models/User";
+import { NotificationService } from "./notificationService";
 
 export class ContentReportService {
+  private readonly notificationService = new NotificationService();
+
   private async ensureReportableComment(commentId: string) {
     const comment = await ModelComment.findByPk(commentId);
 
@@ -120,6 +123,17 @@ export class ContentReportService {
       reviewedByUserId: reviewerId,
       reviewedAt: new Date(),
       resolutionNote,
+    });
+
+    await this.notificationService.create({
+      recipientId: report.reporterId,
+      actorId: reviewerId,
+      type: "report_reviewed",
+      entityType: "content_report",
+      entityId: report.id,
+      data: {
+        status,
+      },
     });
 
     await report.reload({
