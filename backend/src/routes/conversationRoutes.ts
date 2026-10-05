@@ -1,5 +1,5 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { ConversationController } from "../controllers/conversationController";
 import {
   AuthenticatedRequest,
@@ -18,7 +18,7 @@ const messageRateLimiter = rateLimit({
   keyGenerator: (req) => {
     const authenticatedRequest = req as AuthenticatedRequest;
 
-    return authenticatedRequest.userId ?? req.ip ?? "unknown";
+    return authenticatedRequest.userId ?? ipKeyGenerator(req.ip ?? "unknown");
   },
   message: {
     error: "Muitas mensagens enviadas. Tente novamente em alguns instantes.",
