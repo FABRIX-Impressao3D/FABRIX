@@ -4,6 +4,7 @@ import { contentReportRoutes } from "./routes/contentReportRoutes";
 import { digitalModelRoutes } from "./routes/digitalModelRoutes";
 import { printRequestRoutes } from "./routes/printRequestRoutes";
 import { conversationRoutes } from "./routes/conversationRoutes";
+import { notificationRoutes } from "./routes/notificationRoutes";
 import { userBlockRoutes } from "./routes/userBlockRoutes";
 import { categoryRoutes } from "./routes/categoryRoutes";
 import { purchaseRoutes } from "./routes/purchaseRoutes";
@@ -95,6 +96,7 @@ app.use("/api", followRoutes);
 app.use("/api", userBlockRoutes);
 app.use("/api/reports", contentReportRoutes);
 app.use("/api/conversations", conversationRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 app.get("/openapi.json", (_req, res) => {
   return res.json(openApiSpec);
