@@ -18,6 +18,7 @@ import "./UserBlock";
 import "./ContentReport";
 import "./Conversation";
 import "./ConversationMessage";
+import "./Notification";
 
 // Associations
 import "./categoryAssociations";
@@ -32,3 +33,4 @@ import "./creatorFollowAssociations";
 import "./userBlockAssociations";
 import "./contentReportAssociations";
 import "./conversationAssociations";
+import "./notificationAssociations";
