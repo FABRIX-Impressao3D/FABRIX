@@ -1,0 +1,223 @@
+import { Op } from "sequelize";
+import { sequelize } from "../config/database";
+import { AppError } from "../errors/AppError";
+import { Conversation } from "../models/Conversation";
+import { ConversationMessage } from "../models/ConversationMessage";
+import { User } from "../models/User";
+import { CreatorService } from "./creatorService";
+import { UserBlockService } from "./userBlockService";
+
+export class ConversationService {
+  private readonly creatorService = new CreatorService();
+  private readonly userBlockService = new UserBlockService();
+
+  private async getConversationForParticipant(
+    conversationId: string,
+    userId: string,
+  ) {
+    const conversation = await Conversation.findOne({
+      where: {
+        id: conversationId,
+        [Op.or]: [{ userId }, { creatorId: userId }],
+      },
+    });
+
+    if (!conversation) {
+      throw new AppError("Conversa não encontrada.", 404);
+    }
+
+    return conversation;
+  }
+
+  private getOtherParticipantId(conversation: Conversation, userId: string) {
+    return conversation.userId === userId
+      ? conversation.creatorId
+      : conversation.userId;
+  }
+
+  public async openConversation(userId: string, creatorId: string) {
+    if (userId === creatorId) {
+      throw new AppError(
+        "Você não pode iniciar uma conversa consigo mesmo.",
+        400,
+      );
+    }
+
+    await this.creatorService.getPublicProfile(creatorId);
+
+    const areBlocked = await this.userBlockService.areBlockedBetween(
+      userId,
+      creatorId,
+    );
+
+    if (areBlocked) {
+      throw new AppError(
+        "Não é possível iniciar uma conversa com este criador.",
+        403,
+      );
+    }
+
+    const [conversation, created] = await Conversation.findOrCreate({
+      where: { userId, creatorId },
+      defaults: { userId, creatorId },
+    });
+
+    return { conversation, created };
+  }
+
+  public async getConversations(userId: string, page = 1, limit = 20) {
+    const offset = (page - 1) * limit;
+
+    const { count, rows } = await Conversation.findAndCountAll({
+      where: {
+        [Op.or]: [{ userId }, { creatorId: userId }],
+      },
+      include: [
+        {
+          model: User,
+          as: "user",
+          attributes: ["id", "name"],
+          required: true,
+        },
+        {
+          model: User,
+          as: "creator",
+          attributes: ["id", "name"],
+          required: true,
+        },
+      ],
+      order: [
+        ["lastMessageAt", "DESC"],
+        ["createdAt", "DESC"],
+      ],
+      limit,
+      offset,
+      distinct: true,
+    });
+
+    return {
+      items: rows,
+      pagination: {
+        page,
+        limit,
+        totalItems: count,
+        totalPages: Math.ceil(count / limit),
+      },
+    };
+  }
+
+  public async getMessages(
+    conversationId: string,
+    userId: string,
+    page = 1,
+    limit = 50,
+  ) {
+    await this.getConversationForParticipant(conversationId, userId);
+
+    const offset = (page - 1) * limit;
+
+    const { count, rows } = await ConversationMessage.findAndCountAll({
+      where: {
+        conversationId,
+        deletedAt: null,
+      },
+      include: [
+        {
+          model: User,
+          as: "sender",
+          attributes: ["id", "name"],
+          required: true,
+        },
+      ],
+      order: [["createdAt", "ASC"]],
+      limit,
+      offset,
+      distinct: true,
+    });
+
+    return {
+      items: rows,
+      pagination: {
+        page,
+        limit,
+        totalItems: count,
+        totalPages: Math.ceil(count / limit),
+      },
+    };
+  }
+
+  public async sendMessage(
+    conversationId: string,
+    senderId: string,
+    body: string,
+  ) {
+    const conversation = await this.getConversationForParticipant(
+      conversationId,
+      senderId,
+    );
+
+    const otherParticipantId = this.getOtherParticipantId(
+      conversation,
+      senderId,
+    );
+
+    const areBlocked = await this.userBlockService.areBlockedBetween(
+      senderId,
+      otherParticipantId,
+    );
+
+    if (areBlocked) {
+      throw new AppError(
+        "Não é possível enviar mensagens nesta conversa.",
+        403,
+      );
+    }
+
+    return sequelize.transaction(async (transaction) => {
+      const message = await ConversationMessage.create(
+        {
+          conversationId,
+          senderId,
+          body,
+        },
+        { transaction },
+      );
+
+      await conversation.update(
+        { lastMessageAt: message.createdAt },
+        { transaction },
+      );
+
+      await message.reload({
+        include: [
+          {
+            model: User,
+            as: "sender",
+            attributes: ["id", "name"],
+          },
+        ],
+        transaction,
+      });
+
+      return message;
+    });
+  }
+
+  public async markMessagesAsRead(conversationId: string, userId: string) {
+    await this.getConversationForParticipant(conversationId, userId);
+
+    const [updatedMessages] = await ConversationMessage.update(
+      { readAt: new Date() },
+      {
+        where: {
+          conversationId,
+          senderId: { [Op.ne]: userId },
+          readAt: null,
+          deletedAt: null,
+        },
+      },
+    );
+
+    return updatedMessages;
+  }
+}
