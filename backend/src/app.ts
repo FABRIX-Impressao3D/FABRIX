@@ -1,5 +1,6 @@
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
 import { sellerApplicationRoutes } from "./routes/sellerApplicationRoutes";
+import { contentReportRoutes } from "./routes/contentReportRoutes";
 import { digitalModelRoutes } from "./routes/digitalModelRoutes";
 import { printRequestRoutes } from "./routes/printRequestRoutes";
 import { userBlockRoutes } from "./routes/userBlockRoutes";
@@ -91,6 +92,7 @@ app.use("/api", favoriteRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api", followRoutes);
 app.use("/api", userBlockRoutes);
+app.use("/api/reports", contentReportRoutes);
 
 app.get("/openapi.json", (_req, res) => {
   return res.json(openApiSpec);
