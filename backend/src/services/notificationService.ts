@@ -5,6 +5,7 @@ import {
   NotificationType,
 } from "../models/Notification";
 import { User } from "../models/User";
+import { emitToUser } from "../realtime/socketServer";
 
 interface CreateNotificationData {
   recipientId: string;
@@ -17,7 +18,7 @@ interface CreateNotificationData {
 
 export class NotificationService {
   public async create(data: CreateNotificationData) {
-    return Notification.create({
+    const notification = await Notification.create({
       recipientId: data.recipientId,
       actorId: data.actorId ?? null,
       type: data.type,
@@ -25,6 +26,13 @@ export class NotificationService {
       entityId: data.entityId,
       data: data.data ?? {},
     });
+
+    emitToUser(data.recipientId, "notification:created", {
+      notificationId: notification.id,
+      type: notification.type,
+    });
+
+    return notification;
   }
 
   public async getNotifications(

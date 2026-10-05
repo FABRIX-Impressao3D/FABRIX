@@ -3,11 +3,13 @@ import { CreatorFollow } from "../models/CreatorFollow";
 import { SellerApplication } from "../models/SellerApplication";
 import { User } from "../models/User";
 import { CreatorService } from "./creatorService";
+import { NotificationService } from "./notificationService";
 import { UserBlockService } from "./userBlockService";
 
 export class CreatorFollowService {
   private readonly creatorService = new CreatorService();
   private readonly userBlockService = new UserBlockService();
+  private readonly notificationService = new NotificationService();
 
   private async ensureCreator(creatorId: string) {
     await this.creatorService.getPublicProfile(creatorId);
@@ -46,10 +48,20 @@ export class CreatorFollowService {
       );
     }
 
-    await CreatorFollow.findOrCreate({
+    const [, created] = await CreatorFollow.findOrCreate({
       where: { followerId, creatorId },
       defaults: { followerId, creatorId },
     });
+
+    if (created) {
+      await this.notificationService.create({
+        recipientId: creatorId,
+        actorId: followerId,
+        type: "new_follower",
+        entityType: "creator",
+        entityId: creatorId,
+      });
+    }
 
     return this.getState(followerId, creatorId);
   }
