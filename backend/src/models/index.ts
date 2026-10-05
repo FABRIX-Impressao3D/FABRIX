@@ -15,6 +15,7 @@ import "./ModelFavorite";
 import "./ModelComment";
 import "./CreatorFollow";
 import "./UserBlock";
+import "./ContentReport";
 
 // Associations
 import "./categoryAssociations";
@@ -27,3 +28,4 @@ import "./modelInteractionAssociations";
 import "./modelCommentAssociations";
 import "./creatorFollowAssociations";
 import "./userBlockAssociations";
+import "./contentReportAssociations";
