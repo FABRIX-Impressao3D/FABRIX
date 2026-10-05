@@ -40,7 +40,10 @@ export class CreatorFollowService {
     );
 
     if (areBlocked) {
-      throw new AppError("Não é possível seguir este criador no momento.", 403);
+      throw new AppError(
+        "Não é possível seguir este criador no momento.",
+        403,
+      );
     }
 
     await CreatorFollow.findOrCreate({
