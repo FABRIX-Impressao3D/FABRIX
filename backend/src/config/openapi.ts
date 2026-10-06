@@ -15,6 +15,16 @@ export const openApiSpec = {
       description: "Chat direto entre usuário e criador",
     },
     { name: "Notifications", description: "Notificações internas do usuário" },
+    {
+      name: "Creators",
+      description: "Perfis públicos e seguidores de criadores",
+    },
+    {
+      name: "Interactions",
+      description: "Curtidas e favoritos de modelos digitais",
+    },
+    { name: "Comments", description: "Comentários e moderação de modelos" },
+    { name: "Safety", description: "Bloqueios e denúncias de conteúdo" },
   ],
   components: {
     securitySchemes: {
@@ -372,6 +382,607 @@ export const openApiSpec = {
         responses: {
           200: { description: "Notificação atualizada" },
           404: { description: "Notificação não encontrada" },
+        },
+      },
+    },
+    "/api/creators/{id}": {
+      get: {
+        tags: ["Creators"],
+        summary: "Retorna o perfil público de um criador",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Criador encontrado" },
+          404: { description: "Criador não encontrado" },
+        },
+      },
+    },
+
+    "/api/creators/{id}/models": {
+      get: {
+        tags: ["Creators"],
+        summary: "Lista modelos publicados por um criador",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+        ],
+        responses: {
+          200: { description: "Modelos encontrados" },
+          404: { description: "Criador não encontrado" },
+        },
+      },
+    },
+
+    "/api/creators/{id}/follow-state": {
+      get: {
+        tags: ["Creators"],
+        summary: "Consulta o estado de follow do usuário autenticado",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Estado retornado" },
+          401: { description: "Token ausente ou inválido" },
+          404: { description: "Criador não encontrado" },
+        },
+      },
+    },
+
+    "/api/creators/{id}/follow": {
+      put: {
+        tags: ["Creators"],
+        summary: "Segue um criador",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Criador seguido" },
+          400: { description: "Tentativa de seguir a si mesmo" },
+          403: { description: "Usuários bloqueados" },
+          404: { description: "Criador não encontrado" },
+        },
+      },
+      delete: {
+        tags: ["Creators"],
+        summary: "Deixa de seguir um criador",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Follow removido" },
+          404: { description: "Criador não encontrado" },
+        },
+      },
+    },
+
+    "/api/me/following": {
+      get: {
+        tags: ["Creators"],
+        summary: "Lista os criadores seguidos pelo usuário autenticado",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+        ],
+        responses: {
+          200: { description: "Criadores seguidos encontrados" },
+          401: { description: "Token ausente ou inválido" },
+        },
+      },
+    },
+
+    "/api/digital-models/{id}/interactions": {
+      get: {
+        tags: ["Interactions"],
+        summary: "Retorna a quantidade pública de curtidas de um modelo",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Interações retornadas" },
+          404: { description: "Modelo não encontrado" },
+        },
+      },
+    },
+
+    "/api/digital-models/{id}/interactions/me": {
+      get: {
+        tags: ["Interactions"],
+        summary:
+          "Retorna o estado de curtida e favorito do usuário autenticado",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Estado das interações retornado" },
+          401: { description: "Token ausente ou inválido" },
+          404: { description: "Modelo não encontrado" },
+        },
+      },
+    },
+
+    "/api/digital-models/{id}/like": {
+      put: {
+        tags: ["Interactions"],
+        summary: "Curte um modelo publicado",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Modelo curtido" },
+          404: { description: "Modelo não encontrado" },
+        },
+      },
+      delete: {
+        tags: ["Interactions"],
+        summary: "Remove a curtida de um modelo",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Curtida removida" },
+          404: { description: "Modelo não encontrado" },
+        },
+      },
+    },
+
+    "/api/digital-models/{id}/favorite": {
+      put: {
+        tags: ["Interactions"],
+        summary: "Adiciona um modelo aos favoritos do usuário",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Modelo favoritado" },
+          404: { description: "Modelo não encontrado" },
+        },
+      },
+      delete: {
+        tags: ["Interactions"],
+        summary: "Remove um modelo dos favoritos do usuário",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Favorito removido" },
+          404: { description: "Modelo não encontrado" },
+        },
+      },
+    },
+
+    "/api/me/favorites": {
+      get: {
+        tags: ["Interactions"],
+        summary: "Lista os modelos favoritos do usuário autenticado",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+        ],
+        responses: {
+          200: { description: "Favoritos encontrados" },
+          401: { description: "Token ausente ou inválido" },
+        },
+      },
+    },
+    "/api/digital-models/{id}/comments": {
+      get: {
+        tags: ["Comments"],
+        summary: "Lista comentários públicos ativos de um modelo",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+        ],
+        responses: {
+          200: { description: "Comentários encontrados" },
+          404: { description: "Modelo não encontrado" },
+        },
+      },
+      post: {
+        tags: ["Comments"],
+        summary: "Cria um comentário em um modelo publicado",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["body"],
+                properties: {
+                  body: {
+                    type: "string",
+                    minLength: 1,
+                    maxLength: 2000,
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: "Comentário criado" },
+          400: { description: "Comentário inválido" },
+          401: { description: "Token ausente ou inválido" },
+          404: { description: "Modelo não encontrado" },
+        },
+      },
+    },
+
+    "/api/comments/{id}": {
+      delete: {
+        tags: ["Comments"],
+        summary: "Exclui logicamente o próprio comentário",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Comentário excluído" },
+          403: { description: "Comentário pertence a outro usuário" },
+          404: { description: "Comentário não encontrado" },
+        },
+      },
+    },
+
+    "/api/comments/{id}/hide": {
+      patch: {
+        tags: ["Comments"],
+        summary: "Oculta um comentário como criador do modelo ou administrador",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        requestBody: {
+          required: false,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  reason: {
+                    type: "string",
+                    maxLength: 500,
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: "Comentário ocultado" },
+          403: { description: "Sem permissão para moderar" },
+          404: { description: "Comentário não encontrado" },
+        },
+      },
+    },
+
+    "/api/comments/{id}/restore": {
+      patch: {
+        tags: ["Comments"],
+        summary: "Restaura um comentário ocultado",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Comentário restaurado" },
+          400: { description: "Comentário não está ocultado" },
+          403: { description: "Sem permissão para moderar" },
+          404: { description: "Comentário não encontrado" },
+        },
+      },
+    },
+
+    "/api/users/{id}/block": {
+      put: {
+        tags: ["Safety"],
+        summary: "Bloqueia um usuário e remove follows existentes",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Usuário bloqueado" },
+          400: { description: "Tentativa de bloquear a si mesmo" },
+          404: { description: "Usuário não encontrado" },
+        },
+      },
+      delete: {
+        tags: ["Safety"],
+        summary: "Desbloqueia um usuário",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Usuário desbloqueado" },
+          401: { description: "Token ausente ou inválido" },
+        },
+      },
+    },
+
+    "/api/me/blocks": {
+      get: {
+        tags: ["Safety"],
+        summary: "Lista usuários bloqueados pelo usuário autenticado",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+        ],
+        responses: {
+          200: { description: "Usuários bloqueados encontrados" },
+          401: { description: "Token ausente ou inválido" },
+        },
+      },
+    },
+
+    "/api/reports/comments/{id}": {
+      post: {
+        tags: ["Safety"],
+        summary: "Denuncia um comentário",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["reason"],
+                properties: {
+                  reason: {
+                    type: "string",
+                    enum: [
+                      "spam",
+                      "abusive",
+                      "hate",
+                      "sexual",
+                      "intellectual_property",
+                      "other",
+                    ],
+                  },
+                  details: {
+                    type: "string",
+                    maxLength: 2000,
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: "Denúncia criada" },
+          409: { description: "Comentário já denunciado pelo usuário" },
+          404: { description: "Comentário não encontrado" },
+        },
+      },
+    },
+
+    "/api/reports": {
+      get: {
+        tags: ["Safety"],
+        summary: "Lista denúncias para análise administrativa",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "status",
+            in: "query",
+            schema: {
+              type: "string",
+              enum: ["pending", "reviewed", "dismissed"],
+            },
+          },
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+        ],
+        responses: {
+          200: { description: "Denúncias encontradas" },
+          403: { description: "Apenas administradores" },
+        },
+      },
+    },
+
+    "/api/reports/{id}/review": {
+      patch: {
+        tags: ["Safety"],
+        summary: "Analisa uma denúncia como administrador",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["status"],
+                properties: {
+                  status: {
+                    type: "string",
+                    enum: ["reviewed", "dismissed"],
+                  },
+                  resolutionNote: {
+                    type: "string",
+                    maxLength: 2000,
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: "Denúncia analisada" },
+          400: { description: "Denúncia já analisada ou status inválido" },
+          403: { description: "Apenas administradores" },
+          404: { description: "Denúncia não encontrada" },
         },
       },
     },
