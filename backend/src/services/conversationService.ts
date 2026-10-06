@@ -237,6 +237,54 @@ export class ConversationService {
     return message;
   }
 
+  public async deleteMessage(
+    conversationId: string,
+    messageId: string,
+    requesterId: string,
+  ) {
+    const conversation = await this.getConversationForParticipant(
+      conversationId,
+      requesterId,
+    );
+
+    const message = await ConversationMessage.findOne({
+      where: {
+        id: messageId,
+        conversationId,
+      },
+    });
+
+    if (!message) {
+      throw new AppError("Mensagem não encontrada.", 404);
+    }
+
+    if (message.senderId !== requesterId) {
+      throw new AppError("Você não pode excluir esta mensagem.", 403);
+    }
+
+    if (!message.deletedAt) {
+      await message.update({
+        deletedAt: new Date(),
+      });
+    }
+
+    const otherParticipantId = this.getOtherParticipantId(
+      conversation,
+      requesterId,
+    );
+
+    const payload = {
+      conversationId,
+      messageId: message.id,
+      deletedAt: message.deletedAt,
+    };
+
+    emitToUser(requesterId, "conversation:message-deleted", payload);
+    emitToUser(otherParticipantId, "conversation:message-deleted", payload);
+
+    return message;
+  }
+
   public async markMessagesAsRead(conversationId: string, userId: string) {
     const conversation = await this.getConversationForParticipant(
       conversationId,

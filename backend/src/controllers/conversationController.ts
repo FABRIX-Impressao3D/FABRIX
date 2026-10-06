@@ -160,6 +160,31 @@ export class ConversationController {
     });
   };
 
+  public deleteMessage = async (req: AuthenticatedRequest, res: Response) => {
+    const conversationId = requireUuid(
+      req.params.id,
+      "Identificador da conversa inválido.",
+    );
+
+    const messageId = requireUuid(
+      req.params.messageId,
+      "Identificador da mensagem inválido.",
+    );
+
+    const message = await this.conversationService.deleteMessage(
+      conversationId,
+      messageId,
+      this.getUserId(req),
+    );
+
+    return res.status(200).json({
+      data: {
+        id: message.id,
+        deletedAt: message.deletedAt,
+      },
+    });
+  };
+
   public markMessagesAsRead = async (
     req: AuthenticatedRequest,
     res: Response,

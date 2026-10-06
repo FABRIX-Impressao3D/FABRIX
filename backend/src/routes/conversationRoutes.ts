@@ -39,6 +39,10 @@ conversationRoutes.post(
   messageRateLimiter,
   conversationController.sendMessage,
 );
+conversationRoutes.delete(
+  "/:id/messages/:messageId",
+  conversationController.deleteMessage,
+);
 conversationRoutes.patch(
   "/:id/read",
   conversationController.markMessagesAsRead,
