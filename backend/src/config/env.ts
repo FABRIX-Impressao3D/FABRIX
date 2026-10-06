@@ -37,6 +37,34 @@ const getPort = (name: string, fallback: number): number => {
   return port;
 };
 
+const getPositiveInteger = (name: string, fallback: number): number => {
+  const value = getOptionalEnv(name);
+
+  if (!value) {
+    return fallback;
+  }
+
+  const parsedValue = Number(value);
+
+  if (!Number.isInteger(parsedValue) || parsedValue < 1) {
+    throw new Error(`A variável ${name} deve ser um inteiro positivo.`);
+  }
+
+  return parsedValue;
+};
+
+const getTokenTtl = (name: string, fallback: string): string => {
+  const value = getOptionalEnv(name) || fallback;
+
+  if (!/^\d+[smhd]$/.test(value)) {
+    throw new Error(
+      `A variável ${name} deve usar o formato número + s, m, h ou d.`,
+    );
+  }
+
+  return value;
+};
+
 const getBoolean = (name: string, fallback: boolean): boolean => {
   const value = getOptionalEnv(name);
 
@@ -58,11 +86,7 @@ const getBoolean = (name: string, fallback: boolean): boolean => {
 const getNodeEnv = (): "development" | "test" | "production" => {
   const value = getOptionalEnv("NODE_ENV") || "development";
 
-  if (
-    value !== "development" &&
-    value !== "test" &&
-    value !== "production"
-  ) {
+  if (value !== "development" && value !== "test" && value !== "production") {
     throw new Error(
       'A variável NODE_ENV deve ser "development", "test" ou "production".',
     );
@@ -73,11 +97,19 @@ const getNodeEnv = (): "development" | "test" | "production" => {
 
 const nodeEnv = getNodeEnv();
 
+const jwtSecret = getRequiredEnv("JWT_SECRET");
+
+if (jwtSecret.length < 32) {
+  throw new Error("A variável JWT_SECRET deve ter pelo menos 32 caracteres.");
+}
+
 export const env = {
   nodeEnv,
   isProduction: nodeEnv === "production",
   port: getPort("PORT", getPort("API_PORT", 3333)),
-  jwtSecret: getRequiredEnv("JWT_SECRET"),
+  jwtSecret,
+  jwtAccessTokenTtl: getTokenTtl("JWT_ACCESS_TOKEN_TTL", "15m"),
+  jwtRefreshTokenTtlDays: getPositiveInteger("JWT_REFRESH_TOKEN_TTL_DAYS", 30),
 
   database: {
     host: getRequiredEnv("DB_HOST"),
@@ -101,7 +133,6 @@ export const env = {
     publicEndpoint: getOptionalEnv("S3_PUBLIC_ENDPOINT"),
     forcePathStyle: getBoolean("S3_FORCE_PATH_STYLE", false),
     accessKeyId: getOptionalEnv("S3_ACCESS_KEY_ID") || "minioadmin",
-    secretAccessKey:
-      getOptionalEnv("S3_SECRET_ACCESS_KEY") || "minioadmin",
+    secretAccessKey: getOptionalEnv("S3_SECRET_ACCESS_KEY") || "minioadmin",
   },
 };
