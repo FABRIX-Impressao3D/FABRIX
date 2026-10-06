@@ -98,8 +98,37 @@ export class ConversationService {
       distinct: true,
     });
 
+    const conversationIds = rows.map((conversation) => conversation.id);
+
+    const unreadCounts: Record<string, number> = {};
+
+    if (conversationIds.length > 0) {
+      const unreadRows = (await ConversationMessage.findAll({
+        attributes: [
+          "conversationId",
+          [sequelize.fn("COUNT", sequelize.col("id")), "unreadCount"],
+        ],
+        where: {
+          conversationId: conversationIds,
+          senderId: { [Op.ne]: userId },
+          readAt: null,
+          deletedAt: null,
+        },
+        group: ["conversation_id"],
+        raw: true,
+      })) as unknown as Array<{
+        conversationId: string;
+        unreadCount: string;
+      }>;
+
+      for (const unreadRow of unreadRows) {
+        unreadCounts[unreadRow.conversationId] = Number(unreadRow.unreadCount);
+      }
+    }
+
     return {
       items: rows,
+      unreadCounts,
       pagination: {
         page,
         limit,

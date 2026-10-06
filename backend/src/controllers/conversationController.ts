@@ -18,7 +18,11 @@ export class ConversationController {
     return req.userId;
   }
 
-  private serializeConversation(conversation: Conversation, userId: string) {
+  private serializeConversation(
+    conversation: Conversation,
+    userId: string,
+    unreadCount = 0,
+  ) {
     const user = conversation.get("user") as User | undefined;
     const creator = conversation.get("creator") as User | undefined;
 
@@ -35,6 +39,7 @@ export class ConversationController {
       lastMessageAt: conversation.lastMessageAt,
       createdAt: conversation.createdAt,
       updatedAt: conversation.updatedAt,
+      unreadCount,
     };
   }
 
@@ -106,7 +111,11 @@ export class ConversationController {
 
     return res.status(200).json({
       data: result.items.map((conversation) =>
-        this.serializeConversation(conversation, userId),
+        this.serializeConversation(
+          conversation,
+          userId,
+          result.unreadCounts[conversation.id] ?? 0,
+        ),
       ),
       pagination: result.pagination,
     });
