@@ -19,6 +19,7 @@ import "./ContentReport";
 import "./Conversation";
 import "./ConversationMessage";
 import "./Notification";
+import "./AuthRefreshToken";
 
 // Associations
 import "./categoryAssociations";
@@ -34,3 +35,4 @@ import "./userBlockAssociations";
 import "./contentReportAssociations";
 import "./conversationAssociations";
 import "./notificationAssociations";
+import "./authRefreshTokenAssociations";
