@@ -2,6 +2,7 @@ import { Server as HttpServer } from "node:http";
 import jwt from "jsonwebtoken";
 import { Server } from "socket.io";
 import { env } from "../config/env";
+import { User } from "../models/User";
 
 let io: Server | null = null;
 
@@ -14,25 +15,41 @@ export const initializeSocketServer = (httpServer: HttpServer) => {
     },
   });
 
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     const token = socket.handshake.auth.token;
 
     if (typeof token !== "string" || !token) {
       return next(new Error("Token de autenticação não informado."));
     }
 
+    let userId: string;
+
     try {
-      const decoded = jwt.verify(token, env.jwtSecret);
+      const decoded = jwt.verify(token, env.jwtSecret, {
+        algorithms: ["HS256"],
+      });
 
       if (typeof decoded === "string" || typeof decoded.sub !== "string") {
         return next(new Error("Token inválido."));
       }
 
-      socket.data.userId = decoded.sub;
+      userId = decoded.sub;
+    } catch {
+      return next(new Error("Token inválido ou expirado."));
+    }
+
+    try {
+      const user = await User.findByPk(userId, { attributes: ["id"] });
+
+      if (!user) {
+        return next(new Error("Token inválido ou expirado."));
+      }
+
+      socket.data.userId = user.id;
 
       return next();
     } catch {
-      return next(new Error("Token inválido ou expirado."));
+      return next(new Error("Não foi possível autenticar a conexão."));
     }
   });
 

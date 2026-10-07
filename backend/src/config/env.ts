@@ -83,6 +83,24 @@ const getBoolean = (name: string, fallback: boolean): boolean => {
   throw new Error(`A variável ${name} deve ser "true" ou "false".`);
 };
 
+const getTrustProxyHops = (): number => {
+  const value = getOptionalEnv("TRUST_PROXY_HOPS");
+
+  if (!value) {
+    return 0;
+  }
+
+  const hops = Number(value);
+
+  if (!Number.isInteger(hops) || hops < 0) {
+    throw new Error(
+      "A variável TRUST_PROXY_HOPS deve ser um inteiro maior ou igual a zero.",
+    );
+  }
+
+  return hops;
+};
+
 const getNodeEnv = (): "development" | "test" | "production" => {
   const value = getOptionalEnv("NODE_ENV") || "development";
 
@@ -108,6 +126,7 @@ export const env = {
   isProduction: nodeEnv === "production",
   port: getPort("PORT", getPort("API_PORT", 3333)),
   jwtSecret,
+  trustProxyHops: getTrustProxyHops(),
   jwtAccessTokenTtl: getTokenTtl("JWT_ACCESS_TOKEN_TTL", "15m"),
   jwtRefreshTokenTtlDays: getPositiveInteger("JWT_REFRESH_TOKEN_TTL_DAYS", 30),
 

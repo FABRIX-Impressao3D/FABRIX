@@ -4,12 +4,19 @@ import { env } from "../config/env";
 import jwt from "jsonwebtoken";
 import { User } from "../models/User";
 
+export interface AuthUser {
+  id: string;
+  sellerAuthorized: boolean;
+  isAdmin: boolean;
+}
+
 export interface AuthenticatedRequest extends Request {
   userId?: string;
+  authUser?: AuthUser;
 }
 
 export class AuthMiddleware {
-  public authenticate = (
+  public authenticate = async (
     req: AuthenticatedRequest,
     _res: Response,
     next: NextFunction,
@@ -26,63 +33,73 @@ export class AuthMiddleware {
       return next(new AppError("Token de autenticação inválido", 401));
     }
 
+    let userId: string;
+
     try {
-      const decoded = jwt.verify(token, env.jwtSecret);
+      const decoded = jwt.verify(token, env.jwtSecret, {
+        algorithms: ["HS256"],
+      });
 
       if (typeof decoded === "string" || typeof decoded.sub !== "string") {
         return next(new AppError("Token inválido", 401));
       }
 
-      req.userId = decoded.sub;
-
-      return next();
-    } catch (error) {
+      userId = decoded.sub;
+    } catch {
       return next(new AppError("Token inválido ou expirado", 401));
     }
+
+    // Fora do try/catch de propósito: uma falha de banco deve virar 500,
+    // e não "token inválido".
+    const user = await User.findByPk(userId, {
+      attributes: ["id", "sellerAuthorized", "isAdmin"],
+    });
+
+    if (!user) {
+      return next(new AppError("Token inválido ou expirado", 401));
+    }
+
+    req.userId = user.id;
+    req.authUser = {
+      id: user.id,
+      sellerAuthorized: user.sellerAuthorized,
+      isAdmin: user.isAdmin,
+    };
+
+    return next();
   };
 
-  public requireSellerAuthorization = async (
+  public requireSellerAuthorization = (
     req: AuthenticatedRequest,
     _res: Response,
     next: NextFunction,
   ) => {
-    if (!req.userId) {
+    if (!req.authUser) {
       return next(new AppError("Usuário não autenticado", 401));
     }
 
-    const user = await User.findByPk(req.userId);
-
-    if (!user) {
-      return next(new AppError("Usuário não encontrado", 404));
-    }
-
-    if (!user.sellerAuthorized) {
+    if (!req.authUser.sellerAuthorized) {
       return next(
         new AppError(
-          "Este usuário não possuí autorização para vender no FABRIX",
+          "Este usuário não possui autorização para vender no FABRIX",
           403,
         ),
       );
     }
+
     return next();
   };
 
-  public requireAdmin = async (
+  public requireAdmin = (
     req: AuthenticatedRequest,
     _res: Response,
     next: NextFunction,
   ) => {
-    if (!req.userId) {
+    if (!req.authUser) {
       return next(new AppError("Usuário não autenticado", 401));
     }
 
-    const user = await User.findByPk(req.userId);
-
-    if (!user) {
-      return next(new AppError("Usuário não encontrado", 404));
-    }
-
-    if (!user.isAdmin) {
+    if (!req.authUser.isAdmin) {
       return next(
         new AppError(
           "Acesso negado. Apenas administradores podem executar esta ação.",

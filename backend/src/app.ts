@@ -42,17 +42,36 @@ const apiRateLimiter = rateLimit({
   },
 });
 
-const authRateLimiter = rateLimit({
+const loginRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
+  // Só tentativas que falham contam: protege contra força bruta sem
+  // bloquear quem entra normalmente várias vezes.
+  skipSuccessfulRequests: true,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: {
-    error: "Muitas tentativas de autenticação. Tente novamente mais tarde.",
+    error: "Muitas tentativas de login. Tente novamente mais tarde.",
+  },
+});
+
+const refreshRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    error: "Muitas renovações de sessão. Tente novamente em alguns minutos.",
   },
 });
 
 app.disable("x-powered-by");
+
+// Só confie em X-Forwarded-For se houver proxy reverso na frente da API.
+// O valor é o número de proxies entre o cliente e a API.
+if (env.trustProxyHops > 0) {
+  app.set("trust proxy", env.trustProxyHops);
+}
 
 app.use(requestId);
 app.use(requestLogger);
@@ -79,7 +98,9 @@ app.use("/api", apiRateLimiter);
 
 app.use("/health", healthRoutes);
 app.use("/api/users", userRoutes);
-app.use("/api/auth", authRateLimiter, authRoutes);
+app.use("/api/auth/login", loginRateLimiter);
+app.use("/api/auth/refresh", refreshRateLimiter);
+app.use("/api/auth", authRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/digital-models", digitalModelRoutes);
 app.use("/api/cart", cartRoutes);

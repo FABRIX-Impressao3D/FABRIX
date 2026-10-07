@@ -43,6 +43,22 @@ export const openApiSpec = {
           requestId: { type: "string", format: "uuid" },
         },
       },
+      AuthTokens: {
+        type: "object",
+        required: ["accessToken", "accessTokenExpiresAt", "refreshToken"],
+        properties: {
+          accessToken: {
+            type: "string",
+            description: "JWT de curta duração (15 minutos por padrão).",
+          },
+          accessTokenExpiresAt: { type: "string", format: "date-time" },
+          refreshToken: {
+            type: "string",
+            description:
+              "Token opaco de uso único. Cada renovação devolve um novo e invalida o anterior.",
+          },
+        },
+      },
       User: {
         type: "object",
         properties: {
@@ -97,7 +113,29 @@ export const openApiSpec = {
           },
         },
         responses: {
-          200: { description: "Autenticação realizada" },
+          200: {
+            description: "Autenticação realizada",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    data: {
+                      allOf: [
+                        { $ref: "#/components/schemas/AuthTokens" },
+                        {
+                          type: "object",
+                          properties: {
+                            user: { $ref: "#/components/schemas/User" },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          },
           400: {
             description: "Dados inválidos",
             content: {
@@ -107,6 +145,104 @@ export const openApiSpec = {
             },
           },
           401: { description: "Credenciais inválidas" },
+          429: {
+            description:
+              "Muitas tentativas de login falhas (10 a cada 15 minutos por IP)",
+          },
+        },
+      },
+    },
+    "/api/auth/refresh": {
+      post: {
+        tags: ["Auth"],
+        summary: "Renova a sessão (rotação do refresh token)",
+        description:
+          "Troca um refresh token válido por um novo par de tokens. O token enviado é invalidado. " +
+          "Se um token já usado for apresentado de novo, toda a sessão é revogada (detecção de reutilização).",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["refreshToken"],
+                properties: { refreshToken: { type: "string" } },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: "Sessão renovada",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    data: { $ref: "#/components/schemas/AuthTokens" },
+                  },
+                },
+              },
+            },
+          },
+          400: {
+            description: "Refresh token não informado",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+          401: {
+            description:
+              "Token inexistente, expirado ou já utilizado (a sessão é revogada neste último caso)",
+          },
+          429: {
+            description: "Muitas renovações (60 a cada 15 minutos por IP)",
+          },
+        },
+      },
+    },
+    "/api/auth/logout": {
+      post: {
+        tags: ["Auth"],
+        summary: "Encerra a sessão do refresh token informado",
+        description:
+          "Idempotente: responde 204 mesmo que o token seja desconhecido ou já esteja revogado. " +
+          "O access token já emitido continua válido até expirar.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["refreshToken"],
+                properties: { refreshToken: { type: "string" } },
+              },
+            },
+          },
+        },
+        responses: {
+          204: { description: "Sessão encerrada" },
+          400: {
+            description: "Refresh token não informado",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+        },
+      },
+    },
+    "/api/auth/logout-all": {
+      post: {
+        tags: ["Auth"],
+        summary: "Encerra todas as sessões do usuário autenticado",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          204: { description: "Todas as sessões encerradas" },
+          401: { description: "Não autenticado" },
         },
       },
     },
