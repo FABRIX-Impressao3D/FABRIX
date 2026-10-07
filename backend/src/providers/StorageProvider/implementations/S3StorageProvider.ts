@@ -11,10 +11,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { env } from "../../../config/env";
 import { AppError } from "../../../errors/AppError";
-import {
-  IStorageProvider,
-  StorageFile,
-} from "../IStorageProvider";
+import { IStorageProvider, StorageFile } from "../IStorageProvider";
 
 export class S3StorageProvider implements IStorageProvider {
   private readonly client: S3Client;
@@ -197,8 +194,10 @@ export class S3StorageProvider implements IStorageProvider {
   }
 
   public getPublicUrl(fileKey: string): string {
-    if (env.storage.endpoint) {
-      return `${env.storage.endpoint.replace(/\/$/, "")}/${env.storage.bucketName}/${fileKey}`;
+    const publicEndpoint = env.storage.publicEndpoint ?? env.storage.endpoint;
+
+    if (publicEndpoint) {
+      return `${publicEndpoint.replace(/\/$/, "")}/${env.storage.bucketName}/${fileKey}`;
     }
 
     return `https://${env.storage.bucketName}.s3.${env.storage.region}.amazonaws.com/${fileKey}`;
