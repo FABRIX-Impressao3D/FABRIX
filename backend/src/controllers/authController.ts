@@ -1,5 +1,4 @@
-import { Response } from "express";
-import { Request } from "express";
+import { Response, Request } from "express";
 import { AuthService } from "../services/authService";
 import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
