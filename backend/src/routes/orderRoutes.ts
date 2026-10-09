@@ -11,5 +11,6 @@ orderRoutes.use(authMiddleware.authenticate);
 orderRoutes.post("/", orderController.createFromCart);
 orderRoutes.get("/mine", orderController.getMine);
 orderRoutes.get("/:id", orderController.getById);
+orderRoutes.post("/:id/cancel", orderController.cancel);
 
 export { orderRoutes };

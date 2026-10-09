@@ -1,3 +1,4 @@
+import { Op, Transaction } from "sequelize";
 import { sequelize } from "../config/database";
 import { AppError } from "../errors/AppError";
 import { Cart } from "../models/Cart";
@@ -7,6 +8,7 @@ import { OrderItem } from "../models/OrdemItem";
 import { Order } from "../models/Order";
 import { User } from "../models/User";
 import { BaseService } from "./baseService";
+import { PurchaseService } from "./purchaseService";
 
 export class OrderService extends BaseService<Order> {
   constructor() {
@@ -14,36 +16,47 @@ export class OrderService extends BaseService<Order> {
   }
 
   public async createFromCart(buyerId: string): Promise<Order> {
-    const cart = await Cart.findOne({
-      where: { userId: buyerId },
-      include: [
-        {
-          model: CartItem,
-          as: "items",
-          include: [
-            {
-              model: DigitalModel,
-              as: "digitalModel",
-              include: [
-                {
-                  model: User,
-                  as: "seller",
-                  attributes: ["id", "name", "sellerAuthorized"],
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    });
-
-    const cartItems = (cart?.get("items") as CartItem[] | undefined) ?? [];
-
-    if (!cart || cartItems.length === 0) {
-      throw new AppError("O carrinho está vazio.", 400);
-    }
-
     return sequelize.transaction(async (transaction) => {
+      // Trava a linha do carrinho: checkouts simultâneos do mesmo usuário
+      // ficam em fila e o segundo encontra o carrinho já esvaziado.
+      const cart = await Cart.findOne({
+        where: { userId: buyerId },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!cart) {
+        throw new AppError("O carrinho está vazio.", 400);
+      }
+
+      const cartItems = await CartItem.findAll({
+        where: { cartId: cart.id },
+        include: [
+          {
+            model: DigitalModel,
+            as: "digitalModel",
+            include: [
+              {
+                model: User,
+                as: "seller",
+                attributes: ["id", "name", "sellerAuthorized"],
+              },
+            ],
+          },
+        ],
+        transaction,
+      });
+
+      if (cartItems.length === 0) {
+        throw new AppError("O carrinho está vazio.", 400);
+      }
+
+      const ownedIds = await new PurchaseService().getOwnedModelIds(
+        buyerId,
+        cartItems.map((item) => item.digitalModelId),
+        transaction,
+      );
+
       let totalPriceCents = 0;
       const orderItemsToCreate: Array<{
         digitalModelId: string;
@@ -83,6 +96,10 @@ export class OrderService extends BaseService<Order> {
           );
         }
 
+        if (ownedIds.has(model.id)) {
+          throw new AppError(`Você já possui o modelo "${model.title}".`, 409);
+        }
+
         totalPriceCents += model.priceCents;
 
         orderItemsToCreate.push({
@@ -91,6 +108,12 @@ export class OrderService extends BaseService<Order> {
           priceCents: model.priceCents,
         });
       }
+
+      // Só um pedido pendente por comprador: cancela o anterior antes de criar.
+      await this.model.update(
+        { status: "canceled" },
+        { where: { buyerId, status: "pending_payment" }, transaction },
+      );
 
       const order = await this.model.create(
         {
@@ -137,8 +160,90 @@ export class OrderService extends BaseService<Order> {
         ],
         transaction,
       });
+
       return order;
     });
+  }
+
+  public async cancel(id: string, buyerId: string): Promise<void> {
+    await sequelize.transaction(async (transaction) => {
+      const order = await this.model.findByPk(id, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!order) {
+        throw new AppError("Pedido não encontrado.", 404);
+      }
+
+      if (order.buyerId !== buyerId) {
+        throw new AppError(
+          "Você não tem permissão para cancelar este pedido.",
+          403,
+        );
+      }
+
+      if (order.status === "paid") {
+        throw new AppError("Pedidos já pagos não podem ser cancelados.", 400);
+      }
+
+      if (order.status === "pending_payment") {
+        await order.update({ status: "canceled" }, { transaction });
+      }
+    });
+  }
+
+  public async expirePendingOrders(ttlMinutes: number): Promise<number> {
+    const limit = new Date(Date.now() - ttlMinutes * 60 * 1000);
+
+    // Atômico: se um pagamento estiver confirmando o pedido neste instante,
+    // o UPDATE espera o lock e já enxerga o status "paid", então não cancela.
+    const [affectedCount] = await this.model.update(
+      { status: "canceled" },
+      {
+        where: {
+          status: "pending_payment",
+          createdAt: { [Op.lt]: limit },
+        },
+      },
+    );
+
+    return affectedCount;
+  }
+
+  public async assertItemsAvailable(
+    orderId: string,
+    transaction: Transaction,
+  ): Promise<void> {
+    const items = await OrderItem.findAll({
+      where: { orderId },
+      include: [
+        {
+          model: DigitalModel,
+          as: "digitalModel",
+          include: [
+            {
+              model: User,
+              as: "seller",
+              attributes: ["id", "sellerAuthorized"],
+            },
+          ],
+        },
+      ],
+      transaction,
+    });
+
+    for (const item of items) {
+      const model = item.get("digitalModel") as DigitalModel | undefined;
+      const seller = model?.get("seller") as User | undefined;
+
+      if (!model || model.status !== "published" || !seller?.sellerAuthorized) {
+        throw new AppError(
+          `O modelo "${model?.title ?? "removido"}" não está mais disponível. Faça um novo pedido.`,
+          409,
+        );
+      }
+    }
   }
 
   public async getMine(buyerId: string): Promise<Order[]> {

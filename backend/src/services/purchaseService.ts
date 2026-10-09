@@ -1,3 +1,4 @@
+import { Op, Transaction } from "sequelize";
 import { AppError } from "../errors/AppError";
 import { Category } from "../models/Category";
 import { DigitalModel } from "../models/DigitalModel";
@@ -134,5 +135,32 @@ export class PurchaseService {
       accessType: "buyer",
       downloadUrl: await storageProvider.getDownloadUrl(model.fileKey),
     };
+  }
+
+  public async getOwnedModelIds(
+    userId: string,
+    digitalModelIds: string[],
+    transaction?: Transaction,
+  ): Promise<Set<string>> {
+    if (digitalModelIds.length === 0) {
+      return new Set();
+    }
+
+    const items = await OrderItem.findAll({
+      attributes: ["digitalModelId"],
+      where: { digitalModelId: { [Op.in]: digitalModelIds } },
+      include: [
+        {
+          model: Order,
+          as: "order",
+          attributes: [],
+          where: { buyerId: userId, status: "paid" },
+          required: true,
+        },
+      ],
+      transaction,
+    });
+
+    return new Set(items.map((item) => item.digitalModelId));
   }
 }

@@ -92,4 +92,16 @@ export class OrderController {
       data: this.serialize(order),
     });
   };
+
+  public cancel = async (req: AuthenticatedRequest, res: Response) => {
+    const buyerId = this.getUserId(req);
+    const id = this.getId(req);
+
+    await this.orderService.cancel(id, buyerId);
+    const order = await this.orderService.getByIdAndBuyer(id, buyerId);
+
+    return res.status(200).json({
+      data: this.serialize(order),
+    });
+  };
 }

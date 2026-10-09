@@ -1,3 +1,4 @@
+import { UniqueConstraintError } from "sequelize";
 import { AppError } from "../errors/AppError";
 import { Cart } from "../models/Cart";
 import { CartItem } from "../models/CartItem";
@@ -5,6 +6,7 @@ import { Category } from "../models/Category";
 import { DigitalModel } from "../models/DigitalModel";
 import { User } from "../models/User";
 import { BaseService } from "./baseService";
+import { PurchaseService } from "./purchaseService";
 
 export interface CartResponseData {
   id: string;
@@ -114,6 +116,14 @@ export class CartService extends BaseService<Cart> {
       );
     }
 
+    const ownedIds = await new PurchaseService().getOwnedModelIds(userId, [
+      model.id,
+    ]);
+
+    if (ownedIds.has(model.id)) {
+      throw new AppError("Você já possui este modelo.", 409);
+    }
+
     const cart = await this.getOrCreateCart(userId);
 
     const existingItem = await CartItem.findOne({
@@ -127,10 +137,19 @@ export class CartService extends BaseService<Cart> {
       throw new AppError("Este modelo já está no seu carrinho.", 400);
     }
 
-    await CartItem.create({
-      cartId: cart.id,
-      digitalModelId: model.id,
-    });
+    try {
+      await CartItem.create({
+        cartId: cart.id,
+        digitalModelId: model.id,
+      });
+    } catch (error) {
+      // Dois cliques simultâneos: o índice único barra o segundo.
+      if (error instanceof UniqueConstraintError) {
+        throw new AppError("Este modelo já está no seu carrinho.", 400);
+      }
+
+      throw error;
+    }
 
     return this.getCart(userId);
   }

@@ -3,6 +3,7 @@ import { AppError } from "../errors/AppError";
 import { Order } from "../models/Order";
 import { Payment, PaymentMethod } from "../models/Payment";
 import { BaseService } from "./baseService";
+import { OrderService } from "./orderService";
 
 export interface ProcessPaymentData {
   orderId: string;
@@ -24,24 +25,33 @@ export class PaymentService extends BaseService<Payment> {
       throw new AppError("Método de pagamento inválido.", 400);
     }
 
-    const order = await Order.findByPk(data.orderId);
-
-    if (!order) {
-      throw new AppError("Pedido não encontrado.", 404);
-    }
-
-    if (order.buyerId !== buyerId) {
-      throw new AppError(
-        "Você não tem permissão para realizar o pagamento deste pedido.",
-        403,
-      );
-    }
-
-    if (order.status === "canceled") {
-      throw new AppError("Este pedido está cancelado.", 400);
-    }
-
     return sequelize.transaction(async (transaction) => {
+      // Trava o pedido: pagamentos simultâneos do mesmo pedido ficam em fila,
+      // então não há mais violação do unique de payments.order_id (500).
+      const order = await Order.findByPk(data.orderId, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!order) {
+        throw new AppError("Pedido não encontrado.", 404);
+      }
+
+      if (order.buyerId !== buyerId) {
+        throw new AppError(
+          "Você não tem permissão para realizar o pagamento deste pedido.",
+          403,
+        );
+      }
+
+      if (order.status === "canceled") {
+        throw new AppError("Este pedido está cancelado.", 400);
+      }
+
+      if (order.status === "pending_payment") {
+        await new OrderService().assertItemsAvailable(order.id, transaction);
+      }
+
       // simulação de geração de id de transação de gateway
       const transactionId = `TX-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 
