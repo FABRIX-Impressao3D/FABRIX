@@ -1,4 +1,5 @@
-import { UniqueConstraintError } from "sequelize";
+import { Op, UniqueConstraintError } from "sequelize";
+import { sequelize } from "../config/database";
 import { AppError } from "../errors/AppError";
 import {
   ContentReport,
@@ -28,7 +29,18 @@ export class ContentReportService {
     reason: ContentReportReason,
     details: string | null,
   ) {
-    await this.ensureReportableComment(commentId);
+    const comment = await this.ensureReportableComment(commentId);
+
+    if (comment.authorId === reporterId) {
+      throw new AppError(
+        "Você não pode denunciar o seu próprio comentário.",
+        400,
+      );
+    }
+
+    if (comment.status === "hidden") {
+      throw new AppError("Este comentário já foi ocultado.", 400);
+    }
 
     const existingReport = await ContentReport.findOne({
       where: {
@@ -99,32 +111,107 @@ export class ContentReportService {
     };
   }
 
+  // "reviewed" = denúncia procedente. Por padrão o comentário é ocultado na
+  // mesma transação (hideContent = false só registra a análise).
   public async review(
     reportId: string,
     reviewerId: string,
     status: Extract<ContentReportStatus, "reviewed" | "dismissed">,
     resolutionNote: string | null,
+    hideContent = true,
   ) {
-    const report = await ContentReport.findByPk(reportId);
+    const outcome = await sequelize.transaction(async (transaction) => {
+      // Trava a denúncia: duas análises simultâneas não geram ação duplicada.
+      const report = await ContentReport.findByPk(reportId, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
 
-    if (!report) {
-      throw new AppError("Denúncia não encontrada.", 404);
-    }
+      if (!report) {
+        throw new AppError("Denúncia não encontrada.", 404);
+      }
 
-    if (report.status !== "pending") {
-      throw new AppError(
-        "Apenas denúncias pendentes podem ser analisadas.",
-        400,
+      if (report.status !== "pending") {
+        throw new AppError(
+          "Apenas denúncias pendentes podem ser analisadas.",
+          400,
+        );
+      }
+
+      const reviewedAt = new Date();
+
+      await report.update(
+        {
+          status,
+          reviewedByUserId: reviewerId,
+          reviewedAt,
+          resolutionNote,
+        },
+        { transaction },
       );
-    }
 
-    await report.update({
-      status,
-      reviewedByUserId: reviewerId,
-      reviewedAt: new Date(),
-      resolutionNote,
+      let hiddenComment: ModelComment | null = null;
+      let resolvedReports: ContentReport[] = [];
+
+      if (
+        status === "reviewed" &&
+        hideContent &&
+        report.targetType === "comment"
+      ) {
+        const comment = await ModelComment.findByPk(report.targetId, {
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        });
+
+        if (comment && comment.status === "active") {
+          await comment.update(
+            {
+              status: "hidden",
+              moderatedByUserId: reviewerId,
+              moderationReason: `Denúncia procedente (${report.reason}).`,
+              hiddenAt: reviewedAt,
+            },
+            { transaction },
+          );
+
+          hiddenComment = comment;
+        }
+
+        // Outras denúncias pendentes do mesmo comentário ficam resolvidas
+        // junto, para não sobrar fila duplicada.
+        if (comment && comment.status === "hidden") {
+          resolvedReports = await ContentReport.findAll({
+            where: {
+              targetType: "comment",
+              targetId: report.targetId,
+              status: "pending",
+              id: { [Op.ne]: report.id },
+            },
+            transaction,
+            lock: transaction.LOCK.UPDATE,
+          });
+
+          for (const related of resolvedReports) {
+            await related.update(
+              {
+                status: "reviewed",
+                reviewedByUserId: reviewerId,
+                reviewedAt,
+                resolutionNote:
+                  "Resolvida junto com outra denúncia do mesmo comentário.",
+              },
+              { transaction },
+            );
+          }
+        }
+      }
+
+      return { report, hiddenComment, resolvedReports };
     });
 
+    const { report, hiddenComment, resolvedReports } = outcome;
+
+    // Depois do commit: notificação é "melhor esforço" e nunca desfaz a análise.
     await this.notificationService.create({
       recipientId: report.reporterId,
       actorId: reviewerId,
@@ -135,6 +222,33 @@ export class ContentReportService {
         status,
       },
     });
+
+    for (const related of resolvedReports) {
+      await this.notificationService.create({
+        recipientId: related.reporterId,
+        actorId: reviewerId,
+        type: "report_reviewed",
+        entityType: "content_report",
+        entityId: related.id,
+        data: {
+          status: "reviewed",
+        },
+      });
+    }
+
+    if (hiddenComment && hiddenComment.authorId !== reviewerId) {
+      await this.notificationService.create({
+        recipientId: hiddenComment.authorId,
+        actorId: reviewerId,
+        type: "comment_hidden",
+        entityType: "model_comment",
+        entityId: hiddenComment.id,
+        data: {
+          digitalModelId: hiddenComment.digitalModelId,
+          reason: report.reason,
+        },
+      });
+    }
 
     await report.reload({
       include: [
@@ -151,6 +265,10 @@ export class ContentReportService {
       ],
     });
 
-    return report;
+    return {
+      report,
+      contentHidden: hiddenComment !== null,
+      relatedReportsResolved: resolvedReports.length,
+    };
   }
 }

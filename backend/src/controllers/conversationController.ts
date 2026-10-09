@@ -22,6 +22,7 @@ export class ConversationController {
     conversation: Conversation,
     userId: string,
     unreadCount = 0,
+    isBlocked = false,
   ) {
     const user = conversation.get("user") as User | undefined;
     const creator = conversation.get("creator") as User | undefined;
@@ -40,6 +41,9 @@ export class ConversationController {
       createdAt: conversation.createdAt,
       updatedAt: conversation.updatedAt,
       unreadCount,
+      // true quando há bloqueio entre os dois: o histórico continua visível,
+      // mas ninguém consegue enviar mensagens.
+      isBlocked,
     };
   }
 
@@ -115,6 +119,7 @@ export class ConversationController {
           conversation,
           userId,
           result.unreadCounts[conversation.id] ?? 0,
+          result.blockedConversationIds.includes(conversation.id),
         ),
       ),
       pagination: result.pagination,

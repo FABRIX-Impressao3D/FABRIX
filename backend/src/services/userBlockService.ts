@@ -72,6 +72,23 @@ export class UserBlockService {
     };
   }
 
+  // Ids de todos os usuários com quem existe bloqueio em qualquer direção
+  // (quem eu bloqueei e quem me bloqueou).
+  public async getBlockedRelatedUserIds(userId: string): Promise<Set<string>> {
+    const blocks = await UserBlock.findAll({
+      where: {
+        [Op.or]: [{ blockerId: userId }, { blockedId: userId }],
+      },
+      attributes: ["blockerId", "blockedId"],
+    });
+
+    return new Set(
+      blocks.map((block) =>
+        block.blockerId === userId ? block.blockedId : block.blockerId,
+      ),
+    );
+  }
+
   public async areBlockedBetween(userIdA: string, userIdB: string) {
     const block = await UserBlock.findOne({
       where: {

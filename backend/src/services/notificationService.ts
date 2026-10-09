@@ -17,22 +17,40 @@ interface CreateNotificationData {
 }
 
 export class NotificationService {
+  // Notificação é efeito colateral: quando ela falha, a ação que a gerou
+  // (seguir, comentar, enviar mensagem...) já foi gravada e não pode virar
+  // erro 500 para o cliente. Por isso a falha é registrada em log e engolida.
   public async create(data: CreateNotificationData) {
-    const notification = await Notification.create({
-      recipientId: data.recipientId,
-      actorId: data.actorId ?? null,
-      type: data.type,
-      entityType: data.entityType,
-      entityId: data.entityId,
-      data: data.data ?? {},
-    });
+    try {
+      const notification = await Notification.create({
+        recipientId: data.recipientId,
+        actorId: data.actorId ?? null,
+        type: data.type,
+        entityType: data.entityType,
+        entityId: data.entityId,
+        data: data.data ?? {},
+      });
 
-    emitToUser(data.recipientId, "notification:created", {
-      notificationId: notification.id,
-      type: notification.type,
-    });
+      emitToUser(data.recipientId, "notification:created", {
+        notificationId: notification.id,
+        type: notification.type,
+      });
 
-    return notification;
+      return notification;
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          timestamp: new Date().toISOString(),
+          level: "error",
+          event: "notification_create_failed",
+          recipientId: data.recipientId,
+          type: data.type,
+          error: error instanceof Error ? error.message : error,
+        }),
+      );
+
+      return null;
+    }
   }
 
   public async getNotifications(

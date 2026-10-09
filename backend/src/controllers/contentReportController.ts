@@ -162,15 +162,29 @@ export class ContentReportController {
       );
     }
 
-    const report = await this.contentReportService.review(
+    // hideContent só vale para denúncias procedentes ("reviewed"); por padrão
+    // o comentário denunciado é ocultado junto com a análise.
+    if (
+      req.body.hideContent !== undefined &&
+      typeof req.body.hideContent !== "boolean"
+    ) {
+      throw new AppError("hideContent deve ser verdadeiro ou falso.", 400);
+    }
+
+    const result = await this.contentReportService.review(
       reportId,
       this.getUserId(req),
       status,
       resolutionNote,
+      req.body.hideContent ?? true,
     );
 
     return res.status(200).json({
-      data: this.serialize(report),
+      data: {
+        ...this.serialize(result.report),
+        contentHidden: result.contentHidden,
+        relatedReportsResolved: result.relatedReportsResolved,
+      },
     });
   };
 }

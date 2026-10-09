@@ -90,13 +90,26 @@ export class ConversationService {
         },
       ],
       order: [
-        ["lastMessageAt", "DESC"],
+        // Conversas sem mensagem ficam no fim (no Postgres, NULL vem primeiro
+        // em ordem decrescente).
+        sequelize.literal('"Conversation"."last_message_at" DESC NULLS LAST'),
         ["createdAt", "DESC"],
       ],
       limit,
       offset,
       distinct: true,
     });
+
+    // Conversas com bloqueio continuam legíveis (o histórico é dos dois),
+    // mas o cliente precisa saber para desabilitar o envio.
+    const relatedBlockedIds =
+      await this.userBlockService.getBlockedRelatedUserIds(userId);
+
+    const blockedConversationIds = rows
+      .filter((conversation) =>
+        relatedBlockedIds.has(this.getOtherParticipantId(conversation, userId)),
+      )
+      .map((conversation) => conversation.id);
 
     const conversationIds = rows.map((conversation) => conversation.id);
 
@@ -129,6 +142,7 @@ export class ConversationService {
     return {
       items: rows,
       unreadCounts,
+      blockedConversationIds,
       pagination: {
         page,
         limit,

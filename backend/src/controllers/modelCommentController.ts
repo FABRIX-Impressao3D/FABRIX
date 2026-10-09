@@ -35,7 +35,7 @@ export class ModelCommentController {
     };
   }
 
-  public getPublic = async (req: Request, res: Response) => {
+  public getPublic = async (req: AuthenticatedRequest, res: Response) => {
     const digitalModelId = requireUuid(
       req.params.id,
       "Identificador do modelo inválido.",
@@ -46,6 +46,8 @@ export class ModelCommentController {
 
     const result = await this.modelCommentService.getPublicComments(
       digitalModelId,
+      // Rota pública: o leitor só existe se enviou um token (authenticateOptional).
+      req.userId ?? null,
       Number.isInteger(page) && page >= 1 ? page : 1,
       Number.isInteger(limit) && limit >= 1 && limit <= 100 ? limit : 20,
     );

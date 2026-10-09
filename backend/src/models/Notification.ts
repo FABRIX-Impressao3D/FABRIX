@@ -6,6 +6,7 @@ export type NotificationType =
   | "new_comment"
   | "new_message"
   | "report_reviewed"
+  | "comment_hidden"
   | "model_approved"
   | "model_rejected"
   | "model_suspended"

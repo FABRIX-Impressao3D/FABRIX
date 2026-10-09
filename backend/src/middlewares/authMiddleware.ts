@@ -69,6 +69,21 @@ export class AuthMiddleware {
     return next();
   };
 
+  // Para rotas públicas que mudam de conteúdo quando há alguém logado (por
+  // exemplo, esconder comentários de usuários bloqueados). Sem token segue
+  // como anônimo; com token inválido responde 401 como em qualquer rota.
+  public authenticateOptional = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    if (!req.headers.authorization) {
+      return next();
+    }
+
+    return this.authenticate(req, res, next);
+  };
+
   public requireSellerAuthorization = (
     req: AuthenticatedRequest,
     _res: Response,

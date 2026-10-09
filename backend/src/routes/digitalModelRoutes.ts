@@ -60,7 +60,11 @@ digitalModelRoutes.delete(
   modelInteractionController.unfavorite,
 );
 
-digitalModelRoutes.get("/:id/comments", modelCommentController.getPublic);
+digitalModelRoutes.get(
+  "/:id/comments",
+  authMiddleware.authenticateOptional,
+  modelCommentController.getPublic,
+);
 
 digitalModelRoutes.post(
   "/:id/comments",
