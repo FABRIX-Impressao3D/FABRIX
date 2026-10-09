@@ -1,5 +1,6 @@
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
 import { sellerApplicationRoutes } from "./routes/sellerApplicationRoutes";
+import { StripeWebhookController } from "./controllers/stripeWebhookController";
 import { contentReportRoutes } from "./routes/contentReportRoutes";
 import { digitalModelRoutes } from "./routes/digitalModelRoutes";
 import { printRequestRoutes } from "./routes/printRequestRoutes";
@@ -91,6 +92,15 @@ app.use(
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   }),
 );
+
+// Precisa ficar antes do useJson (body cru)
+app.post(
+  "/api/webhooks/stripe",
+  express.raw({ type: "application/json" }),
+  new StripeWebhookController().handle,
+);
+
+app.use(express.json({ limit: "1mb" }));
 
 app.use(express.json({ limit: "1mb" }));
 

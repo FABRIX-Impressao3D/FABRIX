@@ -9,6 +9,7 @@ import { Order } from "../models/Order";
 import { User } from "../models/User";
 import { BaseService } from "./baseService";
 import { PurchaseService } from "./purchaseService";
+import { expireCheckoutSessionsForOrders } from "./checkoutSessionCleanup";
 
 export class OrderService extends BaseService<Order> {
   constructor() {
@@ -16,7 +17,9 @@ export class OrderService extends BaseService<Order> {
   }
 
   public async createFromCart(buyerId: string): Promise<Order> {
-    return sequelize.transaction(async (transaction) => {
+    let replacedOrderIds: string[] = [];
+
+    const createdOrder = await sequelize.transaction(async (transaction) => {
       // Trava a linha do carrinho: checkouts simultâneos do mesmo usuário
       // ficam em fila e o segundo encontra o carrinho já esvaziado.
       const cart = await Cart.findOne({
@@ -110,6 +113,14 @@ export class OrderService extends BaseService<Order> {
       }
 
       // Só um pedido pendente por comprador: cancela o anterior antes de criar.
+      // Só um pedido pendente por comprador: cancela o anterior antes de criar.
+      const previousPending = await this.model.findAll({
+        where: { buyerId, status: "pending_payment" },
+        attributes: ["id"],
+        transaction,
+      });
+      replacedOrderIds = previousPending.map((previous) => previous.id);
+
       await this.model.update(
         { status: "canceled" },
         { where: { buyerId, status: "pending_payment" }, transaction },
@@ -163,10 +174,15 @@ export class OrderService extends BaseService<Order> {
 
       return order;
     });
+
+    await expireCheckoutSessionsForOrders(replacedOrderIds);
+
+    return createdOrder;
   }
 
   public async cancel(id: string, buyerId: string): Promise<void> {
     await sequelize.transaction(async (transaction) => {
+      await expireCheckoutSessionsForOrders([id]);
       const order = await this.model.findByPk(id, {
         transaction,
         lock: transaction.LOCK.UPDATE,
