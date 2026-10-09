@@ -27,6 +27,35 @@ const getMulterErrorMessage = (error: multer.MulterError): string => {
   }
 };
 
+const getBodyParserError = (
+  error: unknown,
+): { status: number; message: string } | null => {
+  if (typeof error !== "object" || error === null || !("type" in error)) {
+    return null;
+  }
+
+  switch (error.type) {
+    case "entity.parse.failed":
+      return {
+        status: 400,
+        message: "O corpo da requisição não é um JSON válido.",
+      };
+    case "entity.too.large":
+      return {
+        status: 413,
+        message: "O corpo da requisição excede o limite permitido.",
+      };
+    case "encoding.unsupported":
+    case "charset.unsupported":
+      return {
+        status: 415,
+        message: "Codificação da requisição não suportada.",
+      };
+    default:
+      return null;
+  }
+};
+
 export const notFoundHandler = (_req: Request, res: Response) => {
   return res.status(404).json({
     error: "Rota não encontrada.",
@@ -50,6 +79,15 @@ export const errorHandler = (
   if (error instanceof multer.MulterError) {
     return res.status(400).json({
       error: getMulterErrorMessage(error),
+      requestId: res.locals.requestId,
+    });
+  }
+
+  const bodyParserError = getBodyParserError(error);
+
+  if (bodyParserError) {
+    return res.status(bodyParserError.status).json({
+      error: bodyParserError.message,
       requestId: res.locals.requestId,
     });
   }
