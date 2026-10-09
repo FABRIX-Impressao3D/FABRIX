@@ -113,6 +113,22 @@ const getNodeEnv = (): "development" | "test" | "production" => {
   return value;
 };
 
+const getStripePaymentMethods = (): string[] => {
+  const allowed = ["card", "boleto", "pix"];
+  const methods = (getOptionalEnv("STRIPE_PAYMENT_METHODS") || "card")
+    .split(",")
+    .map((method) => method.trim())
+    .filter(Boolean);
+
+  if (methods.length === 0 || methods.some((m) => !allowed.includes(m))) {
+    throw new Error(
+      "A variável STRIPE_PAYMENT_METHODS deve listar: card, boleto e/ou pix.",
+    );
+  }
+
+  return methods;
+};
+
 const nodeEnv = getNodeEnv();
 
 const getStorageCredential = (
@@ -149,6 +165,13 @@ export const env = {
   jwtAccessTokenTtl: getTokenTtl("JWT_ACCESS_TOKEN_TTL", "15m"),
   jwtRefreshTokenTtlDays: getPositiveInteger("JWT_REFRESH_TOKEN_TTL_DAYS", 30),
   orderPendingTtlMinutes: getPositiveInteger("ORDER_PENDING_TTL_MINUTES", 60),
+  frontendUrl: getOptionalEnv("FRONTEND_URL") || "http://localhost:5173",
+
+  stripe: {
+    secretKey: getRequiredEnv("STRIPE_SECRET_KEY"),
+    webhookSecret: getRequiredEnv("STRIPE_WEBHOOK_SECRET"),
+    paymentMethods: getStripePaymentMethods(),
+  },
 
   database: {
     host: getRequiredEnv("DB_HOST"),
