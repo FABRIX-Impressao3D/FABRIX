@@ -283,7 +283,7 @@ export class DigitalModelController extends BaseController<DigitalModel> {
     if (status !== undefined) {
       const validStatuses: DigitalModelStatus[] = [
         "draft",
-        "published",
+        "pending_review",
         "archived",
       ];
 
@@ -291,7 +291,10 @@ export class DigitalModelController extends BaseController<DigitalModel> {
         typeof status !== "string" ||
         !validStatuses.includes(status as DigitalModelStatus)
       ) {
-        throw new AppError("Status inválido.", 400);
+        throw new AppError(
+          'Status inválido. Use "draft", "pending_review" ou "archived". A publicação é feita pela moderação.',
+          400,
+        );
       }
 
       data.status = status as DigitalModelStatus;

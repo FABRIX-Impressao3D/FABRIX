@@ -5,13 +5,21 @@ export type NotificationType =
   | "new_follower"
   | "new_comment"
   | "new_message"
-  | "report_reviewed";
+  | "report_reviewed"
+  | "model_approved"
+  | "model_rejected"
+  | "model_suspended"
+  | "model_restored"
+  | "seller_revoked"
+  | "seller_restored";
 
 export type NotificationEntityType =
   | "creator"
   | "model_comment"
   | "conversation_message"
-  | "content_report";
+  | "content_report"
+  | "digital_model"
+  | "user";
 
 interface NotificationAttributes {
   id: string;

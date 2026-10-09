@@ -30,6 +30,7 @@ import rateLimit from "express-rate-limit";
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
+import { adminRoutes } from "./routes/adminRoutes";
 
 const app = express();
 
@@ -128,6 +129,7 @@ app.use("/api/purchases", purchaseRoutes);
 app.use("/api/print-requests", printRequestRoutes);
 app.use("/api/seller-applications", sellerApplicationRoutes);
 app.use("/api/uploads", uploadRoutes);
+app.use("/api/admin", adminRoutes);
 app.use("/api/creators", creatorRoutes);
 app.use("/api", favoriteRoutes);
 app.use("/api/comments", commentRoutes);

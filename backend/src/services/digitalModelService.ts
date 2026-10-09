@@ -50,6 +50,20 @@ export interface PaginatedResult<T> {
   };
 }
 
+// Transições que o próprio vendedor pode fazer. Publicar, rejeitar, suspender
+// e restaurar são exclusivos da moderação (ModerationService).
+const SELLER_STATUS_TRANSITIONS: Record<
+  DigitalModelStatus,
+  DigitalModelStatus[]
+> = {
+  draft: ["pending_review", "archived"],
+  pending_review: ["draft"],
+  rejected: ["draft", "pending_review", "archived"],
+  published: ["archived"],
+  suspended: ["archived"],
+  archived: ["draft"],
+};
+
 export class DigitalModelService extends BaseService<DigitalModel> {
   private readonly uploadService = new UploadService();
   constructor() {
@@ -349,6 +363,17 @@ export class DigitalModelService extends BaseService<DigitalModel> {
 
       const { categoryIds, thumbnailKey, ...modelData } = data;
 
+      if (modelData.status !== undefined && modelData.status !== model.status) {
+        if (
+          !SELLER_STATUS_TRANSITIONS[model.status].includes(modelData.status)
+        ) {
+          throw new AppError(
+            `Não é possível mudar o status de "${model.status}" para "${modelData.status}".`,
+            409,
+          );
+        }
+      }
+
       if (
         modelData.fileKey !== undefined &&
         modelData.fileKey !== model.fileKey
@@ -366,8 +391,35 @@ export class DigitalModelService extends BaseService<DigitalModel> {
           ? undefined
           : await this.resolveThumbnailUrl(sellerId, thumbnailKey, transaction);
 
+      const reviewedContentChanged =
+        (modelData.title !== undefined && modelData.title !== model.title) ||
+        (modelData.description !== undefined &&
+          modelData.description !== model.description) ||
+        (modelData.fileKey !== undefined &&
+          modelData.fileKey !== model.fileKey) ||
+        (thumbnailUrl !== undefined && thumbnailUrl !== model.thumbnailUrl);
+
+      const values = {
+        ...modelData,
+        ...(thumbnailUrl !== undefined && { thumbnailUrl }),
+      };
+
+      // Conteúdo já aprovado que muda volta para análise: ninguém troca o
+      // arquivo depois da aprovação.
+      if (
+        model.status === "published" &&
+        modelData.status === undefined &&
+        reviewedContentChanged
+      ) {
+        values.status = "pending_review";
+      }
+
       await model.update(
-        { ...modelData, ...(thumbnailUrl !== undefined && { thumbnailUrl }) },
+        {
+          ...values,
+          // Ao reenviar, o motivo da análise anterior deixa de valer.
+          ...(values.status === "pending_review" && { reviewNote: null }),
+        },
         { transaction },
       );
 

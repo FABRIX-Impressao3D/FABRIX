@@ -1,0 +1,161 @@
+import { Response } from "express";
+import { AppError } from "../errors/AppError";
+import { AuthenticatedRequest } from "../middlewares/authMiddleware";
+import { DigitalModel, DigitalModelStatus } from "../models/DigitalModel";
+import { User } from "../models/User";
+import { serializeSellerDigitalModel } from "../serializers/digitalModelSerializer";
+import { ModerationService } from "../services/moderationService";
+import {
+  requireEnumValue,
+  requireTrimmedString,
+  requireUuid,
+} from "../validation/input";
+
+const MODEL_STATUSES: DigitalModelStatus[] = [
+  "draft",
+  "pending_review",
+  "published",
+  "rejected",
+  "suspended",
+  "archived",
+];
+
+export class AdminController {
+  private readonly moderationService = new ModerationService();
+
+  private getAdminId(req: AuthenticatedRequest): string {
+    if (!req.userId) {
+      throw new AppError("Usuário não autenticado.", 401);
+    }
+
+    return req.userId;
+  }
+
+  private getId(req: AuthenticatedRequest, name: "id" | "userId"): string {
+    return requireUuid(req.params[name], "Identificador inválido.");
+  }
+
+  private getReason(req: AuthenticatedRequest): string {
+    const reason = requireTrimmedString(
+      req.body.reason,
+      "Informe o motivo da decisão.",
+    );
+
+    if (reason.length > 500) {
+      throw new AppError("O motivo pode ter no máximo 500 caracteres.", 400);
+    }
+
+    return reason;
+  }
+
+  private parsePositiveInt(value: unknown, fallback: number, max: number) {
+    const parsed = typeof value === "string" ? Number(value) : Number.NaN;
+
+    return Number.isInteger(parsed) && parsed >= 1
+      ? Math.min(parsed, max)
+      : fallback;
+  }
+
+  private serializeModel(model: DigitalModel) {
+    const seller = model.get("seller") as User | undefined;
+
+    return {
+      ...serializeSellerDigitalModel(model),
+      seller: seller
+        ? {
+            id: seller.id,
+            name: seller.name,
+            email: seller.email,
+            sellerAuthorized: seller.sellerAuthorized,
+          }
+        : null,
+    };
+  }
+
+  public listModels = async (req: AuthenticatedRequest, res: Response) => {
+    const status =
+      typeof req.query.status === "string"
+        ? requireEnumValue(req.query.status, MODEL_STATUSES, "Status inválido.")
+        : "pending_review";
+
+    const result = await this.moderationService.listModels(
+      status,
+      this.parsePositiveInt(req.query.page, 1, 100000),
+      this.parsePositiveInt(req.query.limit, 20, 100),
+    );
+
+    return res.status(200).json({
+      data: result.items.map((model) => this.serializeModel(model)),
+      pagination: result.pagination,
+    });
+  };
+
+  public getModelFile = async (req: AuthenticatedRequest, res: Response) => {
+    const result = await this.moderationService.getFileUrl(
+      this.getId(req, "id"),
+    );
+
+    return res.status(200).json({ data: result });
+  };
+
+  public approveModel = async (req: AuthenticatedRequest, res: Response) => {
+    const model = await this.moderationService.approve(
+      this.getId(req, "id"),
+      this.getAdminId(req),
+    );
+
+    return res.status(200).json({ data: this.serializeModel(model) });
+  };
+
+  public rejectModel = async (req: AuthenticatedRequest, res: Response) => {
+    const model = await this.moderationService.reject(
+      this.getId(req, "id"),
+      this.getAdminId(req),
+      this.getReason(req),
+    );
+
+    return res.status(200).json({ data: this.serializeModel(model) });
+  };
+
+  public suspendModel = async (req: AuthenticatedRequest, res: Response) => {
+    const model = await this.moderationService.suspend(
+      this.getId(req, "id"),
+      this.getAdminId(req),
+      this.getReason(req),
+    );
+
+    return res.status(200).json({ data: this.serializeModel(model) });
+  };
+
+  public restoreModel = async (req: AuthenticatedRequest, res: Response) => {
+    const model = await this.moderationService.restore(
+      this.getId(req, "id"),
+      this.getAdminId(req),
+    );
+
+    return res.status(200).json({ data: this.serializeModel(model) });
+  };
+
+  public revokeSeller = async (req: AuthenticatedRequest, res: Response) => {
+    const user = await this.moderationService.revokeSeller(
+      this.getAdminId(req),
+      this.getId(req, "userId"),
+      this.getReason(req),
+    );
+
+    return res.status(200).json({
+      data: { id: user.id, sellerAuthorized: user.sellerAuthorized },
+    });
+  };
+
+  public restoreSeller = async (req: AuthenticatedRequest, res: Response) => {
+    const user = await this.moderationService.restoreSeller(
+      this.getAdminId(req),
+      this.getId(req, "userId"),
+    );
+
+    return res.status(200).json({
+      data: { id: user.id, sellerAuthorized: user.sellerAuthorized },
+    });
+  };
+}

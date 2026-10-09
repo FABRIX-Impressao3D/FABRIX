@@ -26,4 +26,6 @@ export const serializePublicDigitalModel = (model: DigitalModel) => {
 export const serializeSellerDigitalModel = (model: DigitalModel) => ({
   ...serializePublicDigitalModel(model),
   fileKey: model.fileKey,
+  reviewNote: model.reviewNote,
+  reviewedAt: model.reviewedAt,
 });

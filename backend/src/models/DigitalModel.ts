@@ -2,7 +2,13 @@ import { DataTypes, Model, Optional } from "sequelize";
 import { sequelize } from "../config/database";
 import { User } from "./User";
 
-export type DigitalModelStatus = "draft" | "published" | "archived";
+export type DigitalModelStatus =
+  | "draft"
+  | "pending_review"
+  | "published"
+  | "rejected"
+  | "suspended"
+  | "archived";
 
 interface DigitalModelAttributes {
   id: string;
@@ -13,13 +19,23 @@ interface DigitalModelAttributes {
   fileKey: string;
   thumbnailUrl: string | null;
   status: DigitalModelStatus;
+  reviewNote: string | null;
+  reviewedBy: string | null;
+  reviewedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
 type DigitalModelCreationAttributes = Optional<
   DigitalModelAttributes,
-  "id" | "thumbnailUrl" | "status" | "createdAt" | "updatedAt"
+  | "id"
+  | "thumbnailUrl"
+  | "status"
+  | "reviewNote"
+  | "reviewedBy"
+  | "reviewedAt"
+  | "createdAt"
+  | "updatedAt"
 >;
 
 export class DigitalModel
@@ -34,6 +50,9 @@ export class DigitalModel
   declare fileKey: string;
   declare thumbnailUrl: string | null;
   declare status: DigitalModelStatus;
+  declare reviewNote: string | null;
+  declare reviewedBy: string | null;
+  declare reviewedAt: Date | null;
   declare createdAt: Date;
   declare updatedAt: Date;
 }
@@ -79,9 +98,31 @@ DigitalModel.init(
       field: "thumbnail_url",
     },
     status: {
-      type: DataTypes.ENUM("draft", "published", "archived"),
+      type: DataTypes.ENUM(
+        "draft",
+        "pending_review",
+        "published",
+        "rejected",
+        "suspended",
+        "archived",
+      ),
       allowNull: false,
       defaultValue: "draft",
+    },
+    reviewNote: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: "review_note",
+    },
+    reviewedBy: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: "reviewed_by",
+    },
+    reviewedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "reviewed_at",
     },
     createdAt: {
       type: DataTypes.DATE,
