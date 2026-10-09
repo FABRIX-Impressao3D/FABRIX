@@ -17,6 +17,7 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       STORAGE_DRIVER: ${STORAGE_DRIVER:-s3}
       S3_BUCKET_NAME: ${S3_BUCKET_NAME:-fabrix-storage}
+      S3_PUBLIC_BUCKET_NAME: ${S3_PUBLIC_BUCKET_NAME:-fabrix-public}
       S3_REGION: ${S3_REGION:-us-east-1}
       # The API runs in the Compose network; localhost would point to the API
       # container instead of the MinIO container.

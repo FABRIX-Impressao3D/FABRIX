@@ -156,6 +156,16 @@ if (jwtSecret.length < 32) {
   throw new Error("A variável JWT_SECRET deve ter pelo menos 32 caracteres.");
 }
 
+const storageBucketName = getOptionalEnv("S3_BUCKET_NAME") || "fabrix-storage";
+const storagePublicBucketName =
+  getOptionalEnv("S3_PUBLIC_BUCKET_NAME") || "fabrix-public";
+
+if (storageBucketName === storagePublicBucketName) {
+  throw new Error(
+    "S3_BUCKET_NAME e S3_PUBLIC_BUCKET_NAME devem ser buckets diferentes.",
+  );
+}
+
 export const env = {
   nodeEnv,
   isProduction: nodeEnv === "production",
@@ -189,7 +199,8 @@ export const env = {
   },
 
   storage: {
-    bucketName: getOptionalEnv("S3_BUCKET_NAME") || "fabrix-storage",
+    bucketName: storageBucketName,
+    publicBucketName: storagePublicBucketName,
     region: getOptionalEnv("S3_REGION") || "us-east-1",
     endpoint: getOptionalEnv("S3_ENDPOINT"),
     publicEndpoint: getOptionalEnv("S3_PUBLIC_ENDPOINT"),
