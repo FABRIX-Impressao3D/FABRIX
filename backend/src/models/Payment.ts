@@ -8,17 +8,25 @@ interface PaymentAttributes {
   id: string;
   orderId: string;
   amountCents: number;
-  method: PaymentMethod;
+  method: PaymentMethod | null;
   status: PaymentStatus;
   transactionId: string | null;
   paidAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  stripeSessionId: string | null;
 }
 
 type PaymentCreationAttributes = Optional<
   PaymentAttributes,
-  "id" | "status" | "transactionId" | "paidAt" | "createdAt" | "updatedAt"
+  | "id"
+  | "method"
+  | "status"
+  | "transactionId"
+  | "stripeSessionId"
+  | "paidAt"
+  | "createdAt"
+  | "updatedAt"
 >;
 
 export class Payment
@@ -28,12 +36,13 @@ export class Payment
   declare id: string;
   declare orderId: string;
   declare amountCents: number;
-  declare method: PaymentMethod;
+  declare method: PaymentMethod | null;
   declare status: PaymentStatus;
   declare transactionId: string | null;
   declare paidAt: Date | null;
   declare createdAt: Date;
   declare updatedAt: Date;
+  declare stripeSessionId: string | null;
 }
 
 Payment.init(
@@ -61,7 +70,7 @@ Payment.init(
     },
     method: {
       type: DataTypes.ENUM("pix", "credit_card", "boleto"),
-      allowNull: false,
+      allowNull: true,
     },
     status: {
       type: DataTypes.ENUM("pending", "paid", "failed"),
@@ -72,6 +81,12 @@ Payment.init(
       type: DataTypes.STRING,
       allowNull: true,
       field: "transaction_id",
+    },
+    stripeSessionId: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      unique: true,
+      field: "stripe_session_id",
     },
     paidAt: {
       type: DataTypes.DATE,
