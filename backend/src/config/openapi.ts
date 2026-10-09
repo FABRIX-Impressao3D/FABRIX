@@ -1,9 +1,16 @@
+import {
+  marketplacePaths,
+  marketplaceSchemas,
+  marketplaceTags,
+} from "./openapiMarketplace";
+
 export const openApiSpec = {
   openapi: "3.0.3",
   info: {
     title: "FABRIX API",
     version: "1.0.0",
-    description: "API da plataforma FABRIX.",
+    description:
+      "API da plataforma FABRIX: marketplace de modelos 3D, impressão sob demanda, pagamentos via Stripe Checkout e área do vendedor. Rotas protegidas usam Bearer JWT; as de /api/admin exigem usuário administrador.",
   },
   servers: [{ url: "/" }],
   tags: [
@@ -25,6 +32,7 @@ export const openApiSpec = {
     },
     { name: "Comments", description: "Comentários e moderação de modelos" },
     { name: "Safety", description: "Bloqueios e denúncias de conteúdo" },
+    ...marketplaceTags,
   ],
   components: {
     securitySchemes: {
@@ -71,9 +79,11 @@ export const openApiSpec = {
           updatedAt: { type: "string", format: "date-time" },
         },
       },
+      ...marketplaceSchemas,
     },
   },
   paths: {
+    ...marketplacePaths,
     "/health": {
       get: {
         tags: ["Health"],
@@ -292,6 +302,8 @@ export const openApiSpec = {
       get: {
         tags: ["Conversations"],
         summary: "Lista as conversas do usuário autenticado",
+        description:
+          "Cada conversa traz unreadCount e isBlocked. Com isBlocked = true o histórico continua legível, mas nenhum dos dois consegue enviar mensagens. Conversas sem mensagem aparecem por último.",
         security: [{ bearerAuth: [] }],
         parameters: [
           {
@@ -795,6 +807,9 @@ export const openApiSpec = {
       get: {
         tags: ["Comments"],
         summary: "Lista comentários públicos ativos de um modelo",
+        description:
+          "Rota pública. Se for enviado um token, comentários de usuários com quem existe bloqueio (em qualquer direção) ficam ocultos. Token inválido responde 401.",
+        security: [{}, { bearerAuth: [] }],
         parameters: [
           {
             name: "id",
@@ -815,6 +830,7 @@ export const openApiSpec = {
         ],
         responses: {
           200: { description: "Comentários encontrados" },
+          401: { description: "Token enviado, mas inválido" },
           404: { description: "Modelo não encontrado" },
         },
       },
@@ -852,6 +868,10 @@ export const openApiSpec = {
           201: { description: "Comentário criado" },
           400: { description: "Comentário inválido" },
           401: { description: "Token ausente ou inválido" },
+          403: {
+            description:
+              "Existe bloqueio entre o autor e o criador do modelo",
+          },
           404: { description: "Modelo não encontrado" },
         },
       },
@@ -1042,6 +1062,11 @@ export const openApiSpec = {
         },
         responses: {
           201: { description: "Denúncia criada" },
+          400: {
+            description:
+              "Denúncia do próprio comentário ou comentário já oculto",
+          },
+          401: { description: "Token ausente ou inválido" },
           409: { description: "Comentário já denunciado pelo usuário" },
           404: { description: "Comentário não encontrado" },
         },
@@ -1084,6 +1109,8 @@ export const openApiSpec = {
       patch: {
         tags: ["Safety"],
         summary: "Analisa uma denúncia como administrador",
+        description:
+          "Status reviewed significa denúncia procedente: por padrão o comentário é ocultado na mesma operação, as outras denúncias pendentes do mesmo comentário são resolvidas junto, e o autor recebe a notificação comment_hidden. Use hideContent = false para só registrar a análise.",
         security: [{ bearerAuth: [] }],
         parameters: [
           {
@@ -1109,13 +1136,22 @@ export const openApiSpec = {
                     type: "string",
                     maxLength: 2000,
                   },
+                  hideContent: {
+                    type: "boolean",
+                    default: true,
+                    description:
+                      "Só vale com status reviewed. false registra a análise sem ocultar o comentário.",
+                  },
                 },
               },
             },
           },
         },
         responses: {
-          200: { description: "Denúncia analisada" },
+          200: {
+            description:
+              "Denúncia analisada. A resposta inclui contentHidden e relatedReportsResolved.",
+          },
           400: { description: "Denúncia já analisada ou status inválido" },
           403: { description: "Apenas administradores" },
           404: { description: "Denúncia não encontrada" },

@@ -1,0 +1,1592 @@
+// Documentação OpenAPI das rotas de marketplace, pagamentos, impressão 3D,
+// painel do vendedor e administração. Fica separada de openapi.ts só para o
+// arquivo principal não ficar gigante; os dois são unidos lá.
+
+// ---------- helpers ----------
+const bearer = [{ bearerAuth: [] }];
+
+const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
+
+const uuid = { type: "string", format: "uuid" };
+
+const dateTime = { type: "string", format: "date-time" };
+
+const nullable = (schema: Record<string, unknown>) => ({
+  ...schema,
+  nullable: true,
+});
+
+const pathParam = (name: string, description?: string) => ({
+  name,
+  in: "path",
+  required: true,
+  ...(description ? { description } : {}),
+  schema: uuid,
+});
+
+const pageParams = [
+  {
+    name: "page",
+    in: "query",
+    schema: { type: "integer", minimum: 1, default: 1 },
+  },
+  {
+    name: "limit",
+    in: "query",
+    schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+  },
+];
+
+const jsonContent = (schema: Record<string, unknown>) => ({
+  "application/json": { schema },
+});
+
+const jsonBody = (schema: Record<string, unknown>, required = true) => ({
+  required,
+  content: jsonContent(schema),
+});
+
+const data = (schema: Record<string, unknown>) => ({
+  type: "object",
+  properties: { data: schema },
+});
+
+const dataList = (item: Record<string, unknown>) =>
+  data({ type: "array", items: item });
+
+const paginated = (item: Record<string, unknown>) => ({
+  type: "object",
+  properties: {
+    data: { type: "array", items: item },
+    pagination: ref("Pagination"),
+  },
+});
+
+const ok = (description: string, schema?: Record<string, unknown>) => ({
+  description,
+  ...(schema ? { content: jsonContent(schema) } : {}),
+});
+
+const unauthorized = { description: "Token ausente ou inválido" };
+const forbiddenAdmin = { description: "Apenas administradores" };
+const forbiddenSeller = {
+  description: "Usuário sem autorização de vendedor",
+};
+const notFound = (what: string) => ({ description: `${what} não encontrado(a)` });
+const invalid = { description: "Dados inválidos" };
+const conflict = (what: string) => ({ description: what });
+
+const multipartFile = (description: string) => ({
+  required: true,
+  content: {
+    "multipart/form-data": {
+      schema: {
+        type: "object",
+        required: ["file"],
+        properties: {
+          file: { type: "string", format: "binary", description },
+        },
+      },
+    },
+  },
+});
+
+// ---------- tags ----------
+export const marketplaceTags = [
+  { name: "Catalog", description: "Catálogo público e categorias" },
+  { name: "Seller", description: "Modelos do vendedor e painel financeiro" },
+  { name: "Cart", description: "Carrinho de compras" },
+  { name: "Orders", description: "Pedidos de compra" },
+  { name: "Payments", description: "Pagamento via Stripe Checkout" },
+  { name: "Library", description: "Biblioteca e download de modelos comprados" },
+  { name: "Print", description: "Serviço de impressão 3D" },
+  { name: "Uploads", description: "Envio de arquivos" },
+  { name: "SellerApplications", description: "Solicitações para virar vendedor" },
+  { name: "Admin", description: "Moderação, repasses e operação (administradores)" },
+  { name: "Webhooks", description: "Retornos de serviços externos" },
+];
+
+// ---------- schemas ----------
+export const marketplaceSchemas = {
+  Pagination: {
+    type: "object",
+    properties: {
+      page: { type: "integer" },
+      limit: { type: "integer" },
+      totalItems: { type: "integer" },
+      totalPages: { type: "integer" },
+    },
+  },
+  Category: {
+    type: "object",
+    properties: {
+      id: uuid,
+      name: { type: "string", example: "Miniaturas" },
+      slug: { type: "string", example: "miniaturas" },
+      createdAt: dateTime,
+      updatedAt: dateTime,
+    },
+  },
+  CategorySummary: {
+    type: "object",
+    properties: {
+      id: uuid,
+      name: { type: "string" },
+      slug: { type: "string" },
+    },
+  },
+  DigitalModelStatus: {
+    type: "string",
+    enum: [
+      "draft",
+      "pending_review",
+      "published",
+      "rejected",
+      "suspended",
+      "archived",
+    ],
+    description:
+      "draft: em edição. pending_review: aguardando moderação. published: à venda. rejected: reprovado (veja reviewNote). suspended: removido da venda pela moderação. archived: retirado pelo vendedor.",
+  },
+  DigitalModel: {
+    type: "object",
+    description: "Visão pública de um modelo digital (sem o arquivo).",
+    properties: {
+      id: uuid,
+      sellerId: uuid,
+      title: { type: "string", maxLength: 150 },
+      description: { type: "string" },
+      priceCents: { type: "integer", minimum: 0, example: 1500 },
+      thumbnailUrl: nullable({ type: "string", format: "uri" }),
+      status: ref("DigitalModelStatus"),
+      categories: { type: "array", items: ref("CategorySummary") },
+      createdAt: dateTime,
+      updatedAt: dateTime,
+    },
+  },
+  SellerDigitalModel: {
+    allOf: [
+      ref("DigitalModel"),
+      {
+        type: "object",
+        properties: {
+          fileKey: {
+            type: "string",
+            example: "models/3f1c...-.stl",
+            description: "Chave do arquivo no armazenamento (visível só ao dono).",
+          },
+          reviewNote: nullable({
+            type: "string",
+            description: "Motivo da última decisão da moderação (reprovação ou suspensão).",
+          }),
+          reviewedAt: nullable(dateTime),
+        },
+      },
+    ],
+  },
+  Cart: {
+    type: "object",
+    properties: {
+      id: uuid,
+      userId: uuid,
+      itemCount: { type: "integer" },
+      totalPriceCents: { type: "integer" },
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: { ...uuid, description: "Id do item do carrinho." },
+            digitalModel: {
+              type: "object",
+              properties: {
+                id: uuid,
+                title: { type: "string" },
+                priceCents: { type: "integer" },
+                thumbnailUrl: nullable({ type: "string" }),
+                seller: {
+                  type: "object",
+                  properties: { id: uuid, name: { type: "string" } },
+                },
+                categories: { type: "array", items: ref("CategorySummary") },
+              },
+            },
+            createdAt: dateTime,
+          },
+        },
+      },
+      createdAt: dateTime,
+      updatedAt: dateTime,
+    },
+  },
+  OrderStatus: {
+    type: "string",
+    enum: ["pending_payment", "paid", "canceled"],
+  },
+  Order: {
+    type: "object",
+    properties: {
+      id: uuid,
+      buyerId: uuid,
+      totalPriceCents: { type: "integer" },
+      status: ref("OrderStatus"),
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: uuid,
+            digitalModelId: uuid,
+            sellerId: uuid,
+            priceCents: {
+              type: "integer",
+              description: "Preço congelado no momento do checkout.",
+            },
+            digitalModel: {
+              type: "object",
+              properties: {
+                id: uuid,
+                title: { type: "string" },
+                thumbnailUrl: nullable({ type: "string" }),
+              },
+            },
+            seller: {
+              type: "object",
+              properties: { id: uuid, name: { type: "string" } },
+            },
+            createdAt: dateTime,
+          },
+        },
+      },
+      createdAt: dateTime,
+      updatedAt: dateTime,
+    },
+  },
+  Payment: {
+    type: "object",
+    properties: {
+      id: uuid,
+      orderId: uuid,
+      amountCents: { type: "integer" },
+      method: nullable({
+        type: "string",
+        enum: ["pix", "credit_card", "boleto"],
+        description: "Preenchido depois que o cliente paga.",
+      }),
+      status: { type: "string", enum: ["pending", "paid", "failed"] },
+      transactionId: nullable({
+        type: "string",
+        description: "Id do PaymentIntent no Stripe.",
+      }),
+      paidAt: nullable(dateTime),
+      createdAt: dateTime,
+      updatedAt: dateTime,
+    },
+  },
+  OrderCheckoutSession: {
+    type: "object",
+    properties: {
+      paid: {
+        type: "boolean",
+        description: "true quando o pedido era gratuito e já foi liberado.",
+      },
+      url: nullable({
+        type: "string",
+        format: "uri",
+        description: "Página de pagamento do Stripe. Redirecione o cliente para ela.",
+      }),
+      expiresAt: nullable(dateTime),
+    },
+  },
+  PrintCheckoutSession: {
+    type: "object",
+    properties: {
+      url: nullable({ type: "string", format: "uri" }),
+      expiresAt: dateTime,
+    },
+  },
+  LibraryItem: {
+    type: "object",
+    properties: {
+      orderId: uuid,
+      purchasedAt: dateTime,
+      pricePaidCents: { type: "integer" },
+      digitalModel: {
+        type: "object",
+        properties: {
+          id: uuid,
+          title: { type: "string" },
+          thumbnailUrl: nullable({ type: "string" }),
+          seller: {
+            type: "object",
+            properties: { id: uuid, name: { type: "string" } },
+          },
+          categories: { type: "array", items: ref("CategorySummary") },
+        },
+      },
+    },
+  },
+  DownloadAuthorization: {
+    type: "object",
+    properties: {
+      digitalModelId: uuid,
+      title: { type: "string" },
+      authorizedAt: dateTime,
+      accessType: { type: "string", enum: ["buyer", "seller"] },
+      downloadUrl: {
+        type: "string",
+        format: "uri",
+        description: "URL pré-assinada que expira em 15 minutos.",
+      },
+    },
+  },
+  PrintMaterial: {
+    type: "string",
+    enum: ["pla", "abs", "petg", "resin", "tpu"],
+  },
+  PrintRequestStatus: {
+    type: "string",
+    enum: [
+      "requested",
+      "quoted",
+      "paid",
+      "in_production",
+      "shipped",
+      "delivered",
+      "canceled",
+    ],
+    description:
+      "requested: aguardando cotação. quoted: cotada, aguardando pagamento. paid: paga. in_production: sendo impressa. shipped: enviada (veja trackingCode). delivered: entregue. canceled: cancelada.",
+  },
+  PrintEstimate: {
+    type: "object",
+    properties: {
+      estimatedPriceCents: { type: "integer" },
+      unitPriceCents: { type: "integer" },
+      setupFeeCents: { type: "integer" },
+    },
+  },
+  PrintRequest: {
+    type: "object",
+    properties: {
+      id: uuid,
+      userId: uuid,
+      digitalModelId: nullable(uuid),
+      customFileKey: nullable({ type: "string", example: "print-files/9a0b....stl" }),
+      material: ref("PrintMaterial"),
+      color: { type: "string" },
+      infillPercentage: { type: "integer", minimum: 10, maximum: 100 },
+      layerHeightMm: { type: "number", minimum: 0.05, maximum: 0.4 },
+      quantity: { type: "integer", minimum: 1, maximum: 100 },
+      notes: nullable({ type: "string" }),
+      shippingAddress: { type: "string" },
+      trackingCode: nullable({ type: "string" }),
+      estimatedPriceCents: { type: "integer" },
+      quotedPriceCents: nullable({
+        type: "integer",
+        description: "Preço final definido pela operação (inclui frete).",
+      }),
+      operatorNote: nullable({ type: "string" }),
+      paidAt: nullable(dateTime),
+      refundedAt: nullable(dateTime),
+      status: ref("PrintRequestStatus"),
+      digitalModel: nullable({
+        type: "object",
+        properties: {
+          id: uuid,
+          title: { type: "string" },
+          thumbnailUrl: nullable({ type: "string" }),
+        },
+      }),
+      createdAt: dateTime,
+      updatedAt: dateTime,
+    },
+  },
+  AdminPrintRequest: {
+    type: "object",
+    properties: {
+      id: uuid,
+      status: ref("PrintRequestStatus"),
+      user: {
+        type: "object",
+        properties: {
+          id: uuid,
+          name: { type: "string" },
+          email: { type: "string", format: "email" },
+        },
+      },
+      digitalModel: nullable({
+        type: "object",
+        properties: { id: uuid, title: { type: "string" } },
+      }),
+      hasCustomFile: { type: "boolean" },
+      material: ref("PrintMaterial"),
+      color: { type: "string" },
+      infillPercentage: { type: "integer" },
+      layerHeightMm: { type: "number" },
+      quantity: { type: "integer" },
+      notes: nullable({ type: "string" }),
+      shippingAddress: { type: "string" },
+      trackingCode: nullable({ type: "string" }),
+      estimatedPriceCents: { type: "integer" },
+      quotedPriceCents: nullable({ type: "integer" }),
+      operatorNote: nullable({ type: "string" }),
+      paidAt: nullable(dateTime),
+      refundedAt: nullable(dateTime),
+      createdAt: dateTime,
+      updatedAt: dateTime,
+    },
+  },
+  SellerApplication: {
+    type: "object",
+    properties: {
+      id: uuid,
+      userId: uuid,
+      storeName: { type: "string", maxLength: 100 },
+      bio: { type: "string", maxLength: 2000 },
+      portfolioUrl: nullable({ type: "string", format: "uri" }),
+      status: { type: "string", enum: ["pending", "approved", "rejected"] },
+      rejectionReason: nullable({ type: "string" }),
+      reviewedAt: nullable(dateTime),
+      user: {
+        type: "object",
+        properties: {
+          id: uuid,
+          name: { type: "string" },
+          email: { type: "string", format: "email" },
+          sellerAuthorized: { type: "boolean" },
+        },
+      },
+      createdAt: dateTime,
+      updatedAt: dateTime,
+    },
+  },
+  AdminDigitalModel: {
+    allOf: [
+      ref("SellerDigitalModel"),
+      {
+        type: "object",
+        properties: {
+          seller: nullable({
+            type: "object",
+            properties: {
+              id: uuid,
+              name: { type: "string" },
+              email: { type: "string", format: "email" },
+              sellerAuthorized: { type: "boolean" },
+            },
+          }),
+        },
+      },
+    ],
+  },
+  SellerBalance: {
+    type: "object",
+    properties: {
+      availableCents: {
+        type: "integer",
+        description: "Saldo liberado, pronto para repasse.",
+      },
+      pendingCents: {
+        type: "integer",
+        description: "Vendas ainda dentro do prazo de carência.",
+      },
+      paidOutCents: { type: "integer", description: "Total já repassado." },
+      totalEarnedCents: { type: "integer" },
+    },
+  },
+  SellerSale: {
+    type: "object",
+    properties: {
+      id: uuid,
+      digitalModel: {
+        type: "object",
+        properties: { id: uuid, title: { type: "string" } },
+      },
+      priceCents: { type: "integer" },
+      commissionBps: {
+        type: "integer",
+        description: "Comissão da plataforma em pontos-base (1000 = 10%).",
+      },
+      platformFeeCents: { type: "integer" },
+      sellerEarningCents: { type: "integer" },
+      soldAt: dateTime,
+      availableAt: dateTime,
+      status: { type: "string", enum: ["pending", "available", "paid_out"] },
+    },
+  },
+  PixKeyType: {
+    type: "string",
+    enum: ["cpf", "cnpj", "email", "phone", "random"],
+  },
+  PayoutSettings: {
+    type: "object",
+    properties: {
+      pixKeyType: ref("PixKeyType"),
+      pixKey: { type: "string" },
+      updatedAt: dateTime,
+    },
+  },
+  Payout: {
+    type: "object",
+    properties: {
+      id: uuid,
+      sellerId: uuid,
+      amountCents: { type: "integer" },
+      itemCount: { type: "integer" },
+      pixKeyType: { type: "string" },
+      pixKey: { type: "string" },
+      note: nullable({ type: "string" }),
+      paidAt: dateTime,
+    },
+  },
+  PayoutSummaryRow: {
+    type: "object",
+    properties: {
+      sellerId: uuid,
+      name: { type: "string" },
+      email: { type: "string", format: "email" },
+      pixKeyType: nullable({ type: "string" }),
+      pixKey: nullable({ type: "string" }),
+      availableCents: { type: "integer" },
+      pendingCents: { type: "integer" },
+    },
+  },
+};
+
+// ---------- paths ----------
+const reasonBody = jsonBody({
+  type: "object",
+  required: ["reason"],
+  properties: { reason: { type: "string", maxLength: 500 } },
+});
+
+const idPath = [pathParam("id")];
+
+export const marketplacePaths = {
+  "/api/users/all": {
+    get: {
+      tags: ["Admin"],
+      summary: "Lista todos os usuários",
+      security: bearer,
+      responses: {
+        200: ok("Usuários", dataList(ref("User"))),
+        401: unauthorized,
+        403: forbiddenAdmin,
+      },
+    },
+  },
+
+  // ----- Catálogo -----
+  "/api/categories": {
+    get: {
+      tags: ["Catalog"],
+      summary: "Lista as categorias",
+      responses: { 200: ok("Categorias", dataList(ref("Category"))) },
+    },
+  },
+  "/api/digital-models": {
+    get: {
+      tags: ["Catalog"],
+      summary: "Catálogo público de modelos publicados",
+      description:
+        "Só retorna modelos com status published de vendedores autorizados. Parâmetros inválidos são ignorados.",
+      parameters: [
+        {
+          name: "search",
+          in: "query",
+          schema: { type: "string" },
+          description: "Busca no título e na descrição.",
+        },
+        {
+          name: "category",
+          in: "query",
+          schema: { type: "string" },
+          description: "Slug da categoria.",
+        },
+        {
+          name: "minPrice",
+          in: "query",
+          schema: { type: "integer", minimum: 0 },
+          description: "Preço mínimo em centavos.",
+        },
+        {
+          name: "maxPrice",
+          in: "query",
+          schema: { type: "integer", minimum: 0 },
+          description: "Preço máximo em centavos.",
+        },
+        {
+          name: "sort",
+          in: "query",
+          schema: {
+            type: "string",
+            enum: ["newest", "oldest", "price_asc", "price_desc"],
+            default: "newest",
+          },
+        },
+        ...pageParams,
+      ],
+      responses: { 200: ok("Modelos", paginated(ref("DigitalModel"))) },
+    },
+    post: {
+      tags: ["Seller"],
+      summary: "Cria um modelo (começa como rascunho)",
+      description:
+        "O arquivo precisa ter sido enviado antes em POST /api/uploads/model, e a thumbnail em POST /api/uploads/thumbnail, pelo mesmo vendedor.",
+      security: bearer,
+      requestBody: jsonBody({
+        type: "object",
+        required: ["title", "description", "priceCents", "fileKey"],
+        properties: {
+          title: { type: "string", maxLength: 150 },
+          description: { type: "string" },
+          priceCents: { type: "integer", minimum: 0 },
+          fileKey: { type: "string", example: "models/3f1c....stl" },
+          thumbnailKey: {
+            type: "string",
+            example: "thumbnails/7a2d....png",
+            description: "Chave devolvida pelo upload da thumbnail.",
+          },
+          categoryIds: { type: "array", items: uuid },
+        },
+      }),
+      responses: {
+        201: ok("Modelo criado", data(ref("SellerDigitalModel"))),
+        400: { description: "Dados inválidos ou arquivo que não é seu" },
+        401: unauthorized,
+        403: forbiddenSeller,
+        409: conflict("Arquivo já usado por outro modelo"),
+      },
+    },
+  },
+  "/api/digital-models/mine": {
+    get: {
+      tags: ["Seller"],
+      summary: "Lista os modelos do vendedor, em todos os status",
+      security: bearer,
+      responses: {
+        200: ok("Modelos", dataList(ref("SellerDigitalModel"))),
+        401: unauthorized,
+        403: forbiddenSeller,
+      },
+    },
+  },
+  "/api/digital-models/{id}": {
+    get: {
+      tags: ["Catalog"],
+      summary: "Detalhe de um modelo publicado",
+      parameters: idPath,
+      responses: {
+        200: ok("Modelo", data(ref("DigitalModel"))),
+        404: notFound("Modelo"),
+      },
+    },
+    patch: {
+      tags: ["Seller"],
+      summary: "Edita um modelo ou muda o status",
+      description:
+        "O vendedor só pode usar os status draft, pending_review e archived; publicar é decisão da moderação. Alterar título, descrição, arquivo ou thumbnail de um modelo publicado o devolve para pending_review.",
+      security: bearer,
+      parameters: idPath,
+      requestBody: jsonBody({
+        type: "object",
+        properties: {
+          title: { type: "string", maxLength: 150 },
+          description: { type: "string" },
+          priceCents: { type: "integer", minimum: 0 },
+          fileKey: { type: "string" },
+          thumbnailKey: { type: "string", nullable: true },
+          status: { type: "string", enum: ["draft", "pending_review", "archived"] },
+          categoryIds: { type: "array", items: uuid },
+        },
+      }),
+      responses: {
+        200: ok("Modelo atualizado", data(ref("SellerDigitalModel"))),
+        400: invalid,
+        401: unauthorized,
+        403: { description: "Modelo de outro vendedor" },
+        404: notFound("Modelo"),
+        409: conflict("Mudança de status não permitida"),
+      },
+    },
+    delete: {
+      tags: ["Seller"],
+      summary: "Arquiva um modelo",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        204: { description: "Modelo arquivado" },
+        401: unauthorized,
+        403: { description: "Modelo de outro vendedor" },
+        404: notFound("Modelo"),
+      },
+    },
+  },
+  "/api/digital-models/{id}/download": {
+    get: {
+      tags: ["Library"],
+      summary: "Gera a URL de download de um modelo",
+      description:
+        "Permitido ao autor e a quem tem um pedido pago com o modelo.",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("URL pré-assinada", data(ref("DownloadAuthorization"))),
+        401: unauthorized,
+        403: { description: "Modelo não adquirido" },
+        404: notFound("Modelo"),
+      },
+    },
+  },
+
+  // ----- Carrinho -----
+  "/api/cart": {
+    get: {
+      tags: ["Cart"],
+      summary: "Carrinho do usuário",
+      security: bearer,
+      responses: { 200: ok("Carrinho", data(ref("Cart"))), 401: unauthorized },
+    },
+    delete: {
+      tags: ["Cart"],
+      summary: "Esvazia o carrinho",
+      security: bearer,
+      responses: { 200: ok("Carrinho vazio", data(ref("Cart"))), 401: unauthorized },
+    },
+  },
+  "/api/cart/items": {
+    post: {
+      tags: ["Cart"],
+      summary: "Adiciona um modelo ao carrinho",
+      security: bearer,
+      requestBody: jsonBody({
+        type: "object",
+        required: ["digitalModelId"],
+        properties: { digitalModelId: uuid },
+      }),
+      responses: {
+        201: ok("Carrinho atualizado", data(ref("Cart"))),
+        400: { description: "Modelo indisponível, próprio ou já no carrinho" },
+        401: unauthorized,
+        404: notFound("Modelo"),
+        409: conflict("Você já possui este modelo"),
+      },
+    },
+  },
+  "/api/cart/items/{id}": {
+    delete: {
+      tags: ["Cart"],
+      summary: "Remove um item do carrinho",
+      security: bearer,
+      parameters: [pathParam("id", "Id do item do carrinho")],
+      responses: {
+        200: ok("Carrinho atualizado", data(ref("Cart"))),
+        401: unauthorized,
+        404: notFound("Item"),
+      },
+    },
+  },
+
+  // ----- Pedidos -----
+  "/api/orders": {
+    post: {
+      tags: ["Orders"],
+      summary: "Cria um pedido a partir do carrinho",
+      description:
+        "Cancela automaticamente o pedido pendente anterior do usuário: só existe um pedido pendente por vez.",
+      security: bearer,
+      responses: {
+        201: ok("Pedido criado", data(ref("Order"))),
+        400: { description: "Carrinho vazio ou item indisponível" },
+        401: unauthorized,
+        409: conflict("Você já possui um dos modelos"),
+      },
+    },
+  },
+  "/api/orders/mine": {
+    get: {
+      tags: ["Orders"],
+      summary: "Pedidos do usuário",
+      security: bearer,
+      responses: { 200: ok("Pedidos", dataList(ref("Order"))), 401: unauthorized },
+    },
+  },
+  "/api/orders/{id}": {
+    get: {
+      tags: ["Orders"],
+      summary: "Detalhe de um pedido",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Pedido", data(ref("Order"))),
+        401: unauthorized,
+        403: { description: "Pedido de outro usuário" },
+        404: notFound("Pedido"),
+      },
+    },
+  },
+  "/api/orders/{id}/cancel": {
+    post: {
+      tags: ["Orders"],
+      summary: "Cancela um pedido que ainda não foi pago",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Pedido cancelado", data(ref("Order"))),
+        400: { description: "Pedido já pago" },
+        401: unauthorized,
+        403: { description: "Pedido de outro usuário" },
+        404: notFound("Pedido"),
+      },
+    },
+  },
+
+  // ----- Pagamentos -----
+  "/api/payments/checkout-session": {
+    post: {
+      tags: ["Payments"],
+      summary: "Cria (ou reaproveita) a sessão de pagamento de um pedido",
+      description:
+        "Devolve a URL do Stripe Checkout. O pedido só vira pago pelo webhook do Stripe, nunca por esta chamada.",
+      security: bearer,
+      requestBody: jsonBody({
+        type: "object",
+        required: ["orderId"],
+        properties: { orderId: uuid },
+      }),
+      responses: {
+        200: ok("Sessão", data(ref("OrderCheckoutSession"))),
+        400: { description: "Pedido cancelado ou valor mínimo não atingido" },
+        401: unauthorized,
+        403: { description: "Pedido de outro usuário" },
+        404: notFound("Pedido"),
+        409: conflict("Pedido já pago, em processamento ou item indisponível"),
+      },
+    },
+  },
+  "/api/payments/order/{orderId}": {
+    get: {
+      tags: ["Payments"],
+      summary: "Pagamento de um pedido",
+      security: bearer,
+      parameters: [pathParam("orderId")],
+      responses: {
+        200: ok("Pagamento", data(ref("Payment"))),
+        401: unauthorized,
+        403: { description: "Pedido de outro usuário" },
+        404: notFound("Pagamento"),
+      },
+    },
+  },
+  "/api/webhooks/stripe": {
+    post: {
+      tags: ["Webhooks"],
+      summary: "Eventos do Stripe",
+      description:
+        "Chamado apenas pelo Stripe, com o corpo cru assinado (cabeçalho stripe-signature). Trata checkout.session.completed, async_payment_succeeded, async_payment_failed e expired, para pedidos de compra e solicitações de impressão.",
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: { type: "object" } } },
+      },
+      responses: {
+        200: ok("Evento recebido", {
+          type: "object",
+          properties: { received: { type: "boolean" } },
+        }),
+        400: { description: "Assinatura ausente ou inválida" },
+      },
+    },
+  },
+
+  // ----- Biblioteca -----
+  "/api/purchases": {
+    get: {
+      tags: ["Library"],
+      summary: "Biblioteca: modelos comprados",
+      security: bearer,
+      responses: {
+        200: ok("Modelos adquiridos", dataList(ref("LibraryItem"))),
+        401: unauthorized,
+      },
+    },
+  },
+
+  // ----- Impressão 3D -----
+  "/api/print-requests/estimate": {
+    post: {
+      tags: ["Print"],
+      summary: "Estimativa automática de preço (pública)",
+      requestBody: jsonBody({
+        type: "object",
+        required: ["material"],
+        properties: {
+          material: ref("PrintMaterial"),
+          infillPercentage: { type: "integer", minimum: 10, maximum: 100, default: 20 },
+          layerHeightMm: {
+            type: "number",
+            minimum: 0.05,
+            maximum: 0.4,
+            default: 0.2,
+            description: "No máximo 2 casas decimais.",
+          },
+          quantity: { type: "integer", minimum: 1, maximum: 100, default: 1 },
+        },
+      }),
+      responses: { 200: ok("Estimativa", data(ref("PrintEstimate"))), 400: invalid },
+    },
+  },
+  "/api/print-requests": {
+    post: {
+      tags: ["Print"],
+      summary: "Cria uma solicitação de impressão",
+      description:
+        "Informe digitalModelId (modelo que o usuário comprou ou é autor) ou customFileKey (arquivo enviado em POST /api/uploads/print-file).",
+      security: bearer,
+      requestBody: jsonBody({
+        type: "object",
+        required: ["material", "shippingAddress"],
+        properties: {
+          digitalModelId: uuid,
+          customFileKey: { type: "string", example: "print-files/9a0b....stl" },
+          material: ref("PrintMaterial"),
+          color: { type: "string", maxLength: 50, default: "Preto" },
+          infillPercentage: { type: "integer", minimum: 10, maximum: 100 },
+          layerHeightMm: { type: "number", minimum: 0.05, maximum: 0.4 },
+          quantity: { type: "integer", minimum: 1, maximum: 100 },
+          notes: { type: "string" },
+          shippingAddress: { type: "string" },
+        },
+      }),
+      responses: {
+        201: ok("Solicitação criada", data(ref("PrintRequest"))),
+        400: invalid,
+        401: unauthorized,
+        403: { description: "Modelo que o usuário não adquiriu" },
+        404: notFound("Modelo"),
+      },
+    },
+  },
+  "/api/print-requests/mine": {
+    get: {
+      tags: ["Print"],
+      summary: "Solicitações do usuário",
+      security: bearer,
+      responses: {
+        200: ok("Solicitações", dataList(ref("PrintRequest"))),
+        401: unauthorized,
+      },
+    },
+  },
+  "/api/print-requests/{id}": {
+    get: {
+      tags: ["Print"],
+      summary: "Detalhe de uma solicitação",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Solicitação", data(ref("PrintRequest"))),
+        401: unauthorized,
+        403: { description: "Solicitação de outro usuário" },
+        404: notFound("Solicitação"),
+      },
+    },
+  },
+  "/api/print-requests/{id}/checkout-session": {
+    post: {
+      tags: ["Print"],
+      summary: "Cria (ou reaproveita) a sessão de pagamento da impressão",
+      description:
+        "Só vale para solicitações com status quoted. Cobra o quotedPriceCents definido pela operação.",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Sessão", data(ref("PrintCheckoutSession"))),
+        401: unauthorized,
+        403: { description: "Solicitação de outro usuário" },
+        404: notFound("Solicitação"),
+        409: conflict("Ainda não cotada, já paga ou em processamento"),
+      },
+    },
+  },
+  "/api/print-requests/{id}/cancel": {
+    patch: {
+      tags: ["Print"],
+      summary: "Cancela uma solicitação (apenas requested ou quoted)",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Solicitação cancelada", data(ref("PrintRequest"))),
+        400: { description: "Solicitação já paga ou em produção" },
+        401: unauthorized,
+        403: { description: "Solicitação de outro usuário" },
+        404: notFound("Solicitação"),
+      },
+    },
+  },
+
+  // ----- Uploads -----
+  "/api/uploads/model": {
+    post: {
+      tags: ["Uploads"],
+      summary: "Envia o arquivo de um modelo (STL, OBJ, 3MF ou ZIP, até 250 MB)",
+      security: bearer,
+      requestBody: multipartFile("Arquivo do modelo"),
+      responses: {
+        201: ok("Arquivo enviado", data({
+          type: "object",
+          properties: { fileKey: { type: "string" } },
+        })),
+        400: { description: "Tipo ou conteúdo do arquivo inválido" },
+        401: unauthorized,
+        403: forbiddenSeller,
+      },
+    },
+  },
+  "/api/uploads/thumbnail": {
+    post: {
+      tags: ["Uploads"],
+      summary: "Envia a thumbnail de um modelo (PNG, JPG ou WebP, até 10 MB)",
+      security: bearer,
+      requestBody: multipartFile("Imagem"),
+      responses: {
+        201: ok("Imagem enviada", data({
+          type: "object",
+          properties: {
+            fileKey: { type: "string" },
+            thumbnailUrl: { type: "string", format: "uri" },
+          },
+        })),
+        400: { description: "Tipo ou conteúdo do arquivo inválido" },
+        401: unauthorized,
+        403: forbiddenSeller,
+      },
+    },
+  },
+  "/api/uploads/print-file": {
+    post: {
+      tags: ["Uploads"],
+      summary: "Envia um arquivo para impressão (qualquer usuário logado)",
+      security: bearer,
+      requestBody: multipartFile("Arquivo para imprimir (STL, OBJ, 3MF ou ZIP)"),
+      responses: {
+        201: ok("Arquivo enviado", data({
+          type: "object",
+          properties: { fileKey: { type: "string" } },
+        })),
+        400: { description: "Tipo ou conteúdo do arquivo inválido" },
+        401: unauthorized,
+      },
+    },
+  },
+
+  // ----- Solicitações de vendedor -----
+  "/api/seller-applications": {
+    post: {
+      tags: ["SellerApplications"],
+      summary: "Solicita autorização para vender",
+      security: bearer,
+      requestBody: jsonBody({
+        type: "object",
+        required: ["storeName", "bio"],
+        properties: {
+          storeName: { type: "string", maxLength: 100 },
+          bio: { type: "string", maxLength: 2000 },
+          portfolioUrl: { type: "string", format: "uri" },
+        },
+      }),
+      responses: {
+        201: ok("Solicitação criada", data(ref("SellerApplication"))),
+        400: { description: "Dados inválidos, já é vendedor ou já há solicitação pendente" },
+        401: unauthorized,
+      },
+    },
+    get: {
+      tags: ["Admin"],
+      summary: "Lista solicitações de vendedor",
+      security: bearer,
+      parameters: [
+        {
+          name: "status",
+          in: "query",
+          schema: { type: "string", enum: ["pending", "approved", "rejected"] },
+        },
+      ],
+      responses: {
+        200: ok("Solicitações", dataList(ref("SellerApplication"))),
+        401: unauthorized,
+        403: forbiddenAdmin,
+      },
+    },
+  },
+  "/api/seller-applications/mine": {
+    get: {
+      tags: ["SellerApplications"],
+      summary: "Solicitações do usuário",
+      security: bearer,
+      responses: {
+        200: ok("Solicitações", dataList(ref("SellerApplication"))),
+        401: unauthorized,
+      },
+    },
+  },
+  "/api/seller-applications/{id}": {
+    get: {
+      tags: ["Admin"],
+      summary: "Detalhe de uma solicitação",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Solicitação", data(ref("SellerApplication"))),
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Solicitação"),
+      },
+    },
+  },
+  "/api/seller-applications/{id}/approve": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Aprova a solicitação e autoriza o usuário a vender",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Aprovada", data(ref("SellerApplication"))),
+        400: { description: "Já aprovada" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Solicitação"),
+      },
+    },
+  },
+  "/api/seller-applications/{id}/reject": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Rejeita a solicitação",
+      security: bearer,
+      parameters: idPath,
+      requestBody: jsonBody(
+        {
+          type: "object",
+          properties: { rejectionReason: { type: "string" } },
+        },
+        false,
+      ),
+      responses: {
+        200: ok("Rejeitada", data(ref("SellerApplication"))),
+        400: { description: "Já aprovada" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Solicitação"),
+      },
+    },
+  },
+
+  // ----- Painel do vendedor -----
+  "/api/seller/balance": {
+    get: {
+      tags: ["Seller"],
+      summary: "Saldo do vendedor (disponível, em carência e já repassado)",
+      security: bearer,
+      responses: { 200: ok("Saldo", data(ref("SellerBalance"))), 401: unauthorized },
+    },
+  },
+  "/api/seller/sales": {
+    get: {
+      tags: ["Seller"],
+      summary: "Vendas do vendedor, com comissão e ganho por item",
+      security: bearer,
+      parameters: pageParams,
+      responses: { 200: ok("Vendas", paginated(ref("SellerSale"))), 401: unauthorized },
+    },
+  },
+  "/api/seller/payouts": {
+    get: {
+      tags: ["Seller"],
+      summary: "Histórico de repasses recebidos",
+      security: bearer,
+      parameters: pageParams,
+      responses: { 200: ok("Repasses", paginated(ref("Payout"))), 401: unauthorized },
+    },
+  },
+  "/api/seller/payout-settings": {
+    get: {
+      tags: ["Seller"],
+      summary: "Chave Pix cadastrada para receber repasses",
+      security: bearer,
+      responses: {
+        200: ok("Chave Pix (ou null)", data(nullable(ref("PayoutSettings")))),
+        401: unauthorized,
+      },
+    },
+    put: {
+      tags: ["Seller"],
+      summary: "Cadastra ou troca a chave Pix",
+      security: bearer,
+      requestBody: jsonBody({
+        type: "object",
+        required: ["pixKeyType", "pixKey"],
+        properties: {
+          pixKeyType: ref("PixKeyType"),
+          pixKey: {
+            type: "string",
+            description:
+              "cpf (11 dígitos), cnpj (14), email, phone (+55DDDNÚMERO) ou random (UUID).",
+          },
+        },
+      }),
+      responses: {
+        200: ok("Chave salva", data(ref("PayoutSettings"))),
+        400: invalid,
+        401: unauthorized,
+      },
+    },
+  },
+
+  // ----- Admin: moderação de modelos -----
+  "/api/admin/digital-models": {
+    get: {
+      tags: ["Admin"],
+      summary: "Fila de moderação de modelos",
+      security: bearer,
+      parameters: [
+        {
+          name: "status",
+          in: "query",
+          schema: { ...ref("DigitalModelStatus"), default: "pending_review" },
+        },
+        ...pageParams,
+      ],
+      responses: {
+        200: ok("Modelos", paginated(ref("AdminDigitalModel"))),
+        401: unauthorized,
+        403: forbiddenAdmin,
+      },
+    },
+  },
+  "/api/admin/digital-models/{id}/file": {
+    get: {
+      tags: ["Admin"],
+      summary: "URL para baixar o arquivo e revisá-lo",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("URL pré-assinada (15 min)", data({
+          type: "object",
+          properties: {
+            digitalModelId: uuid,
+            title: { type: "string" },
+            downloadUrl: { type: "string", format: "uri" },
+          },
+        })),
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Modelo"),
+      },
+    },
+  },
+  "/api/admin/digital-models/{id}/approve": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Aprova e publica (pending_review para published)",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Modelo publicado", data(ref("AdminDigitalModel"))),
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Modelo"),
+        409: conflict("Status incompatível com a ação"),
+      },
+    },
+  },
+  "/api/admin/digital-models/{id}/reject": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Reprova com motivo (pending_review para rejected)",
+      security: bearer,
+      parameters: idPath,
+      requestBody: reasonBody,
+      responses: {
+        200: ok("Modelo reprovado", data(ref("AdminDigitalModel"))),
+        400: { description: "Motivo ausente" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Modelo"),
+        409: conflict("Status incompatível com a ação"),
+      },
+    },
+  },
+  "/api/admin/digital-models/{id}/suspend": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Suspende um modelo publicado, com motivo",
+      security: bearer,
+      parameters: idPath,
+      requestBody: reasonBody,
+      responses: {
+        200: ok("Modelo suspenso", data(ref("AdminDigitalModel"))),
+        400: { description: "Motivo ausente" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Modelo"),
+        409: conflict("Status incompatível com a ação"),
+      },
+    },
+  },
+  "/api/admin/digital-models/{id}/restore": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Restaura um modelo suspenso",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Modelo publicado", data(ref("AdminDigitalModel"))),
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Modelo"),
+        409: conflict("Status incompatível com a ação"),
+      },
+    },
+  },
+
+  // ----- Admin: papel de vendedor -----
+  "/api/admin/sellers/{userId}/revoke": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Revoga a autorização de vendedor",
+      description:
+        "Os modelos do vendedor saem do catálogo e as vendas são bloqueadas imediatamente; quem já comprou continua baixando.",
+      security: bearer,
+      parameters: [pathParam("userId")],
+      requestBody: reasonBody,
+      responses: {
+        200: ok("Autorização revogada", data({
+          type: "object",
+          properties: { id: uuid, sellerAuthorized: { type: "boolean" } },
+        })),
+        400: { description: "Motivo ausente, não é vendedor ou é o próprio admin" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Usuário"),
+      },
+    },
+  },
+  "/api/admin/sellers/{userId}/restore": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Restaura a autorização de um vendedor já aprovado antes",
+      security: bearer,
+      parameters: [pathParam("userId")],
+      responses: {
+        200: ok("Autorização restaurada", data({
+          type: "object",
+          properties: { id: uuid, sellerAuthorized: { type: "boolean" } },
+        })),
+        400: { description: "Já é vendedor ou nunca foi aprovado" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Usuário"),
+      },
+    },
+  },
+
+  // ----- Admin: repasses -----
+  "/api/admin/payouts/summary": {
+    get: {
+      tags: ["Admin"],
+      summary: "Vendedores com saldo disponível para repasse",
+      security: bearer,
+      responses: {
+        200: ok("Resumo", dataList(ref("PayoutSummaryRow"))),
+        401: unauthorized,
+        403: forbiddenAdmin,
+      },
+    },
+  },
+  "/api/admin/payouts": {
+    get: {
+      tags: ["Admin"],
+      summary: "Histórico de repasses",
+      security: bearer,
+      parameters: [
+        { name: "sellerId", in: "query", schema: uuid },
+        ...pageParams,
+      ],
+      responses: {
+        200: ok("Repasses", paginated(ref("Payout"))),
+        401: unauthorized,
+        403: forbiddenAdmin,
+      },
+    },
+    post: {
+      tags: ["Admin"],
+      summary: "Registra um repasse (o Pix já foi pago por fora)",
+      description:
+        "Baixa todo o saldo disponível do vendedor. expectedAmountCents é o valor que o admin transferiu: se o saldo mudou desde que foi consultado, a chamada falha com 409.",
+      security: bearer,
+      requestBody: jsonBody({
+        type: "object",
+        required: ["sellerId", "expectedAmountCents"],
+        properties: {
+          sellerId: uuid,
+          expectedAmountCents: { type: "integer", minimum: 1 },
+          note: { type: "string", maxLength: 500 },
+        },
+      }),
+      responses: {
+        201: ok("Repasse registrado", data(ref("Payout"))),
+        400: { description: "Sem saldo disponível ou vendedor sem chave Pix" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Vendedor"),
+        409: conflict("O saldo mudou: confira o resumo de novo"),
+      },
+    },
+  },
+
+  // ----- Admin: impressão 3D -----
+  "/api/admin/print-requests": {
+    get: {
+      tags: ["Admin"],
+      summary: "Fila de impressão",
+      security: bearer,
+      parameters: [
+        {
+          name: "status",
+          in: "query",
+          schema: { ...ref("PrintRequestStatus"), default: "requested" },
+        },
+        ...pageParams,
+      ],
+      responses: {
+        200: ok("Solicitações", paginated(ref("AdminPrintRequest"))),
+        401: unauthorized,
+        403: forbiddenAdmin,
+      },
+    },
+  },
+  "/api/admin/print-requests/{id}/file": {
+    get: {
+      tags: ["Admin"],
+      summary: "URL para baixar o arquivo a imprimir",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("URL pré-assinada (15 min)", data({
+          type: "object",
+          properties: {
+            printRequestId: uuid,
+            downloadUrl: { type: "string", format: "uri" },
+          },
+        })),
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Solicitação ou arquivo"),
+      },
+    },
+  },
+  "/api/admin/print-requests/{id}/quote": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Cota a solicitação (requested ou quoted para quoted)",
+      description:
+        "Sem priceCents usa a estimativa automática. Recotar invalida a sessão de pagamento aberta.",
+      security: bearer,
+      parameters: idPath,
+      requestBody: jsonBody(
+        {
+          type: "object",
+          properties: {
+            priceCents: {
+              type: "integer",
+              minimum: 50,
+              description: "Preço final em centavos, incluindo frete.",
+            },
+            note: { type: "string", maxLength: 1000 },
+          },
+        },
+        false,
+      ),
+      responses: {
+        200: ok("Solicitação cotada", data(ref("AdminPrintRequest"))),
+        400: { description: "Valor inválido ou abaixo de R$ 0,50" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Solicitação"),
+        409: conflict("Status incompatível com a ação"),
+      },
+    },
+  },
+  "/api/admin/print-requests/{id}/start-production": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Inicia a produção (paid para in_production)",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Em produção", data(ref("AdminPrintRequest"))),
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Solicitação"),
+        409: conflict("Status incompatível com a ação"),
+      },
+    },
+  },
+  "/api/admin/print-requests/{id}/ship": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Registra o envio (in_production para shipped)",
+      security: bearer,
+      parameters: idPath,
+      requestBody: jsonBody({
+        type: "object",
+        required: ["trackingCode"],
+        properties: { trackingCode: { type: "string", maxLength: 100 } },
+      }),
+      responses: {
+        200: ok("Enviada", data(ref("AdminPrintRequest"))),
+        400: { description: "Código de rastreio ausente" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Solicitação"),
+        409: conflict("Status incompatível com a ação"),
+      },
+    },
+  },
+  "/api/admin/print-requests/{id}/deliver": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Registra a entrega (shipped para delivered)",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Entregue", data(ref("AdminPrintRequest"))),
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Solicitação"),
+        409: conflict("Status incompatível com a ação"),
+      },
+    },
+  },
+  "/api/admin/print-requests/{id}/cancel": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Cancela uma solicitação (estorna o pagamento se já estava paga)",
+      description:
+        "Se o estorno no Stripe falhar, a solicitação NÃO é cancelada (502).",
+      security: bearer,
+      parameters: idPath,
+      requestBody: reasonBody,
+      responses: {
+        200: ok("Cancelada", data(ref("AdminPrintRequest"))),
+        400: { description: "Motivo ausente" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Solicitação"),
+        409: conflict("Status incompatível com a ação"),
+        502: { description: "Não foi possível estornar o pagamento no Stripe" },
+      },
+    },
+  },
+};

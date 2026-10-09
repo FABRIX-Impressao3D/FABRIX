@@ -30,7 +30,7 @@ Frontend (run from `frontend/`): `npm run dev`, `npm run build` (`tsc -b && vite
 
 There is no test runner configured yet. `compose.test.yml` only provides a throwaway Postgres (port 55432, db/user/password `fabrix_integration`/`fabrix_test`/`fabrix_test`) intended for integration tests.
 
-API docs are served at `/docs` (Swagger UI) and `/openapi.json`; the spec is hand-written in `backend/src/config/openapi.ts` — update it when changing routes.
+API docs are served at `/docs` (Swagger UI) and `/openapi.json`; the spec is hand-written in `backend/src/config/openapi.ts` (auth, users, social) and `backend/src/config/openapiMarketplace.ts` (catalog, cart, orders, payments, print, seller, admin; merged into the first) — update them when changing routes.
 
 ## Configuration
 
