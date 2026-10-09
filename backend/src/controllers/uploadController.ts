@@ -13,7 +13,7 @@ export class UploadController {
 
   private async store(
     req: AuthenticatedRequest,
-    folder: "models" | "thumbnails",
+    folder: "models" | "thumbnails" | "print-files",
     kind: UploadKind,
     missingMessage: string,
   ): Promise<string> {
@@ -72,6 +72,17 @@ export class UploadController {
       "models",
       "model",
       "O arquivo do modelo é obrigatório.",
+    );
+
+    return res.status(201).json({ data: { fileKey } });
+  };
+
+  public uploadPrintFile = async (req: AuthenticatedRequest, res: Response) => {
+    const fileKey = await this.store(
+      req,
+      "print-files",
+      "model",
+      "O arquivo para impressão é obrigatório.",
     );
 
     return res.status(201).json({ data: { fileKey } });

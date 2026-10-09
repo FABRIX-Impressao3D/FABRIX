@@ -13,7 +13,8 @@ export type NotificationType =
   | "model_restored"
   | "seller_revoked"
   | "seller_restored"
-  | "payout_registered";
+  | "payout_registered"
+  | "print_request_updated";
 
 export type NotificationEntityType =
   | "creator"
@@ -22,7 +23,8 @@ export type NotificationEntityType =
   | "content_report"
   | "digital_model"
   | "user"
-  | "payout";
+  | "payout"
+  | "print_request";
 
 interface NotificationAttributes {
   id: string;

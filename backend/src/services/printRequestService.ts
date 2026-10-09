@@ -1,3 +1,4 @@
+import { sequelize } from "../config/database";
 import { AppError } from "../errors/AppError";
 import { BaseService } from "./baseService";
 import {
@@ -7,7 +8,11 @@ import {
 } from "../models/PrintRequest";
 import { DigitalModel } from "../models/DigitalModel";
 import { User } from "../models/User";
+import { PurchaseService } from "./purchaseService";
+import { expireCheckoutSession } from "./stripeHelpers";
 import { UploadService } from "./uploadService";
+
+export const MAX_PRINT_QUANTITY = 100;
 
 export interface EstimatePriceInput {
   material: PrintMaterial;
@@ -58,31 +63,44 @@ export class PrintRequestService extends BaseService<PrintRequest> {
       resin: 4500, // R$ 45,00 base
     };
 
-    const materialBasePrice = validMaterials[input.material];
-    if (!materialBasePrice) {
+    // hasOwn: evita aceitar nomes herdados do Object, como "constructor".
+    if (!Object.hasOwn(validMaterials, input.material)) {
       throw new AppError("Material de impressão inválido.", 400);
     }
 
+    const materialBasePrice = validMaterials[input.material];
+
     const infill = input.infillPercentage ?? 20;
-    if (infill < 10 || infill > 100) {
+    if (!Number.isInteger(infill) || infill < 10 || infill > 100) {
       throw new AppError(
-        "A porcentagem de preenchimento deve estar entre 10% e 100%.",
+        "A porcentagem de preenchimento deve ser um número inteiro entre 10% e 100%.",
         400,
       );
     }
 
     const layerHeight = input.layerHeightMm ?? 0.2;
-    if (layerHeight <= 0 || layerHeight > 0.4) {
+    // A coluna guarda 2 casas decimais: valores com mais casas seriam
+    // arredondados no banco e o preço calculado não bateria com o salvo.
+    if (
+      !Number.isFinite(layerHeight) ||
+      layerHeight < 0.05 ||
+      layerHeight > 0.4 ||
+      Math.round(layerHeight * 100) / 100 !== layerHeight
+    ) {
       throw new AppError(
-        "A altura de camada deve estar entre 0.05mm e 0.40mm.",
+        "A altura de camada deve estar entre 0.05mm e 0.40mm, com até 2 casas decimais.",
         400,
       );
     }
 
     const quantity = input.quantity ?? 1;
-    if (!Number.isInteger(quantity) || quantity < 1) {
+    if (
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      quantity > MAX_PRINT_QUANTITY
+    ) {
       throw new AppError(
-        "A quantidade deve ser um número inteiro maior que zero.",
+        `A quantidade deve ser um número inteiro entre 1 e ${MAX_PRINT_QUANTITY}.`,
         400,
       );
     }
@@ -120,6 +138,10 @@ export class PrintRequestService extends BaseService<PrintRequest> {
     }
 
     if (data.customFileKey) {
+      if (!data.customFileKey.startsWith("print-files/")) {
+        throw new AppError("A chave do arquivo de impressão é inválida.", 400);
+      }
+
       await new UploadService().assertOwned(
         userId,
         data.customFileKey,
@@ -152,6 +174,21 @@ export class PrintRequestService extends BaseService<PrintRequest> {
           "O modelo digital informado não está disponível para impressão.",
           400,
         );
+      }
+
+      // Imprimir um modelo da plataforma exige a licença dele: compra paga
+      // (ou ser o próprio autor). Senão o vendedor não receberia nada.
+      if (model.sellerId !== userId) {
+        const owned = await new PurchaseService().getOwnedModelIds(userId, [
+          model.id,
+        ]);
+
+        if (!owned.has(model.id)) {
+          throw new AppError(
+            "Para imprimir este modelo, adquira-o primeiro.",
+            403,
+          );
+        }
       }
     }
 
@@ -242,17 +279,42 @@ export class PrintRequestService extends BaseService<PrintRequest> {
   }
 
   public async cancel(id: string, userId: string): Promise<PrintRequest> {
-    const request = await this.getByIdAndUser(id, userId);
+    const canceled = await sequelize.transaction(async (transaction) => {
+      // Trava a solicitação: cancelar e pagar ao mesmo tempo não se atropelam.
+      const request = await this.model.findByPk(id, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
 
-    const cancelableStatuses: PrintRequestStatus[] = ["requested", "quoted"];
-    if (!cancelableStatuses.includes(request.status)) {
-      throw new AppError(
-        "Não é possível cancelar uma solicitação que já está em produção ou enviada.",
-        400,
-      );
+      if (!request) {
+        throw new AppError("Solicitação de impressão não encontrada.", 404);
+      }
+
+      if (request.userId !== userId) {
+        throw new AppError(
+          "Você não tem permissão para cancelar esta solicitação.",
+          403,
+        );
+      }
+
+      const cancelableStatuses: PrintRequestStatus[] = ["requested", "quoted"];
+      if (!cancelableStatuses.includes(request.status)) {
+        throw new AppError(
+          "Não é possível cancelar uma solicitação que já foi paga ou está em produção.",
+          400,
+        );
+      }
+
+      await request.update({ status: "canceled" }, { transaction });
+
+      return request;
+    });
+
+    // Sessão de pagamento aberta deixa de valer.
+    if (canceled.stripeSessionId) {
+      await expireCheckoutSession(canceled.stripeSessionId);
     }
 
-    await request.update({ status: "canceled" });
-    return request;
+    return this.getByIdAndUser(id, userId);
   }
 }

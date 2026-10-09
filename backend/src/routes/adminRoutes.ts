@@ -25,4 +25,19 @@ adminRoutes.get("/payouts/summary", adminController.getPayoutSummary);
 adminRoutes.get("/payouts", adminController.listPayouts);
 adminRoutes.post("/payouts", adminController.createPayout);
 
+// Impressão 3D (a operação é feita por administradores)
+adminRoutes.get("/print-requests", adminController.listPrintRequests);
+adminRoutes.get("/print-requests/:id/file", adminController.getPrintRequestFile);
+adminRoutes.patch("/print-requests/:id/quote", adminController.quotePrintRequest);
+adminRoutes.patch(
+  "/print-requests/:id/start-production",
+  adminController.startPrintProduction,
+);
+adminRoutes.patch("/print-requests/:id/ship", adminController.shipPrintRequest);
+adminRoutes.patch(
+  "/print-requests/:id/deliver",
+  adminController.deliverPrintRequest,
+);
+adminRoutes.patch("/print-requests/:id/cancel", adminController.cancelPrintRequest);
+
 export { adminRoutes };

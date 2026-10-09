@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
+import { PrintPaymentService } from "../services/printPaymentService";
 import { PrintRequestService } from "../services/printRequestService";
 import { PrintRequest, PrintMaterial } from "../models/PrintRequest";
 import { DigitalModel } from "../models/DigitalModel";
@@ -8,9 +9,25 @@ import { requireUuid } from "../validation/input";
 
 export class PrintRequestController {
   private readonly printRequestService: PrintRequestService;
+  private readonly printPaymentService: PrintPaymentService;
 
   constructor() {
     this.printRequestService = new PrintRequestService();
+    this.printPaymentService = new PrintPaymentService();
+  }
+
+  // Campo numérico opcional: ausente vale como "não informado", mas um valor
+  // de outro tipo é erro (antes era ignorado em silêncio).
+  private optionalNumber(value: unknown, label: string): number | undefined {
+    if (value === undefined || value === null) {
+      return undefined;
+    }
+
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      throw new AppError(`${label} deve ser um número.`, 400);
+    }
+
+    return value;
   }
 
   private getUserId(req: AuthenticatedRequest): string {
@@ -44,6 +61,10 @@ export class PrintRequestController {
       shippingAddress: request.shippingAddress,
       trackingCode: request.trackingCode,
       estimatedPriceCents: request.estimatedPriceCents,
+      quotedPriceCents: request.quotedPriceCents,
+      operatorNote: request.operatorNote,
+      paidAt: request.paidAt,
+      refundedAt: request.refundedAt,
       status: request.status,
       digitalModel: digitalModel
         ? {
@@ -66,11 +87,12 @@ export class PrintRequestController {
 
     const estimate = this.printRequestService.calculateEstimatedPrice({
       material: material as PrintMaterial,
-      infillPercentage:
-        typeof infillPercentage === "number" ? infillPercentage : undefined,
-      layerHeightMm:
-        typeof layerHeightMm === "number" ? layerHeightMm : undefined,
-      quantity: typeof quantity === "number" ? quantity : undefined,
+      infillPercentage: this.optionalNumber(
+        infillPercentage,
+        "A porcentagem de preenchimento",
+      ),
+      layerHeightMm: this.optionalNumber(layerHeightMm, "A altura de camada"),
+      quantity: this.optionalNumber(quantity, "A quantidade"),
     });
 
     return res.status(200).json({
@@ -112,11 +134,12 @@ export class PrintRequestController {
         typeof customFileKey === "string" ? customFileKey.trim() : null,
       material: material.trim() as PrintMaterial,
       color: typeof color === "string" ? color.trim() : undefined,
-      infillPercentage:
-        typeof infillPercentage === "number" ? infillPercentage : undefined,
-      layerHeightMm:
-        typeof layerHeightMm === "number" ? layerHeightMm : undefined,
-      quantity: typeof quantity === "number" ? quantity : undefined,
+      infillPercentage: this.optionalNumber(
+        infillPercentage,
+        "A porcentagem de preenchimento",
+      ),
+      layerHeightMm: this.optionalNumber(layerHeightMm, "A altura de camada"),
+      quantity: this.optionalNumber(quantity, "A quantidade"),
       notes: typeof notes === "string" ? notes.trim() : null,
       shippingAddress: shippingAddress.trim(),
     });
@@ -144,6 +167,21 @@ export class PrintRequestController {
     return res.status(200).json({
       data: this.serialize(request),
     });
+  };
+
+  public createCheckoutSession = async (
+    req: AuthenticatedRequest,
+    res: Response,
+  ) => {
+    const userId = this.getUserId(req);
+    const id = this.getId(req);
+
+    const session = await this.printPaymentService.createCheckoutSession(
+      userId,
+      id,
+    );
+
+    return res.status(200).json({ data: session });
   };
 
   public cancel = async (req: AuthenticatedRequest, res: Response) => {

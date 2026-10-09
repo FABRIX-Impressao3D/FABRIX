@@ -25,6 +25,12 @@ interface PrintRequestAttributes {
   shippingAddress: string;
   trackingCode: string | null;
   estimatedPriceCents: number;
+  quotedPriceCents: number | null;
+  operatorNote: string | null;
+  stripeSessionId: string | null;
+  stripePaymentIntentId: string | null;
+  paidAt: Date | null;
+  refundedAt: Date | null;
   status: PrintRequestStatus;
   createdAt: Date;
   updatedAt: Date;
@@ -42,6 +48,12 @@ type PrintRequestCreationAttributes = Optional<
   | "quantity"
   | "notes"
   | "trackingCode"
+  | "quotedPriceCents"
+  | "operatorNote"
+  | "stripeSessionId"
+  | "stripePaymentIntentId"
+  | "paidAt"
+  | "refundedAt"
   | "status"
   | "createdAt"
   | "updatedAt"
@@ -64,6 +76,12 @@ export class PrintRequest
   declare shippingAddress: string;
   declare trackingCode: string | null;
   declare estimatedPriceCents: number;
+  declare quotedPriceCents: number | null;
+  declare operatorNote: string | null;
+  declare stripeSessionId: string | null;
+  declare stripePaymentIntentId: string | null;
+  declare paidAt: Date | null;
+  declare refundedAt: Date | null;
   declare status: PrintRequestStatus;
   declare createdAt: Date;
   declare updatedAt: Date;
@@ -150,6 +168,41 @@ PrintRequest.init(
         min: 0,
         isInt: true,
       },
+    },
+    quotedPriceCents: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: "quoted_price_cents",
+      validate: {
+        min: 0,
+        isInt: true,
+      },
+    },
+    operatorNote: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: "operator_note",
+    },
+    stripeSessionId: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      unique: true,
+      field: "stripe_session_id",
+    },
+    stripePaymentIntentId: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      field: "stripe_payment_intent_id",
+    },
+    paidAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "paid_at",
+    },
+    refundedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "refunded_at",
     },
     status: {
       type: DataTypes.ENUM(

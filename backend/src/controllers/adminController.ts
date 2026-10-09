@@ -11,6 +11,8 @@ import {
   requireUuid,
 } from "../validation/input";
 import { PayoutService } from "../services/payoutService";
+import { PrintOperationsService } from "../services/printOperationsService";
+import { PrintRequest, PrintRequestStatus } from "../models/PrintRequest";
 import { parsePositiveInt, serializePayout } from "./sellerDashboardController";
 
 const MODEL_STATUSES: DigitalModelStatus[] = [
@@ -25,6 +27,7 @@ const MODEL_STATUSES: DigitalModelStatus[] = [
 export class AdminController {
   private readonly moderationService = new ModerationService();
   private readonly payoutService = new PayoutService();
+  private readonly printOperationsService = new PrintOperationsService();
 
   private getAdminId(req: AuthenticatedRequest): string {
     if (!req.userId) {
@@ -217,5 +220,169 @@ export class AdminController {
       data: result.items.map((payout) => serializePayout(payout)),
       pagination: result.pagination,
     });
+  };
+
+  // ---------- Impressão 3D (operação) ----------
+
+  private serializePrintRequest(request: PrintRequest) {
+    const user = request.get("user") as User | undefined;
+    const digitalModel = request.get("digitalModel") as DigitalModel | undefined;
+
+    return {
+      id: request.id,
+      status: request.status,
+      user: user
+        ? { id: user.id, name: user.name, email: user.email }
+        : { id: request.userId },
+      digitalModel: digitalModel
+        ? { id: digitalModel.id, title: digitalModel.title }
+        : null,
+      hasCustomFile: Boolean(request.customFileKey),
+      material: request.material,
+      color: request.color,
+      infillPercentage: request.infillPercentage,
+      layerHeightMm: Number(request.layerHeightMm),
+      quantity: request.quantity,
+      notes: request.notes,
+      shippingAddress: request.shippingAddress,
+      trackingCode: request.trackingCode,
+      estimatedPriceCents: request.estimatedPriceCents,
+      quotedPriceCents: request.quotedPriceCents,
+      operatorNote: request.operatorNote,
+      paidAt: request.paidAt,
+      refundedAt: request.refundedAt,
+      createdAt: request.createdAt,
+      updatedAt: request.updatedAt,
+    };
+  }
+
+  public listPrintRequests = async (
+    req: AuthenticatedRequest,
+    res: Response,
+  ) => {
+    const statuses: PrintRequestStatus[] = [
+      "requested",
+      "quoted",
+      "paid",
+      "in_production",
+      "shipped",
+      "delivered",
+      "canceled",
+    ];
+
+    const status =
+      typeof req.query.status === "string"
+        ? requireEnumValue(req.query.status, statuses, "Status inválido.")
+        : "requested";
+
+    const result = await this.printOperationsService.list(
+      status,
+      parsePositiveInt(req.query.page, 1, 100000),
+      parsePositiveInt(req.query.limit, 20, 100),
+    );
+
+    return res.status(200).json({
+      data: result.items.map((item) => this.serializePrintRequest(item)),
+      pagination: result.pagination,
+    });
+  };
+
+  public getPrintRequestFile = async (
+    req: AuthenticatedRequest,
+    res: Response,
+  ) => {
+    const result = await this.printOperationsService.getFileUrl(
+      this.getId(req, "id"),
+    );
+
+    return res.status(200).json({ data: result });
+  };
+
+  public quotePrintRequest = async (
+    req: AuthenticatedRequest,
+    res: Response,
+  ) => {
+    const { priceCents, note } = req.body;
+
+    if (
+      priceCents !== undefined &&
+      (!Number.isInteger(priceCents) || priceCents < 0 || priceCents > 100000000)
+    ) {
+      throw new AppError(
+        "priceCents deve ser um inteiro em centavos, entre 0 e 100000000.",
+        400,
+      );
+    }
+
+    const request = await this.printOperationsService.quote(
+      this.getId(req, "id"),
+      this.getAdminId(req),
+      priceCents,
+      typeof note === "string" && note.trim() ? note.trim().slice(0, 1000) : null,
+    );
+
+    return res.status(200).json({ data: this.serializePrintRequest(request) });
+  };
+
+  public startPrintProduction = async (
+    req: AuthenticatedRequest,
+    res: Response,
+  ) => {
+    const request = await this.printOperationsService.startProduction(
+      this.getId(req, "id"),
+      this.getAdminId(req),
+    );
+
+    return res.status(200).json({ data: this.serializePrintRequest(request) });
+  };
+
+  public shipPrintRequest = async (
+    req: AuthenticatedRequest,
+    res: Response,
+  ) => {
+    const trackingCode = requireTrimmedString(
+      req.body.trackingCode,
+      "Informe o código de rastreio.",
+    );
+
+    if (trackingCode.length > 100) {
+      throw new AppError(
+        "O código de rastreio pode ter no máximo 100 caracteres.",
+        400,
+      );
+    }
+
+    const request = await this.printOperationsService.ship(
+      this.getId(req, "id"),
+      this.getAdminId(req),
+      trackingCode,
+    );
+
+    return res.status(200).json({ data: this.serializePrintRequest(request) });
+  };
+
+  public deliverPrintRequest = async (
+    req: AuthenticatedRequest,
+    res: Response,
+  ) => {
+    const request = await this.printOperationsService.deliver(
+      this.getId(req, "id"),
+      this.getAdminId(req),
+    );
+
+    return res.status(200).json({ data: this.serializePrintRequest(request) });
+  };
+
+  public cancelPrintRequest = async (
+    req: AuthenticatedRequest,
+    res: Response,
+  ) => {
+    const request = await this.printOperationsService.cancel(
+      this.getId(req, "id"),
+      this.getAdminId(req),
+      this.getReason(req),
+    );
+
+    return res.status(200).json({ data: this.serializePrintRequest(request) });
   };
 }
