@@ -1,12 +1,9 @@
 import { Response } from "express";
 import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
-import { Payment, PaymentMethod } from "../models/Payment";
+import { Payment } from "../models/Payment";
 import { PaymentService } from "../services/paymentService";
-import {
-  requireEnumValue,
-  requireUuid,
-} from "../validation/input";
+import { requireUuid } from "../validation/input";
 
 export class PaymentController {
   private readonly paymentService: PaymentService;
@@ -36,29 +33,23 @@ export class PaymentController {
     };
   }
 
-  public processPayment = async (req: AuthenticatedRequest, res: Response) => {
+  public createCheckoutSession = async (
+    req: AuthenticatedRequest,
+    res: Response,
+  ) => {
     const buyerId = this.getUserId(req);
-    const { orderId, method } = req.body;
 
-    const validMethods: PaymentMethod[] = ["pix", "credit_card", "boleto"];
-    const normalizedOrderId = requireUuid(
-      orderId,
+    const orderId = requireUuid(
+      req.body.orderId,
       "O identificador do pedido é obrigatório.",
     );
-    const normalizedMethod = requireEnumValue(
-      method,
-      validMethods,
-      "O método de pagamento deve ser pix, credit_card ou boleto.",
+
+    const result = await this.paymentService.createCheckoutSession(
+      buyerId,
+      orderId,
     );
 
-    const payment = await this.paymentService.processPayment(buyerId, {
-      orderId: normalizedOrderId,
-      method: normalizedMethod,
-    });
-
-    return res.status(200).json({
-      data: this.serialize(payment),
-    });
+    return res.status(200).json({ data: result });
   };
 
   public getPaymentByOrder = async (

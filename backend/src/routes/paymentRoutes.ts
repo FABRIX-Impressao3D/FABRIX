@@ -8,7 +8,10 @@ const authMiddlware = new AuthMiddleware();
 
 paymentRoutes.use(authMiddlware.authenticate);
 
-paymentRoutes.post("/process", paymentController.processPayment);
+paymentRoutes.post(
+  "/checkout-session",
+  paymentController.createCheckoutSession,
+);
 paymentRoutes.get("/order/:orderId", paymentController.getPaymentByOrder);
 
 export { paymentRoutes };
