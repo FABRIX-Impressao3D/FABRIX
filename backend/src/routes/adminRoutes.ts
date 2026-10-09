@@ -20,4 +20,9 @@ adminRoutes.patch("/digital-models/:id/restore", adminController.restoreModel);
 adminRoutes.patch("/sellers/:userId/revoke", adminController.revokeSeller);
 adminRoutes.patch("/sellers/:userId/restore", adminController.restoreSeller);
 
+// Repasses (o Pix é pago por fora; aqui só se registra)
+adminRoutes.get("/payouts/summary", adminController.getPayoutSummary);
+adminRoutes.get("/payouts", adminController.listPayouts);
+adminRoutes.post("/payouts", adminController.createPayout);
+
 export { adminRoutes };

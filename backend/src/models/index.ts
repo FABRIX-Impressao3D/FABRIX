@@ -21,6 +21,8 @@ import "./ConversationMessage";
 import "./Notification";
 import "./AuthRefreshToken";
 import "./Upload";
+import "./SellerPayoutProfile";
+import "./Payout";
 
 // Associations
 import "./categoryAssociations";
@@ -37,3 +39,4 @@ import "./contentReportAssociations";
 import "./conversationAssociations";
 import "./notificationAssociations";
 import "./authRefreshTokenAssociations";
+import "./payoutAssociations";

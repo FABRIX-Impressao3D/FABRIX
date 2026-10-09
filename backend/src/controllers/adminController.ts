@@ -10,6 +10,8 @@ import {
   requireTrimmedString,
   requireUuid,
 } from "../validation/input";
+import { PayoutService } from "../services/payoutService";
+import { parsePositiveInt, serializePayout } from "./sellerDashboardController";
 
 const MODEL_STATUSES: DigitalModelStatus[] = [
   "draft",
@@ -22,6 +24,7 @@ const MODEL_STATUSES: DigitalModelStatus[] = [
 
 export class AdminController {
   private readonly moderationService = new ModerationService();
+  private readonly payoutService = new PayoutService();
 
   private getAdminId(req: AuthenticatedRequest): string {
     if (!req.userId) {
@@ -156,6 +159,63 @@ export class AdminController {
 
     return res.status(200).json({
       data: { id: user.id, sellerAuthorized: user.sellerAuthorized },
+    });
+  };
+
+  public getPayoutSummary = async (
+    _req: AuthenticatedRequest,
+    res: Response,
+  ) => {
+    const summary = await this.payoutService.getSummary();
+
+    return res.status(200).json({ data: summary });
+  };
+
+  public createPayout = async (req: AuthenticatedRequest, res: Response) => {
+    const sellerId = requireUuid(
+      req.body.sellerId,
+      "O identificador do vendedor é inválido.",
+    );
+
+    const expectedAmountCents = req.body.expectedAmountCents;
+
+    if (!Number.isInteger(expectedAmountCents) || expectedAmountCents < 1) {
+      throw new AppError(
+        "Informe expectedAmountCents com o valor, em centavos, que você pagou.",
+        400,
+      );
+    }
+
+    const note =
+      typeof req.body.note === "string" && req.body.note.trim()
+        ? req.body.note.trim().slice(0, 500)
+        : null;
+
+    const payout = await this.payoutService.createPayout(
+      this.getAdminId(req),
+      sellerId,
+      expectedAmountCents,
+      note,
+    );
+
+    return res.status(201).json({ data: serializePayout(payout) });
+  };
+
+  public listPayouts = async (req: AuthenticatedRequest, res: Response) => {
+    const sellerId =
+      typeof req.query.sellerId === "string"
+        ? requireUuid(req.query.sellerId, "Identificador do vendedor inválido.")
+        : undefined;
+
+    const result = await this.payoutService.getAdminHistory(
+      sellerId,
+      parsePositiveInt(req.query.page, 1, 100000),
+      parsePositiveInt(req.query.limit, 20, 100),
+    );
+
+    return res.status(200).json({
+      data: result.items.map((payout) => serializePayout(payout)),
+      pagination: result.pagination,
     });
   };
 }

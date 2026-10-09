@@ -11,6 +11,7 @@ import { Payment, PaymentMethod } from "../models/Payment";
 import { User } from "../models/User";
 import { BaseService } from "./baseService";
 import { OrderService } from "./orderService";
+import { EarningsService } from "./earningsService";
 
 // O Stripe exige no mínimo 30 minutos de validade para a sessão.
 const CHECKOUT_SESSION_TTL_SECONDS = 31 * 60;
@@ -363,6 +364,7 @@ export class PaymentService extends BaseService<Payment> {
     }
 
     await order.update({ status: "paid" }, { transaction });
+    await new EarningsService().settleOrder(order.id, transaction);
   }
 
   private async refund(

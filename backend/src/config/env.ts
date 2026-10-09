@@ -129,6 +129,29 @@ const getStripePaymentMethods = (): string[] => {
   return methods;
 };
 
+const getIntegerInRange = (
+  name: string,
+  fallback: number,
+  min: number,
+  max: number,
+): number => {
+  const value = getOptionalEnv(name);
+
+  if (!value) {
+    return fallback;
+  }
+
+  const parsed = Number(value);
+
+  if (!Number.isInteger(parsed) || parsed < min || parsed > max) {
+    throw new Error(
+      `A variável ${name} deve ser um inteiro entre ${min} e ${max}.`,
+    );
+  }
+
+  return parsed;
+};
+
 const nodeEnv = getNodeEnv();
 
 const getStorageCredential = (
@@ -175,6 +198,13 @@ export const env = {
   jwtAccessTokenTtl: getTokenTtl("JWT_ACCESS_TOKEN_TTL", "15m"),
   jwtRefreshTokenTtlDays: getPositiveInteger("JWT_REFRESH_TOKEN_TTL_DAYS", 30),
   orderPendingTtlMinutes: getPositiveInteger("ORDER_PENDING_TTL_MINUTES", 60),
+  platformCommissionBps: getIntegerInRange(
+    "PLATFORM_COMMISSION_BPS",
+    1000,
+    0,
+    10000,
+  ),
+  payoutHoldDays: getIntegerInRange("PAYOUT_HOLD_DAYS", 7, 0, 90),
   frontendUrl: getOptionalEnv("FRONTEND_URL") || "http://localhost:5173",
 
   stripe: {

@@ -7,13 +7,27 @@ interface OrderItemAttributes {
   digitalModelId: string;
   sellerId: string;
   priceCents: number;
+  commissionBps: number | null;
+  platformFeeCents: number | null;
+  sellerEarningCents: number | null;
+  settledAt: Date | null;
+  availableAt: Date | null;
+  payoutId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
 type OrderItemCreationAttributes = Optional<
   OrderItemAttributes,
-  "id" | "createdAt" | "updatedAt"
+  | "id"
+  | "commissionBps"
+  | "platformFeeCents"
+  | "sellerEarningCents"
+  | "settledAt"
+  | "availableAt"
+  | "payoutId"
+  | "createdAt"
+  | "updatedAt"
 >;
 
 export class OrderItem
@@ -25,6 +39,12 @@ export class OrderItem
   declare digitalModelId: string;
   declare sellerId: string;
   declare priceCents: number;
+  declare commissionBps: number | null;
+  declare platformFeeCents: number | null;
+  declare sellerEarningCents: number | null;
+  declare settledAt: Date | null;
+  declare availableAt: Date | null;
+  declare payoutId: string | null;
   declare createdAt: Date;
   declare updatedAt: Date;
 }
@@ -60,6 +80,36 @@ OrderItem.init(
         min: 0,
         isInt: true,
       },
+    },
+    commissionBps: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: "commission_bps",
+    },
+    platformFeeCents: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: "platform_fee_cents",
+    },
+    sellerEarningCents: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: "seller_earning_cents",
+    },
+    settledAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "settled_at",
+    },
+    availableAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "available_at",
+    },
+    payoutId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: "payout_id",
     },
     createdAt: {
       type: DataTypes.DATE,

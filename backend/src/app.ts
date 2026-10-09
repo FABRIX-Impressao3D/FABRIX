@@ -1,6 +1,7 @@
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
 import { sellerApplicationRoutes } from "./routes/sellerApplicationRoutes";
 import { StripeWebhookController } from "./controllers/stripeWebhookController";
+import { sellerDashboardRoutes } from "./routes/sellerDashboardRoutes";
 import { contentReportRoutes } from "./routes/contentReportRoutes";
 import { digitalModelRoutes } from "./routes/digitalModelRoutes";
 import { printRequestRoutes } from "./routes/printRequestRoutes";
@@ -19,6 +20,7 @@ import { uploadRoutes } from "./routes/uploadRoutes";
 import { followRoutes } from "./routes/followRoutes";
 import { openApiSpec } from "./config/openapi";
 import { orderRoutes } from "./routes/orderRoutes";
+import { adminRoutes } from "./routes/adminRoutes";
 import { userRoutes } from "./routes/userRoutes";
 import { authRoutes } from "./routes/authRoutes";
 import { cartRoutes } from "./routes/cartRoutes";
@@ -30,7 +32,6 @@ import rateLimit from "express-rate-limit";
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
-import { adminRoutes } from "./routes/adminRoutes";
 
 const app = express();
 
@@ -130,6 +131,7 @@ app.use("/api/print-requests", printRequestRoutes);
 app.use("/api/seller-applications", sellerApplicationRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/seller", sellerDashboardRoutes);
 app.use("/api/creators", creatorRoutes);
 app.use("/api", favoriteRoutes);
 app.use("/api/comments", commentRoutes);

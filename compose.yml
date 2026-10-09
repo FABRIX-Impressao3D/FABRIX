@@ -33,6 +33,8 @@ services:
       STRIPE_PAYMENT_METHODS: ${STRIPE_PAYMENT_METHODS:-card}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       ORDER_PENDING_TTL_MINUTES: ${ORDER_PENDING_TTL_MINUTES:-60}
+      PLATFORM_COMMISSION_BPS: ${PLATFORM_COMMISSION_BPS:-1000}
+      PAYOUT_HOLD_DAYS: ${PAYOUT_HOLD_DAYS:-7}
     volumes:
       - ./backend:/app
       - /app/node_modules
