@@ -7,6 +7,7 @@ import {
 } from "../models/PrintRequest";
 import { DigitalModel } from "../models/DigitalModel";
 import { User } from "../models/User";
+import { UploadService } from "./uploadService";
 
 export interface EstimatePriceInput {
   material: PrintMaterial;
@@ -46,7 +47,9 @@ export class PrintRequestService extends BaseService<PrintRequest> {
   /**
    * Motor de cálculo de orçamento baseado nos parâmetros da manufatura 3D
    */
-  public calculateEstimatedPrice(input: EstimatePriceInput): EstimatePriceResult {
+  public calculateEstimatedPrice(
+    input: EstimatePriceInput,
+  ): EstimatePriceResult {
     const validMaterials: Record<PrintMaterial, number> = {
       pla: 2000, // R$ 20,00 base
       petg: 2500, // R$ 25,00 base
@@ -78,7 +81,10 @@ export class PrintRequestService extends BaseService<PrintRequest> {
 
     const quantity = input.quantity ?? 1;
     if (!Number.isInteger(quantity) || quantity < 1) {
-      throw new AppError("A quantidade deve ser um número inteiro maior que zero.", 400);
+      throw new AppError(
+        "A quantidade deve ser um número inteiro maior que zero.",
+        400,
+      );
     }
 
     // Fator de preenchimento: 20% é a base (fator 1.0)
@@ -110,6 +116,14 @@ export class PrintRequestService extends BaseService<PrintRequest> {
       throw new AppError(
         "É necessário informar um modelo da plataforma (digitalModelId) ou um arquivo próprio (customFileKey).",
         400,
+      );
+    }
+
+    if (data.customFileKey) {
+      await new UploadService().assertOwned(
+        userId,
+        data.customFileKey,
+        "model",
       );
     }
 

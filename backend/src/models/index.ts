@@ -20,6 +20,7 @@ import "./Conversation";
 import "./ConversationMessage";
 import "./Notification";
 import "./AuthRefreshToken";
+import "./Upload";
 
 // Associations
 import "./categoryAssociations";

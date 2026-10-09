@@ -3,20 +3,25 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
+  PutBucketPolicyCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { createReadStream } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { env } from "../../../config/env";
 import { AppError } from "../../../errors/AppError";
 import { IStorageProvider, StorageFile } from "../IStorageProvider";
 
+// Só esta pasta fica no bucket público. Todo o resto é privado.
+const PUBLIC_FOLDER = "thumbnails";
+
 export class S3StorageProvider implements IStorageProvider {
   private readonly client: S3Client;
   private readonly signingClient: S3Client;
-  private bucketReady?: Promise<void>;
+  private readonly bucketsReady = new Map<string, Promise<void>>();
 
   constructor() {
     const clientOptions = {
@@ -40,27 +45,74 @@ export class S3StorageProvider implements IStorageProvider {
       : this.client;
   }
 
-  private async ensureBucket(): Promise<void> {
-    if (!this.bucketReady) {
-      this.bucketReady = this.createBucketIfMissing();
+  private isPublicKey(fileKey: string): boolean {
+    return fileKey.startsWith(`${PUBLIC_FOLDER}/`);
+  }
+
+  private bucketFor(fileKey: string): string {
+    return this.isPublicKey(fileKey)
+      ? env.storage.publicBucketName
+      : env.storage.bucketName;
+  }
+
+  private async ensureBucket(bucket: string): Promise<void> {
+    let ready = this.bucketsReady.get(bucket);
+
+    if (!ready) {
+      ready = this.prepareBucket(bucket);
+      this.bucketsReady.set(bucket, ready);
     }
 
     try {
-      await this.bucketReady;
+      await ready;
     } catch (error) {
-      this.bucketReady = undefined;
+      this.bucketsReady.delete(bucket);
       throw error;
     }
   }
 
-  private async createBucketIfMissing(): Promise<void> {
+  private async prepareBucket(bucket: string): Promise<void> {
+    await this.createBucketIfMissing(bucket);
+
+    if (bucket === env.storage.publicBucketName) {
+      await this.applyPublicReadPolicy(bucket);
+    }
+  }
+
+  private async applyPublicReadPolicy(bucket: string): Promise<void> {
+    try {
+      await this.client.send(
+        new PutBucketPolicyCommand({
+          Bucket: bucket,
+          Policy: JSON.stringify({
+            Version: "2012-10-17",
+            Statement: [
+              {
+                Effect: "Allow",
+                Principal: "*",
+                Action: ["s3:GetObject"],
+                Resource: [`arn:aws:s3:::${bucket}/${PUBLIC_FOLDER}/*`],
+              },
+            ],
+          }),
+        }),
+      );
+    } catch (error) {
+      // Na AWS, o "Block Public Access" do bucket pode impedir a política.
+      // Não derruba o upload, mas as thumbnails só abrirão depois de liberar.
+      console.error(
+        `Não foi possível aplicar a política pública no bucket ${bucket}.`,
+        error,
+      );
+    }
+  }
+
+  private async createBucketIfMissing(bucket: string): Promise<void> {
     let lastError: unknown;
 
     for (let attempt = 1; attempt <= 10; attempt += 1) {
       try {
-        await this.client.send(
-          new HeadBucketCommand({ Bucket: env.storage.bucketName }),
-        );
+        await this.client.send(new HeadBucketCommand({ Bucket: bucket }));
         return;
       } catch (error) {
         lastError = error;
@@ -78,9 +130,7 @@ export class S3StorageProvider implements IStorageProvider {
         }
 
         try {
-          await this.client.send(
-            new CreateBucketCommand({ Bucket: env.storage.bucketName }),
-          );
+          await this.client.send(new CreateBucketCommand({ Bucket: bucket }));
           return;
         } catch (createError) {
           if (this.isBucketAlreadyOwnedError(createError)) {
@@ -141,15 +191,19 @@ export class S3StorageProvider implements IStorageProvider {
   public async uploadFile(file: StorageFile, folder: string): Promise<string> {
     const extension = path.extname(file.originalname).toLowerCase();
     const fileKey = `${folder}/${randomUUID()}${extension}`;
+    const bucket = this.bucketFor(fileKey);
 
-    await this.ensureBucket();
+    await this.ensureBucket(bucket);
     await this.client.send(
       new PutObjectCommand({
-        Bucket: env.storage.bucketName,
+        Bucket: bucket,
         Key: fileKey,
-        Body: file.buffer,
+        Body: createReadStream(file.path),
         ContentLength: file.size,
         ContentType: file.mimetype,
+        ...(this.isPublicKey(fileKey)
+          ? { CacheControl: "public, max-age=31536000, immutable" }
+          : { ContentDisposition: "attachment" }),
       }),
     );
 
@@ -157,10 +211,12 @@ export class S3StorageProvider implements IStorageProvider {
   }
 
   public async deleteFile(fileKey: string): Promise<void> {
-    await this.ensureBucket();
+    const bucket = this.bucketFor(fileKey);
+
+    await this.ensureBucket(bucket);
     await this.client.send(
       new DeleteObjectCommand({
-        Bucket: env.storage.bucketName,
+        Bucket: bucket,
         Key: fileKey,
       }),
     );
@@ -169,6 +225,7 @@ export class S3StorageProvider implements IStorageProvider {
   public async getDownloadUrl(
     fileKey: string,
     expiresInSeconds = 900,
+    downloadFileName?: string,
   ): Promise<string> {
     if (!fileKey.trim()) {
       throw new AppError("Arquivo inválido.", 400);
@@ -182,12 +239,19 @@ export class S3StorageProvider implements IStorageProvider {
       throw new AppError("Tempo de expiração inválido.", 400);
     }
 
-    await this.ensureBucket();
+    const bucket = this.bucketFor(fileKey);
+
+    await this.ensureBucket(bucket);
     return getSignedUrl(
       this.signingClient,
       new GetObjectCommand({
-        Bucket: env.storage.bucketName,
+        Bucket: bucket,
         Key: fileKey,
+        ...(downloadFileName
+          ? {
+              ResponseContentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(downloadFileName)}`,
+            }
+          : {}),
       }),
       { expiresIn: expiresInSeconds },
     );
@@ -197,10 +261,10 @@ export class S3StorageProvider implements IStorageProvider {
     const publicEndpoint = env.storage.publicEndpoint ?? env.storage.endpoint;
 
     if (publicEndpoint) {
-      return `${publicEndpoint.replace(/\/$/, "")}/${env.storage.bucketName}/${fileKey}`;
+      return `${publicEndpoint.replace(/\/$/, "")}/${env.storage.publicBucketName}/${fileKey}`;
     }
 
-    return `https://${env.storage.bucketName}.s3.${env.storage.region}.amazonaws.com/${fileKey}`;
+    return `https://${env.storage.publicBucketName}.s3.${env.storage.region}.amazonaws.com/${fileKey}`;
   }
 }
 

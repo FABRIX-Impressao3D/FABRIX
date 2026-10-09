@@ -6,6 +6,8 @@ import { DigitalModelCategory } from "../models/DigitalModelCategory";
 import { BaseService } from "./baseService";
 import { sequelize } from "../config/database";
 import { Op, Transaction } from "sequelize";
+import { UploadService } from "./uploadService";
+import { storageProvider } from "../providers/StorageProvider/implementations/S3StorageProvider";
 
 interface CreateDigitalModelData {
   sellerId: string;
@@ -13,7 +15,7 @@ interface CreateDigitalModelData {
   description: string;
   priceCents: number;
   fileKey: string;
-  thumbnailUrl?: string | null;
+  thumbnailKey?: string | null;
   categoryIds?: string[];
 }
 
@@ -22,7 +24,7 @@ export interface UpdateDigitalModelData {
   description?: string;
   priceCents?: number;
   fileKey?: string;
-  thumbnailUrl?: string | null;
+  thumbnailKey?: string | null;
   status?: DigitalModelStatus;
   categoryIds?: string[];
 }
@@ -49,6 +51,7 @@ export interface PaginatedResult<T> {
 }
 
 export class DigitalModelService extends BaseService<DigitalModel> {
+  private readonly uploadService = new UploadService();
   constructor() {
     super(DigitalModel);
   }
@@ -71,6 +74,51 @@ export class DigitalModelService extends BaseService<DigitalModel> {
     }
   }
 
+  private async assertFileKeyUsable(
+    sellerId: string,
+    fileKey: string,
+    ignoreModelId: string | undefined,
+    transaction: Transaction,
+  ): Promise<void> {
+    await this.uploadService.assertOwned(
+      sellerId,
+      fileKey,
+      "model",
+      transaction,
+    );
+
+    const inUse = await this.model.count({
+      where: {
+        fileKey,
+        ...(ignoreModelId ? { id: { [Op.ne]: ignoreModelId } } : {}),
+      },
+      transaction,
+    });
+
+    if (inUse > 0) {
+      throw new AppError("Este arquivo já está em uso por outro modelo.", 409);
+    }
+  }
+
+  private async resolveThumbnailUrl(
+    sellerId: string,
+    thumbnailKey: string | null | undefined,
+    transaction: Transaction,
+  ): Promise<string | null> {
+    if (!thumbnailKey) {
+      return null;
+    }
+
+    await this.uploadService.assertOwned(
+      sellerId,
+      thumbnailKey,
+      "thumbnail",
+      transaction,
+    );
+
+    return storageProvider.getPublicUrl(thumbnailKey);
+  }
+
   public async create(data: CreateDigitalModelData) {
     return sequelize.transaction(async (transaction) => {
       if (data.categoryIds?.length) {
@@ -79,6 +127,18 @@ export class DigitalModelService extends BaseService<DigitalModel> {
         await this.validateCategories(categoryIds, transaction);
       }
 
+      await this.assertFileKeyUsable(
+        data.sellerId,
+        data.fileKey,
+        undefined,
+        transaction,
+      );
+      const thumbnailUrl = await this.resolveThumbnailUrl(
+        data.sellerId,
+        data.thumbnailKey,
+        transaction,
+      );
+
       const model = await this.model.create(
         {
           sellerId: data.sellerId,
@@ -86,7 +146,7 @@ export class DigitalModelService extends BaseService<DigitalModel> {
           description: data.description,
           priceCents: data.priceCents,
           fileKey: data.fileKey,
-          thumbnailUrl: data.thumbnailUrl ?? null,
+          thumbnailUrl,
           status: "draft",
         },
         { transaction },
@@ -287,9 +347,29 @@ export class DigitalModelService extends BaseService<DigitalModel> {
         throw new AppError("Você não pode alterar este modelo.", 403);
       }
 
-      const { categoryIds, ...modelData } = data;
+      const { categoryIds, thumbnailKey, ...modelData } = data;
 
-      await model.update(modelData, { transaction });
+      if (
+        modelData.fileKey !== undefined &&
+        modelData.fileKey !== model.fileKey
+      ) {
+        await this.assertFileKeyUsable(
+          sellerId,
+          modelData.fileKey,
+          model.id,
+          transaction,
+        );
+      }
+
+      const thumbnailUrl =
+        thumbnailKey === undefined
+          ? undefined
+          : await this.resolveThumbnailUrl(sellerId, thumbnailKey, transaction);
+
+      await model.update(
+        { ...modelData, ...(thumbnailUrl !== undefined && { thumbnailUrl }) },
+        { transaction },
+      );
 
       if (categoryIds !== undefined) {
         const uniqueCategoryIds = [...new Set(categoryIds)];

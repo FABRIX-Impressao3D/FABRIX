@@ -6,15 +6,27 @@ import { OrderItem } from "../models/OrdemItem";
 import { Order } from "../models/Order";
 import { User } from "../models/User";
 import { storageProvider } from "../providers/StorageProvider/implementations/S3StorageProvider";
+import path from "node:path";
 
 export interface DownloadAuthorizationResult {
   digitalModelId: string;
   title: string;
-  fileKey: string;
   authorizedAt: Date;
   accessType: "buyer" | "seller";
   downloadUrl: string;
 }
+
+const buildDownloadFileName = (title: string, fileKey: string): string => {
+  const base =
+    title
+      .normalize("NFKD")
+      .replace(/[^\w\s.-]/g, "")
+      .trim()
+      .replace(/\s+/g, "-")
+      .slice(0, 80) || "modelo";
+
+  return `${base}${path.extname(fileKey)}`;
+};
 
 export class PurchaseService {
   public async getLibrary(userId: string) {
@@ -96,7 +108,6 @@ export class PurchaseService {
       return {
         digitalModelId: model.id,
         title: model.title,
-        fileKey: model.fileKey,
         authorizedAt: new Date(),
         accessType: "seller",
         downloadUrl: await storageProvider.getDownloadUrl(model.fileKey),
@@ -130,10 +141,13 @@ export class PurchaseService {
     return {
       digitalModelId: model.id,
       title: model.title,
-      fileKey: model.fileKey,
       authorizedAt: new Date(),
       accessType: "buyer",
-      downloadUrl: await storageProvider.getDownloadUrl(model.fileKey),
+      downloadUrl: await storageProvider.getDownloadUrl(
+        model.fileKey,
+        900,
+        buildDownloadFileName(model.title, model.fileKey),
+      ),
     };
   }
 

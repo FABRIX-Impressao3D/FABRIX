@@ -1,5 +1,6 @@
 export interface StorageFile {
-  buffer: Buffer;
+  // Caminho do arquivo temporário em disco.
+  path: string;
   mimetype: string;
   originalname: string;
   size: number;
@@ -8,6 +9,10 @@ export interface StorageFile {
 export interface IStorageProvider {
   uploadFile(file: StorageFile, folder: string): Promise<string>;
   deleteFile(fileKey: string): Promise<void>;
-  getDownloadUrl(fileKey: string, expiresInSeconds?: number): Promise<string>;
+  getDownloadUrl(
+    fileKey: string,
+    expiresInSeconds?: number,
+    downloadFileName?: string,
+  ): Promise<string>;
   getPublicUrl(fileKey: string): string;
 }

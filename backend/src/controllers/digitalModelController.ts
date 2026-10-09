@@ -9,7 +9,6 @@ import {
 import { BaseController } from "./baseController";
 import {
   requireNonNegativeInteger,
-  requireOptionalUrl,
   requireTrimmedString,
   requireUuid,
   requireUuidArray,
@@ -49,6 +48,24 @@ export class DigitalModelController extends BaseController<DigitalModel> {
     const { id } = req.params;
 
     return requireUuid(id, "Identificador inválido.");
+  }
+
+  private parseThumbnailKey(value: unknown): string | null | undefined {
+    if (value === undefined) {
+      return undefined;
+    }
+
+    if (value === null) {
+      return null;
+    }
+
+    const key = requireTrimmedString(value, "A chave da thumbnail é inválida.");
+
+    if (!key.startsWith("thumbnails/")) {
+      throw new AppError("A chave da thumbnail é inválida.", 400);
+    }
+
+    return key;
   }
 
   private parseCatalogQuery(req: Request): CatalogQuery {
@@ -142,7 +159,7 @@ export class DigitalModelController extends BaseController<DigitalModel> {
       description,
       priceCents,
       fileKey,
-      thumbnailUrl,
+      thumbnailKey,
       categoryIds,
     } = req.body;
 
@@ -172,10 +189,7 @@ export class DigitalModelController extends BaseController<DigitalModel> {
       throw new AppError("A chave do arquivo do modelo é inválida.", 400);
     }
 
-    const normalizedThumbnailUrl = requireOptionalUrl(
-      thumbnailUrl,
-      "A thumbnail deve ser uma URL HTTP ou HTTPS válida.",
-    );
+    const normalizedThumbnailKey = this.parseThumbnailKey(thumbnailKey);
     const normalizedCategoryIds =
       categoryIds === undefined
         ? undefined
@@ -190,7 +204,7 @@ export class DigitalModelController extends BaseController<DigitalModel> {
       description: normalizedDescription,
       priceCents: normalizedPriceCents,
       fileKey: normalizedFileKey,
-      thumbnailUrl: normalizedThumbnailUrl,
+      thumbnailKey: normalizedThumbnailKey,
       categoryIds: normalizedCategoryIds,
     });
 
@@ -208,7 +222,7 @@ export class DigitalModelController extends BaseController<DigitalModel> {
       description,
       priceCents,
       fileKey,
-      thumbnailUrl,
+      thumbnailKey,
       status,
       categoryIds,
     } = req.body;
@@ -218,7 +232,7 @@ export class DigitalModelController extends BaseController<DigitalModel> {
       description?: string;
       priceCents?: number;
       fileKey?: string;
-      thumbnailUrl?: string | null;
+      thumbnailKey?: string | null;
       status?: DigitalModelStatus;
       categoryIds?: string[];
     } = {};
@@ -262,11 +276,8 @@ export class DigitalModelController extends BaseController<DigitalModel> {
       data.fileKey = normalizedFileKey;
     }
 
-    if (thumbnailUrl !== undefined) {
-      data.thumbnailUrl = requireOptionalUrl(
-        thumbnailUrl,
-        "A thumbnail deve ser uma URL HTTP ou HTTPS válida.",
-      );
+    if (thumbnailKey !== undefined) {
+      data.thumbnailKey = this.parseThumbnailKey(thumbnailKey) ?? null;
     }
 
     if (status !== undefined) {
