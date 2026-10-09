@@ -115,6 +115,25 @@ const getNodeEnv = (): "development" | "test" | "production" => {
 
 const nodeEnv = getNodeEnv();
 
+const getStorageCredential = (
+  name: string,
+  developmentFallback: string,
+): string => {
+  const value = getOptionalEnv(name);
+
+  if (nodeEnv !== "production") {
+    return value || developmentFallback;
+  }
+
+  if (!value || value === developmentFallback) {
+    throw new Error(
+      `A variável ${name} deve ser definida com um valor próprio em produção.`,
+    );
+  }
+
+  return value;
+};
+
 const jwtSecret = getRequiredEnv("JWT_SECRET");
 
 if (jwtSecret.length < 32) {
@@ -151,7 +170,7 @@ export const env = {
     endpoint: getOptionalEnv("S3_ENDPOINT"),
     publicEndpoint: getOptionalEnv("S3_PUBLIC_ENDPOINT"),
     forcePathStyle: getBoolean("S3_FORCE_PATH_STYLE", false),
-    accessKeyId: getOptionalEnv("S3_ACCESS_KEY_ID") || "minioadmin",
-    secretAccessKey: getOptionalEnv("S3_SECRET_ACCESS_KEY") || "minioadmin",
+    accessKeyId: getStorageCredential("S3_ACCESS_KEY_ID", "minioadmin"),
+    secretAccessKey: getStorageCredential("S3_SECRET_ACCESS_KEY", "minioadmin"),
   },
 };

@@ -1,3 +1,4 @@
+import { UniqueConstraintError } from "sequelize";
 import { AppError } from "../errors/AppError";
 import { User } from "../models/User";
 import { BaseService } from "./baseService";
@@ -25,10 +26,18 @@ export class UserService extends BaseService<User> {
 
     const passwordHash = await bcrypt.hash(data.password, 12);
 
-    return User.create({
-      name: data.name,
-      email: data.email,
-      passwordHash,
-    });
+    try {
+      return await User.create({
+        name: data.name,
+        email: data.email,
+        passwordHash,
+      });
+    } catch (error) {
+      if (error instanceof UniqueConstraintError) {
+        throw new AppError("Este e-mail já está em uso.", 409);
+      }
+
+      throw error;
+    }
   }
 }
