@@ -148,6 +148,7 @@ export const env = {
   trustProxyHops: getTrustProxyHops(),
   jwtAccessTokenTtl: getTokenTtl("JWT_ACCESS_TOKEN_TTL", "15m"),
   jwtRefreshTokenTtlDays: getPositiveInteger("JWT_REFRESH_TOKEN_TTL_DAYS", 30),
+  orderPendingTtlMinutes: getPositiveInteger("ORDER_PENDING_TTL_MINUTES", 60),
 
   database: {
     host: getRequiredEnv("DB_HOST"),
