@@ -8,6 +8,8 @@
     "dev:docker": "nodemon --legacy-watch --watch src --ext ts --exec tsx src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src",
     "db:migrate": "sequelize-cli db:migrate",
     "db:migrate:status": "sequelize-cli db:migrate:status",
     "db:migrate:undo": "sequelize-cli db:migrate:undo",
@@ -29,6 +31,7 @@
     "pg": "^8.23.0",
     "pg-hstore": "^2.3.4",
     "sequelize": "^6.37.8",
+    "sequelize-cli": "^6.6.5",
     "socket.io": "^4.8.4",
     "stripe": "^23.0.0",
     "swagger-ui-express": "^5.0.1"
@@ -42,7 +45,7 @@
     "@types/pg": "^8.23.1",
     "@types/swagger-ui-express": "^4.1.8",
     "nodemon": "^3.1.14",
-    "sequelize-cli": "^6.6.5",
+    "oxlint": "^1.87.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

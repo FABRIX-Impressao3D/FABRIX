@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Response } from "express";
 import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import { ModelComment } from "../models/ModelComment";

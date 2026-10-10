@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { CreatorController } from "../controllers/creatorController";
 import { AuthMiddleware } from "../middlewares/authMiddleware";
+import { socialActionLimiter } from "../middlewares/rateLimiters";
 import { CreatorFollowController } from "../controllers/creatorFollowController";
 
 const authMiddleware = new AuthMiddleware();
@@ -19,12 +20,14 @@ creatorRoutes.get(
 creatorRoutes.put(
   "/:id/follow",
   authMiddleware.authenticate,
+  socialActionLimiter,
   creatorFollowController.follow,
 );
 
 creatorRoutes.delete(
   "/:id/follow",
   authMiddleware.authenticate,
+  socialActionLimiter,
   creatorFollowController.unfollow,
 );
 creatorRoutes.get("/:id", creatorController.getById);

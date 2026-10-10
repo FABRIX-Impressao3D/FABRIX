@@ -219,6 +219,12 @@ export const env = {
     name: getRequiredEnv("POSTGRES_DB"),
     user: getRequiredEnv("POSTGRES_USER"),
     password: getRequiredEnv("POSTGRES_PASSWORD"),
+    // Conexões simultâneas máximas por instância da API.
+    poolMax: getPositiveInteger("DB_POOL_MAX", 10),
+    // Bancos gerenciados (RDS, Supabase, Neon...) normalmente exigem SSL.
+    ssl: getBoolean("DB_SSL", false),
+    // Use false só se o provedor usar certificado que o Node não reconhece.
+    sslRejectUnauthorized: getBoolean("DB_SSL_REJECT_UNAUTHORIZED", true),
   },
 
   cors: {

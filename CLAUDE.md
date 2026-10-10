@@ -23,10 +23,14 @@ Backend (run from `backend/`):
 npm run dev               # tsx watch src/server.ts (needs DB reachable at DB_HOST:DB_PORT)
 npm run build             # tsc -> dist/
 npm start                 # node dist/server.js
+npm run typecheck         # tsc --noEmit
+npm run lint              # oxlint src (ESLint não é usado no backend: typescript-eslint ainda não suporta TS 7)
 npm run db:migrate        # also: db:migrate:status, db:migrate:undo, db:seed, db:seed:undo
 ```
 
 Frontend (run from `frontend/`): `npm run dev`, `npm run build` (`tsc -b && vite build`), `npm run lint`.
+
+Production: `docker compose -f compose.prod.yml up -d --build` builds the `production` stage of `backend/Dockerfile` (compiled, non-root, healthcheck); run migrations with `docker compose -f compose.prod.yml --profile tools run --rm migrate`. CI (`.github/workflows/ci.yml`) runs typecheck, lint and build for backend and frontend plus the production image build.
 
 There is no test runner configured yet. `compose.test.yml` only provides a throwaway Postgres (port 55432, db/user/password `fabrix_integration`/`fabrix_test`/`fabrix_test`) intended for integration tests.
 

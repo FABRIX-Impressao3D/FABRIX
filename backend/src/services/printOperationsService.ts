@@ -246,7 +246,7 @@ export class PrintOperationsService {
       }
 
       await found.update(
-        { status: options.to, ...(options.patch ?? {}) },
+        { status: options.to, ...options.patch },
         { transaction },
       );
 

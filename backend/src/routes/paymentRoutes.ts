@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { PaymentController } from "../controllers/paymentController";
 import { AuthMiddleware } from "../middlewares/authMiddleware";
+import { checkoutLimiter } from "../middlewares/rateLimiters";
 
 const paymentRoutes = Router();
 const paymentController = new PaymentController();
@@ -10,6 +11,7 @@ paymentRoutes.use(authMiddlware.authenticate);
 
 paymentRoutes.post(
   "/checkout-session",
+  checkoutLimiter,
   paymentController.createCheckoutSession,
 );
 paymentRoutes.get("/order/:orderId", paymentController.getPaymentByOrder);

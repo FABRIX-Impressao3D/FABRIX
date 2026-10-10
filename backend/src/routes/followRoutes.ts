@@ -6,8 +6,11 @@ const followRoutes = Router();
 const authMiddleware = new AuthMiddleware();
 const creatorFollowController = new CreatorFollowController();
 
-followRoutes.use(authMiddleware.authenticate);
-
-followRoutes.get("/me/following", creatorFollowController.getFollowing);
+// authenticate por rota (router montado em /api).
+followRoutes.get(
+  "/me/following",
+  authMiddleware.authenticate,
+  creatorFollowController.getFollowing,
+);
 
 export { followRoutes };

@@ -212,7 +212,12 @@ export class DigitalModelService extends BaseService<DigitalModel> {
     }
 
     if (query.search) {
-      const searchPattern = `%${query.search}%`;
+      // Escapa os curingas do LIKE (\, % e _): o usuário busca o texto literal,
+      // e "%" ou "_" digitados não viram padrão caro nem resultados estranhos.
+      const escaped = query.search
+        .slice(0, 100)
+        .replace(/[\\%_]/g, (character) => `\\${character}`);
+      const searchPattern = `%${escaped}%`;
       where[Op.or as unknown as string] = [
         { title: { [Op.iLike]: searchPattern } },
         { description: { [Op.iLike]: searchPattern } },

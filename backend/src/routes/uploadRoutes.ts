@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { UploadController } from "../controllers/uploadController";
 import { AuthMiddleware } from "../middlewares/authMiddleware";
+import { uploadLimiter } from "../middlewares/rateLimiters";
 import {
   modelUpload,
   thumbnailUpload,
@@ -13,14 +14,25 @@ const authMiddleware = new AuthMiddleware();
 uploadRoutes.use(authMiddleware.authenticate);
 
 // Qualquer usuário logado envia o arquivo que quer imprimir.
-uploadRoutes.post("/print-file", modelUpload, uploadController.uploadPrintFile);
+uploadRoutes.post(
+  "/print-file",
+  uploadLimiter,
+  modelUpload,
+  uploadController.uploadPrintFile,
+);
 
 // As rotas abaixo são só de vendedores autorizados.
 uploadRoutes.use(authMiddleware.requireSellerAuthorization);
 
-uploadRoutes.post("/model", modelUpload, uploadController.uploadModel);
+uploadRoutes.post(
+  "/model",
+  uploadLimiter,
+  modelUpload,
+  uploadController.uploadModel,
+);
 uploadRoutes.post(
   "/thumbnail",
+  uploadLimiter,
   thumbnailUpload,
   uploadController.uploadThumbnail,
 );

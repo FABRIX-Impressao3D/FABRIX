@@ -65,3 +65,16 @@ export const initializeSocketServer = (httpServer: HttpServer) => {
 export const emitToUser = (userId: string, event: string, payload: unknown) => {
   io?.to(`user:${userId}`).emit(event, payload);
 };
+
+// Encerra todas as conexões do Socket.IO. O io.close() também fecha o servidor
+// HTTP que ele usa, então é o primeiro passo do desligamento.
+export const closeSocketServer = (): Promise<void> =>
+  new Promise((resolve) => {
+    if (!io) {
+      resolve();
+      return;
+    }
+
+    io.close(() => resolve());
+    io = null;
+  });

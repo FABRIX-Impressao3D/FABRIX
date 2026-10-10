@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { ContentReportController } from "../controllers/contentReportController";
 import { AuthMiddleware } from "../middlewares/authMiddleware";
+import { reportLimiter } from "../middlewares/rateLimiters";
 
 const contentReportRoutes = Router();
 const authMiddleware = new AuthMiddleware();
@@ -10,6 +11,7 @@ contentReportRoutes.use(authMiddleware.authenticate);
 
 contentReportRoutes.post(
   "/comments/:id",
+  reportLimiter,
   contentReportController.createCommentReport,
 );
 

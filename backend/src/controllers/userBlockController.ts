@@ -2,7 +2,6 @@ import { Response } from "express";
 import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import { User } from "../models/User";
-import { UserBlock } from "../models/UserBlock";
 import { UserBlockService } from "../services/userBlockService";
 import { requireUuid } from "../validation/input";
 

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { DigitalModelController } from "../controllers/digitalModelController";
 import { AuthMiddleware } from "../middlewares/authMiddleware";
+import { commentLimiter, reactionLimiter } from "../middlewares/rateLimiters";
 import { PurchaseController } from "../controllers/purchaseController";
 import { ModelInteractionController } from "../controllers/modelInteractionController";
 import { ModelCommentController } from "../controllers/modelCommentController";
@@ -39,24 +40,28 @@ digitalModelRoutes.get(
 digitalModelRoutes.put(
   "/:id/like",
   authMiddleware.authenticate,
+  reactionLimiter,
   modelInteractionController.like,
 );
 
 digitalModelRoutes.delete(
   "/:id/like",
   authMiddleware.authenticate,
+  reactionLimiter,
   modelInteractionController.unlike,
 );
 
 digitalModelRoutes.put(
   "/:id/favorite",
   authMiddleware.authenticate,
+  reactionLimiter,
   modelInteractionController.favorite,
 );
 
 digitalModelRoutes.delete(
   "/:id/favorite",
   authMiddleware.authenticate,
+  reactionLimiter,
   modelInteractionController.unfavorite,
 );
 
@@ -69,6 +74,7 @@ digitalModelRoutes.get(
 digitalModelRoutes.post(
   "/:id/comments",
   authMiddleware.authenticate,
+  commentLimiter,
   modelCommentController.create,
 );
 
