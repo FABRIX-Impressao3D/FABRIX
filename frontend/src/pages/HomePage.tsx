@@ -3,8 +3,21 @@ import Button from "../components/ui/Button";
 import Badge from "../components/ui/Badge";
 import TextField from "../components/ui/TextField";
 import Container from "../components/ui/Container";
+import { useEffect } from "react";
+import api, { getErrorMessage } from "../lib/api";
 
 const HomePage = () => {
+  useEffect(() => {
+    api
+      .get("/categories")
+      .then((res) => console.log("categorias", res.data))
+      .catch((err) => console.log("erro:", getErrorMessage(err)));
+
+    api
+      .get("/users/me")
+      .catch((err) => console.log("Esperado (401):", getErrorMessage(err)));
+  }, []);
+
   return (
     <Container className="py-12">
       <div className="flex flex-wrap items-center gap-4">
