@@ -4,16 +4,24 @@
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --color-navy     : #0b2442; /* brand/navy */
-  --color-action   : #1769e0; /* action/primary */
-  --color-blue-soft: #eaf2ff; /* surface/blue-soft */
+  --color-navy     : #0b2442;
+  /* brand/navy */
+  --color-action   : #1769e0;
+  /* action/primary */
+  --color-blue-soft: #eaf2ff;
+  /* surface/blue-soft */
 
-  --color-ink      : #172b43; /* text/primary */
-  --color-ink-muted: #63758a; /* text/secondary */
+  --color-ink      : #172b43;
+  /* text/primary */
+  --color-ink-muted: #63758a;
+  /* text/secondary */
 
-  --color-page: #f5f7fa; /* surface/page */
-  --color-card: #ffffff; /* surface/card */
-  --color-line: #dce3ec; /* border/default */
+  --color-page: #f5f7fa;
+  /* surface/page */
+  --color-card: #ffffff;
+  /* surface/card */
+  --color-line: #dce3ec;
+  /* border/default */
 
   --color-success     : #19775a;
   --color-success-soft: #e7f5ee;
@@ -21,9 +29,14 @@
   --color-warning-soft: #fff4de;
 
   --color-action-on-dark   : #85baff;
-  --color-ink-on-dark      : #bcd0e6; /* text/on-dark-secondary */
-  --color-ink-on-dark-muted: #a4bcd5; /* text/on-dark-muted */
-  --color-line-on-dark     : #29272d; /* border/on-dark */
+  --color-ink-on-dark      : #bcd0e6;
+  /* text/on-dark-secondary */
+  --color-ink-on-dark-muted: #a4bcd5;
+  /* text/on-dark-muted */
+  --color-ink-on-dark-info : #cbdcf2;
+  /* text/on-dark-information */
+  --color-line-on-dark     : #29272d;
+  /* border/on-dark */
 
   --color-product-sky     : #80bde5;
   --color-product-sand    : #e8e2d7;

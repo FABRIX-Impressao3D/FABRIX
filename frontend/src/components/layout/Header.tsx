@@ -1,0 +1,84 @@
+import { Heart, ShoppingBag, Store, UserRound } from "lucide-react";
+import Container from "../ui/Container";
+import Logo from "../ui/Logo";
+import { Link } from "react-router";
+import Badge from "../ui/Badge";
+import SearchField from "../ui/SearchField";
+
+// TODO: pegar da API
+const categories = [
+  "Decoração",
+  "Organização",
+  "Iluminação",
+  "Colecionáveis",
+  "Novidades",
+];
+const cartCount = 0;
+
+const Header = () => {
+  return (
+    <header className="bg-card">
+      <div className="flex h-7.5 items-center justify-center bg-navy text-[11px] text-ink-muted">
+        Ideias que ganham forma. Descubra, compre e venda impressões 3D.
+      </div>
+
+      <Container className="flex h-20 items-center gap-9">
+        <Logo />
+
+        <SearchField
+          className="flex-1"
+          aria-label="Buscar produtos"
+          placeholder="Busque produtos, materiais ou ideias"
+        />
+
+        <div className="flex items-center gap-6.5 text-ink">
+          <Link to="/login" className="flex items-center gap-2">
+            <UserRound size={20} aria-hidden />
+            <span className="flex flex-col leading-[1.45]">
+              <span className="text-[10px] text-ink-muted">Olá, bem-vindo</span>
+              <span className="text-[13px] font-semibold">Minha conta</span>
+            </span>
+          </Link>
+
+          <Link to="/favoritos" aria-label="Favoritos">
+            <Heart size={20} />
+          </Link>
+          <Link
+            to="/carrinho"
+            aria-label="Carrinho"
+            className="flex items-center gap-1.75"
+          >
+            <ShoppingBag size={20} />
+            {cartCount > 0 && <Badge>{cartCount}</Badge>}
+          </Link>
+        </div>
+      </Container>
+
+      <nav aria-label="Categorias" className="border-b border-line">
+        <Container className="flex h-11 items-center justify-between text-[13px] text-ink">
+          <ul className="flex items-center gap-7.5">
+            <li>
+              <Link to="/catalogo" className="font-semibold">
+                Todas as categorias
+              </Link>
+            </li>
+            {categories.map((name) => (
+              <li key={name}>
+                <Link to="/catalogo">{name}</Link>
+              </li>
+            ))}
+          </ul>
+          <Link
+            to="/vender"
+            className="flex items-center gap-2 font-semibold text-action"
+          >
+            <Store size={16} aria-hidden />
+            Venda na Fabrix
+          </Link>
+        </Container>
+      </nav>
+    </header>
+  );
+};
+
+export default Header;
