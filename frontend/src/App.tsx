@@ -13,7 +13,7 @@ const App = () => {
         <span className="rounded-full bg-success-soft px-3 py-1 text-sm font-semibold text-success">
           Aprovado
         </span>
-        <span className="rounded-full bg-warning-soft px-3 py-1 text-sm font-semibold text-success">
+        <span className="rounded-full bg-warning-soft px-3 py-1 text-sm font-semibold text-warning">
           Pendente
         </span>
       </div>

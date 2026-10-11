@@ -89,6 +89,17 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: production
+    container_name: fabrix_web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      - api
 
 volumes:
   postgres_data:

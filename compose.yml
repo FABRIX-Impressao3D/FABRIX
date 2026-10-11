@@ -82,6 +82,22 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: dev
+    container_name: fabrix_web
+    ports:
+      - "5173:5173"
+    environment:
+      API_PROXY_TARGET: http://api:3333
+      USE_POLLING: "true"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - api
 
 volumes:
   postgres_data:
