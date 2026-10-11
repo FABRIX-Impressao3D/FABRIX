@@ -2,7 +2,7 @@
 @import "@fontsource-variable/inter";
 
 @theme {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui. sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
   --color-navy     : #0b2442; /* brand/navy */
   --color-action   : #1769e0; /* action/primary */
