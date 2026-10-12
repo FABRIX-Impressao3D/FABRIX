@@ -24,7 +24,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
     const restore = async () => {
       try {
         await refreshSession();
-        const { data } = await api.get<{ data: User }>("/user/me");
+        const { data } = await api.get<{ data: User }>("/users/me");
         if (cancelled) return;
         setUser(data.data);
         setStatus("authenticated");

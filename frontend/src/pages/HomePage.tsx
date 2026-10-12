@@ -5,7 +5,6 @@ import TextField from "../components/ui/TextField";
 import Container from "../components/ui/Container";
 
 const HomePage = () => {
-
   return (
     <Container className="py-12">
       <div className="flex flex-wrap items-center gap-4">

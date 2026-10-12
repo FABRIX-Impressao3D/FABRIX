@@ -3,6 +3,7 @@ import MainLayout from "../layouts/MainLayout";
 import HomePage from "../pages/HomePage";
 import CatalogPage from "../pages/CatalogPage";
 import NotFoundPage from "../pages/NotFoundPage";
+import LoginPage from "../pages/LoginPage";
 
 export const router = createBrowserRouter([
   {
@@ -15,6 +16,10 @@ export const router = createBrowserRouter([
       {
         path: "catalogo",
         element: <CatalogPage />,
+      },
+      {
+        path: "login",
+        element: <LoginPage />,
       },
       {
         path: "*",
