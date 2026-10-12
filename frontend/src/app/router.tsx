@@ -5,6 +5,7 @@ import CatalogPage from "../pages/CatalogPage";
 import NotFoundPage from "../pages/NotFoundPage";
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
+import ForgotPasswordPage from "../pages/ForgotPasswordPage";
 
 export const router = createBrowserRouter([
   {
@@ -24,7 +25,11 @@ export const router = createBrowserRouter([
       },
       {
         path: "cadastro",
-        element: <RegisterPage />
+        element: <RegisterPage />,
+      },
+      {
+        path: "recuperar-senha",
+        element: <ForgotPasswordPage />,
       },
       {
         path: "*",
