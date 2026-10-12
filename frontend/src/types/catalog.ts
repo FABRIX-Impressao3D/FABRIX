@@ -14,6 +14,7 @@ export type Category = CategorySummary & {
 export type DigitalModel = {
   id: string;
   sellerId: string;
+  seller: { id: string; name: string } | null;
   title: string;
   description: string;
   priceCents: number;

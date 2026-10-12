@@ -72,7 +72,9 @@ const forbiddenAdmin = { description: "Apenas administradores" };
 const forbiddenSeller = {
   description: "Usuário sem autorização de vendedor",
 };
-const notFound = (what: string) => ({ description: `${what} não encontrado(a)` });
+const notFound = (what: string) => ({
+  description: `${what} não encontrado(a)`,
+});
 const invalid = { description: "Dados inválidos" };
 const conflict = (what: string) => ({ description: what });
 
@@ -98,11 +100,20 @@ export const marketplaceTags = [
   { name: "Cart", description: "Carrinho de compras" },
   { name: "Orders", description: "Pedidos de compra" },
   { name: "Payments", description: "Pagamento via Stripe Checkout" },
-  { name: "Library", description: "Biblioteca e download de modelos comprados" },
+  {
+    name: "Library",
+    description: "Biblioteca e download de modelos comprados",
+  },
   { name: "Print", description: "Serviço de impressão 3D" },
   { name: "Uploads", description: "Envio de arquivos" },
-  { name: "SellerApplications", description: "Solicitações para virar vendedor" },
-  { name: "Admin", description: "Moderação, repasses e operação (administradores)" },
+  {
+    name: "SellerApplications",
+    description: "Solicitações para virar vendedor",
+  },
+  {
+    name: "Admin",
+    description: "Moderação, repasses e operação (administradores)",
+  },
   { name: "Webhooks", description: "Retornos de serviços externos" },
 ];
 
@@ -154,6 +165,10 @@ export const marketplaceSchemas = {
     properties: {
       id: uuid,
       sellerId: uuid,
+      seller: nullable({
+        type: "object",
+        properties: { id: uuid, name: { type: "string" } },
+      }),
       title: { type: "string", maxLength: 150 },
       description: { type: "string" },
       priceCents: { type: "integer", minimum: 0, example: 1500 },
@@ -173,11 +188,13 @@ export const marketplaceSchemas = {
           fileKey: {
             type: "string",
             example: "models/3f1c...-.stl",
-            description: "Chave do arquivo no armazenamento (visível só ao dono).",
+            description:
+              "Chave do arquivo no armazenamento (visível só ao dono).",
           },
           reviewNote: nullable({
             type: "string",
-            description: "Motivo da última decisão da moderação (reprovação ou suspensão).",
+            description:
+              "Motivo da última decisão da moderação (reprovação ou suspensão).",
           }),
           reviewedAt: nullable(dateTime),
         },
@@ -293,7 +310,8 @@ export const marketplaceSchemas = {
       url: nullable({
         type: "string",
         format: "uri",
-        description: "Página de pagamento do Stripe. Redirecione o cliente para ela.",
+        description:
+          "Página de pagamento do Stripe. Redirecione o cliente para ela.",
       }),
       expiresAt: nullable(dateTime),
     },
@@ -372,7 +390,10 @@ export const marketplaceSchemas = {
       id: uuid,
       userId: uuid,
       digitalModelId: nullable(uuid),
-      customFileKey: nullable({ type: "string", example: "print-files/9a0b....stl" }),
+      customFileKey: nullable({
+        type: "string",
+        example: "print-files/9a0b....stl",
+      }),
       material: ref("PrintMaterial"),
       color: { type: "string" },
       infillPercentage: { type: "integer", minimum: 10, maximum: 100 },
@@ -697,7 +718,10 @@ export const marketplacePaths = {
           priceCents: { type: "integer", minimum: 0 },
           fileKey: { type: "string" },
           thumbnailKey: { type: "string", nullable: true },
-          status: { type: "string", enum: ["draft", "pending_review", "archived"] },
+          status: {
+            type: "string",
+            enum: ["draft", "pending_review", "archived"],
+          },
           categoryIds: { type: "array", items: uuid },
         },
       }),
@@ -752,7 +776,10 @@ export const marketplacePaths = {
       tags: ["Cart"],
       summary: "Esvazia o carrinho",
       security: bearer,
-      responses: { 200: ok("Carrinho vazio", data(ref("Cart"))), 401: unauthorized },
+      responses: {
+        200: ok("Carrinho vazio", data(ref("Cart"))),
+        401: unauthorized,
+      },
     },
   },
   "/api/cart/items": {
@@ -809,7 +836,10 @@ export const marketplacePaths = {
       tags: ["Orders"],
       summary: "Pedidos do usuário",
       security: bearer,
-      responses: { 200: ok("Pedidos", dataList(ref("Order"))), 401: unauthorized },
+      responses: {
+        200: ok("Pedidos", dataList(ref("Order"))),
+        401: unauthorized,
+      },
     },
   },
   "/api/orders/{id}": {
@@ -922,7 +952,12 @@ export const marketplacePaths = {
         required: ["material"],
         properties: {
           material: ref("PrintMaterial"),
-          infillPercentage: { type: "integer", minimum: 10, maximum: 100, default: 20 },
+          infillPercentage: {
+            type: "integer",
+            minimum: 10,
+            maximum: 100,
+            default: 20,
+          },
           layerHeightMm: {
             type: "number",
             minimum: 0.05,
@@ -933,7 +968,10 @@ export const marketplacePaths = {
           quantity: { type: "integer", minimum: 1, maximum: 100, default: 1 },
         },
       }),
-      responses: { 200: ok("Estimativa", data(ref("PrintEstimate"))), 400: invalid },
+      responses: {
+        200: ok("Estimativa", data(ref("PrintEstimate"))),
+        400: invalid,
+      },
     },
   },
   "/api/print-requests": {
@@ -1029,14 +1067,18 @@ export const marketplacePaths = {
   "/api/uploads/model": {
     post: {
       tags: ["Uploads"],
-      summary: "Envia o arquivo de um modelo (STL, OBJ, 3MF ou ZIP, até 250 MB)",
+      summary:
+        "Envia o arquivo de um modelo (STL, OBJ, 3MF ou ZIP, até 250 MB)",
       security: bearer,
       requestBody: multipartFile("Arquivo do modelo"),
       responses: {
-        201: ok("Arquivo enviado", data({
-          type: "object",
-          properties: { fileKey: { type: "string" } },
-        })),
+        201: ok(
+          "Arquivo enviado",
+          data({
+            type: "object",
+            properties: { fileKey: { type: "string" } },
+          }),
+        ),
         400: { description: "Tipo ou conteúdo do arquivo inválido" },
         401: unauthorized,
         403: forbiddenSeller,
@@ -1050,13 +1092,16 @@ export const marketplacePaths = {
       security: bearer,
       requestBody: multipartFile("Imagem"),
       responses: {
-        201: ok("Imagem enviada", data({
-          type: "object",
-          properties: {
-            fileKey: { type: "string" },
-            thumbnailUrl: { type: "string", format: "uri" },
-          },
-        })),
+        201: ok(
+          "Imagem enviada",
+          data({
+            type: "object",
+            properties: {
+              fileKey: { type: "string" },
+              thumbnailUrl: { type: "string", format: "uri" },
+            },
+          }),
+        ),
         400: { description: "Tipo ou conteúdo do arquivo inválido" },
         401: unauthorized,
         403: forbiddenSeller,
@@ -1068,12 +1113,17 @@ export const marketplacePaths = {
       tags: ["Uploads"],
       summary: "Envia um arquivo para impressão (qualquer usuário logado)",
       security: bearer,
-      requestBody: multipartFile("Arquivo para imprimir (STL, OBJ, 3MF ou ZIP)"),
+      requestBody: multipartFile(
+        "Arquivo para imprimir (STL, OBJ, 3MF ou ZIP)",
+      ),
       responses: {
-        201: ok("Arquivo enviado", data({
-          type: "object",
-          properties: { fileKey: { type: "string" } },
-        })),
+        201: ok(
+          "Arquivo enviado",
+          data({
+            type: "object",
+            properties: { fileKey: { type: "string" } },
+          }),
+        ),
         400: { description: "Tipo ou conteúdo do arquivo inválido" },
         401: unauthorized,
       },
@@ -1097,7 +1147,10 @@ export const marketplacePaths = {
       }),
       responses: {
         201: ok("Solicitação criada", data(ref("SellerApplication"))),
-        400: { description: "Dados inválidos, já é vendedor ou já há solicitação pendente" },
+        400: {
+          description:
+            "Dados inválidos, já é vendedor ou já há solicitação pendente",
+        },
         401: unauthorized,
       },
     },
@@ -1188,7 +1241,10 @@ export const marketplacePaths = {
       tags: ["Seller"],
       summary: "Saldo do vendedor (disponível, em carência e já repassado)",
       security: bearer,
-      responses: { 200: ok("Saldo", data(ref("SellerBalance"))), 401: unauthorized },
+      responses: {
+        200: ok("Saldo", data(ref("SellerBalance"))),
+        401: unauthorized,
+      },
     },
   },
   "/api/seller/sales": {
@@ -1197,7 +1253,10 @@ export const marketplacePaths = {
       summary: "Vendas do vendedor, com comissão e ganho por item",
       security: bearer,
       parameters: pageParams,
-      responses: { 200: ok("Vendas", paginated(ref("SellerSale"))), 401: unauthorized },
+      responses: {
+        200: ok("Vendas", paginated(ref("SellerSale"))),
+        401: unauthorized,
+      },
     },
   },
   "/api/seller/payouts": {
@@ -1206,7 +1265,10 @@ export const marketplacePaths = {
       summary: "Histórico de repasses recebidos",
       security: bearer,
       parameters: pageParams,
-      responses: { 200: ok("Repasses", paginated(ref("Payout"))), 401: unauthorized },
+      responses: {
+        200: ok("Repasses", paginated(ref("Payout"))),
+        401: unauthorized,
+      },
     },
   },
   "/api/seller/payout-settings": {
@@ -1271,14 +1333,17 @@ export const marketplacePaths = {
       security: bearer,
       parameters: idPath,
       responses: {
-        200: ok("URL pré-assinada (15 min)", data({
-          type: "object",
-          properties: {
-            digitalModelId: uuid,
-            title: { type: "string" },
-            downloadUrl: { type: "string", format: "uri" },
-          },
-        })),
+        200: ok(
+          "URL pré-assinada (15 min)",
+          data({
+            type: "object",
+            properties: {
+              digitalModelId: uuid,
+              title: { type: "string" },
+              downloadUrl: { type: "string", format: "uri" },
+            },
+          }),
+        ),
         401: unauthorized,
         403: forbiddenAdmin,
         404: notFound("Modelo"),
@@ -1361,11 +1426,16 @@ export const marketplacePaths = {
       parameters: [pathParam("userId")],
       requestBody: reasonBody,
       responses: {
-        200: ok("Autorização revogada", data({
-          type: "object",
-          properties: { id: uuid, sellerAuthorized: { type: "boolean" } },
-        })),
-        400: { description: "Motivo ausente, não é vendedor ou é o próprio admin" },
+        200: ok(
+          "Autorização revogada",
+          data({
+            type: "object",
+            properties: { id: uuid, sellerAuthorized: { type: "boolean" } },
+          }),
+        ),
+        400: {
+          description: "Motivo ausente, não é vendedor ou é o próprio admin",
+        },
         401: unauthorized,
         403: forbiddenAdmin,
         404: notFound("Usuário"),
@@ -1379,10 +1449,13 @@ export const marketplacePaths = {
       security: bearer,
       parameters: [pathParam("userId")],
       responses: {
-        200: ok("Autorização restaurada", data({
-          type: "object",
-          properties: { id: uuid, sellerAuthorized: { type: "boolean" } },
-        })),
+        200: ok(
+          "Autorização restaurada",
+          data({
+            type: "object",
+            properties: { id: uuid, sellerAuthorized: { type: "boolean" } },
+          }),
+        ),
         400: { description: "Já é vendedor ou nunca foi aprovado" },
         401: unauthorized,
         403: forbiddenAdmin,
@@ -1473,13 +1546,16 @@ export const marketplacePaths = {
       security: bearer,
       parameters: idPath,
       responses: {
-        200: ok("URL pré-assinada (15 min)", data({
-          type: "object",
-          properties: {
-            printRequestId: uuid,
-            downloadUrl: { type: "string", format: "uri" },
-          },
-        })),
+        200: ok(
+          "URL pré-assinada (15 min)",
+          data({
+            type: "object",
+            properties: {
+              printRequestId: uuid,
+              downloadUrl: { type: "string", format: "uri" },
+            },
+          }),
+        ),
         401: unauthorized,
         403: forbiddenAdmin,
         404: notFound("Solicitação ou arquivo"),
@@ -1572,7 +1648,8 @@ export const marketplacePaths = {
   "/api/admin/print-requests/{id}/cancel": {
     patch: {
       tags: ["Admin"],
-      summary: "Cancela uma solicitação (estorna o pagamento se já estava paga)",
+      summary:
+        "Cancela uma solicitação (estorna o pagamento se já estava paga)",
       description:
         "Se o estorno no Stripe falhar, a solicitação NÃO é cancelada (502).",
       security: bearer,

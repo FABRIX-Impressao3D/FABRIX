@@ -1,7 +1,5 @@
 import { Link, useNavigate } from "react-router";
-import type { Creator, DigitalModel } from "../../types/catalog";
-import { useEffect, useState } from "react";
-import { getCreator } from "../../services/catalogService";
+import type { DigitalModel } from "../../types/catalog";
 import { formatDate, formatPrice } from "../../lib/format";
 import { Box } from "lucide-react";
 import Button from "../ui/Button";
@@ -16,25 +14,7 @@ const getInitials = (name: string): string =>
 
 const ModelPost = ({ model }: { model: DigitalModel }) => {
   const navigate = useNavigate();
-  const [creator, setCreator] = useState<Creator | null>(null);
-
-  useEffect(() => {
-    let active = true;
-
-    getCreator(model.sellerId)
-      .then((data) => {
-        if (active) setCreator(data);
-      })
-      .catch(() => {
-        // sem nome: mantem genérico
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [model.sellerId]);
-
-  const creatorName = creator?.name ?? "Criador";
+  const creatorName = model.seller?.name ?? "Criador";
 
   return (
     <article className="flex flex-col gap-5 rounded-xl border border-line bg-card p-6">

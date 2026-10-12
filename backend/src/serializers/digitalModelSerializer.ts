@@ -1,12 +1,15 @@
 import { Category } from "../models/Category";
 import { DigitalModel } from "../models/DigitalModel";
+import { User } from "../models/User";
 
 export const serializePublicDigitalModel = (model: DigitalModel) => {
   const categories = model.get("categories") as Category[] | undefined;
+  const seller = model.get("seller") as User | undefined;
 
   return {
     id: model.id,
     sellerId: model.sellerId,
+    seller: seller ? { id: seller.id, name: seller.name } : null,
     title: model.title,
     description: model.description,
     priceCents: model.priceCents,
