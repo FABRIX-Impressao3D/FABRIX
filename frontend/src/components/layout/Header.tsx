@@ -1,10 +1,11 @@
 import { Heart, ShoppingBag, Store, UserRound } from "lucide-react";
 import Container from "../ui/Container";
 import Logo from "../ui/Logo";
-import { Link } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import Badge from "../ui/Badge";
 import SearchField from "../ui/SearchField";
 import { useAuth } from "../../contexts/AuthContext";
+import type { SubmitEvent } from "react";
 
 // TODO: pegar da API
 const categories = [
@@ -18,7 +19,19 @@ const cartCount = 0;
 
 const Header = () => {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const firstName = user?.name.split(" ")[0];
+
+  const handleSearch = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const term = String(
+      new FormData(event.currentTarget).get("busca") ?? "",
+    ).trim();
+    navigate(
+      term ? `/catalogo?busca=${encodeURIComponent(term)}` : "/catalogo",
+    );
+  };
 
   return (
     <header className="bg-card">
@@ -28,12 +41,15 @@ const Header = () => {
 
       <Container className="flex h-20 items-center gap-9">
         <Logo />
-
-        <SearchField
-          className="flex-1"
-          aria-label="Buscar produtos"
-          placeholder="Busque produtos, materiais ou ideias"
-        />
+        <form role="search" onSubmit={handleSearch} className="flex-1">
+          <SearchField
+            key={searchParams.get("busca") ?? ""}
+            name="busca"
+            defaultValue={searchParams.get("busca") ?? ""}
+            aria-label="Buscar produtos"
+            placeholder="Busque produtos, materiais ou ideias"
+          />
+        </form>
 
         <div className="flex items-center gap-6.5 text-ink">
           <Link
