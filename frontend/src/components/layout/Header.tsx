@@ -4,6 +4,7 @@ import Logo from "../ui/Logo";
 import { Link } from "react-router";
 import Badge from "../ui/Badge";
 import SearchField from "../ui/SearchField";
+import { useAuth } from "../../contexts/AuthContext";
 
 // TODO: pegar da API
 const categories = [
@@ -16,6 +17,9 @@ const categories = [
 const cartCount = 0;
 
 const Header = () => {
+  const { user } = useAuth();
+  const firstName = user?.name.split(" ")[0];
+
   return (
     <header className="bg-card">
       <div className="flex h-7.5 items-center justify-center bg-navy text-[11px] text-ink-muted">
@@ -32,10 +36,15 @@ const Header = () => {
         />
 
         <div className="flex items-center gap-6.5 text-ink">
-          <Link to="/login" className="flex items-center gap-2">
+          <Link
+            to={user ? "/conta" : "/login"}
+            className="flex items-center gap-2"
+          >
             <UserRound size={20} aria-hidden />
             <span className="flex flex-col leading-[1.45]">
-              <span className="text-[10px] text-ink-muted">Olá, bem-vindo</span>
+              <span className="max-w-35 truncate text-[10px] text-ink-muted">
+                {user ? `Olá, ${firstName}` : "Olá, bem-vindo"}
+              </span>
               <span className="text-[13px] font-semibold">Minha conta</span>
             </span>
           </Link>
@@ -75,6 +84,14 @@ const Header = () => {
             <Store size={16} aria-hidden />
             Venda na Fabrix
           </Link>
+        </Container>
+      </nav>
+      <nav aria-label="Atalhos" className="border-b border-line bg-card">
+        <Container className="flex gap-8 py-3.5 text-[13px] font-semibold text-action">
+          <Link to="/comunidade">Comunidade</Link>
+          <Link to="/imprimir">Imprimir meu arquivo</Link>
+          <Link to="/impressoes">Minhas impressões</Link>
+          <Link to="/notificacoes">Notificações</Link>
         </Container>
       </nav>
     </header>
