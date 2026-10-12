@@ -1,0 +1,53 @@
+export type SortOption = "newest" | "oldest" | "price-asc" | "price-desc";
+
+export type CategorySummary = {
+  id: string;
+  name: string;
+  slug: string;
+};
+
+export type Category = CategorySummary & {
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type DigitalModel = {
+  id: string;
+  sellerId: string;
+  title: string;
+  description: string;
+  priceCents: number;
+  thumbnailUrl: string | null;
+  status: string;
+  categories: CategorySummary[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Pagination = {
+  page: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
+};
+
+export type ModelsPage = {
+  items: DigitalModel[];
+  pagination: Pagination;
+};
+
+export type ModelsQuery = {
+  search?: string;
+  category?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  sort?: SortOption;
+  page?: number;
+  limit?: number;
+};
+
+export type Creator = {
+  id: string;
+  name: string;
+  followersCount: number;
+};
