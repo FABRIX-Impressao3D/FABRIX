@@ -1,4 +1,4 @@
-export type SortOption = "newest" | "oldest" | "price-asc" | "price-desc";
+export type SortOption = "newest" | "oldest" | "price_asc" | "price_desc";
 
 export type CategorySummary = {
   id: string;
