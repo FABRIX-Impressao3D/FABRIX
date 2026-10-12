@@ -4,7 +4,7 @@ import HomePage from "../pages/HomePage";
 import CatalogPage from "../pages/CatalogPage";
 import NotFoundPage from "../pages/NotFoundPage";
 import LoginPage from "../pages/LoginPage";
-import AuthShell from "../components/auth/AuthShell";
+import RegisterPage from "../pages/RegisterPage";
 
 export const router = createBrowserRouter([
   {
@@ -24,7 +24,7 @@ export const router = createBrowserRouter([
       },
       {
         path: "cadastro",
-        element: <AuthShell breadcrumb={[]} title="Cadastro" subtitle="Crie sua conta"><p>po</p></AuthShell>,
+        element: <RegisterPage />
       },
       {
         path: "*",
