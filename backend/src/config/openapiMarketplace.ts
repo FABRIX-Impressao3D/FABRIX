@@ -623,7 +623,8 @@ export const marketplacePaths = {
           name: "category",
           in: "query",
           schema: { type: "string" },
-          description: "Slug da categoria.",
+          description:
+            "Slug de uma ou mais categorias, separados por vírgula (ex.: miniaturas,cosplay). Retorna modelos de qualquer uma delas (máx. 10).",
         },
         {
           name: "minPrice",

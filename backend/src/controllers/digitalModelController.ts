@@ -78,8 +78,16 @@ export class DigitalModelController extends BaseController<DigitalModel> {
       query.search = search.trim();
     }
 
-    if (typeof category === "string" && category.trim()) {
-      query.category = category.trim();
+    // Aceita "a,b" e/ou o parâmetro repetido (?category=a&category=b).
+    const rawCategories = (Array.isArray(category) ? category : [category])
+      .filter((value): value is string => typeof value === "string")
+      .flatMap((value) => value.split(","))
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const categories = [...new Set(rawCategories)].slice(0, 10);
+
+    if (categories.length) {
+      query.categories = categories;
     }
 
     if (typeof minPrice === "string") {
