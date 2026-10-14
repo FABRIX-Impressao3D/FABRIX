@@ -12,3 +12,8 @@ export const addCartItem = async (digitalModelId: string): Promise<Cart> => {
   });
   return data.data;
 };
+
+export const removeCartItem = async (itemId: string): Promise<Cart> => {
+  const { data } = await api.delete<{ data: Cart }>(`/cart/items/${itemId}`)
+  return data.data
+}

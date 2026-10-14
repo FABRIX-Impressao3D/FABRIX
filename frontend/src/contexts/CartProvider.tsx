@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { addCartItem, getCart } from '../services/cartService'
+import { addCartItem, getCart, removeCartItem } from '../services/cartService'
 import type { Cart } from '../types/cart'
 import { useAuth } from './AuthContext'
 import { CartContext } from './CartContext'
 
-// Guardamos de QUEM é o carrinho para nunca exibir o de outro usuário.
-type Stored = { userId: string; cart: Cart }
+// Guardamos de QUEM é o carrinho. cart === null significa "a busca falhou".
+type Stored = { userId: string; cart: Cart | null }
 
 const CartProvider = ({ children }: { children: ReactNode }) => {
   const { user, status } = useAuth()
@@ -23,7 +23,7 @@ const CartProvider = ({ children }: { children: ReactNode }) => {
         if (active) setStored({ userId, cart })
       })
       .catch(() => {
-        // sem carrinho carregado: o contador simplesmente fica em zero
+        if (active) setStored({ userId, cart: null })
       })
 
     return () => {
@@ -40,11 +40,28 @@ const CartProvider = ({ children }: { children: ReactNode }) => {
     [user],
   )
 
-  const cart = stored && stored.userId === user?.id ? stored.cart : null
+  const removeItem = useCallback(
+    async (itemId: string) => {
+      if (!user) return
+      const cart = await removeCartItem(itemId)
+      setStored({ userId: user.id, cart })
+    },
+    [user],
+  )
+
+  // Nunca expõe o carrinho de outro usuário.
+  const own = stored && stored.userId === user?.id ? stored : null
 
   const value = useMemo(
-    () => ({ cart, itemCount: cart?.itemCount ?? 0, addItem }),
-    [cart, addItem],
+    () => ({
+      cart: own?.cart ?? null,
+      itemCount: own?.cart?.itemCount ?? 0,
+      loading: status === 'authenticated' && own === null,
+      failed: own !== null && own.cart === null,
+      addItem,
+      removeItem,
+    }),
+    [own, status, addItem, removeItem],
   )
 
   return <CartContext value={value}>{children}</CartContext>
