@@ -37,7 +37,7 @@ const Header = () => {
   return (
     <header className="bg-card">
       <div className="flex h-7.5 items-center justify-center bg-navy text-[11px] text-ink-muted">
-        Ideias que ganham forma. Descubra, compre e venda impressões 3D.
+        Descubra, compre e venda modelos digitais 3D.
       </div>
 
       <Container className="flex h-20 items-center gap-9">
@@ -48,7 +48,7 @@ const Header = () => {
             name="busca"
             defaultValue={searchParams.get("busca") ?? ""}
             aria-label="Buscar produtos"
-            placeholder="Busque produtos, materiais ou ideias"
+            placeholder="Busque modelos 3D, criadores ou ideias"
           />
         </form>
 

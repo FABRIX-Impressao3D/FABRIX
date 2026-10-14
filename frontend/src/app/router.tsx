@@ -6,7 +6,7 @@ import NotFoundPage from "../pages/NotFoundPage";
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
 import ForgotPasswordPage from "../pages/ForgotPasswordPage";
-import ProductPage from "../pages/ProductPages";
+import ProductPage from "../pages/ProductPage";
 
 export const router = createBrowserRouter([
   {

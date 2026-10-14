@@ -21,6 +21,7 @@ export type DigitalModel = {
   thumbnailUrl: string | null;
   status: string;
   categories: CategorySummary[];
+  fileFormat?: string | null;
   createdAt: string;
   updatedAt: string;
 };

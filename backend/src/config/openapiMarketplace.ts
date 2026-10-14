@@ -175,6 +175,7 @@ export const marketplaceSchemas = {
       thumbnailUrl: nullable({ type: "string", format: "uri" }),
       status: ref("DigitalModelStatus"),
       categories: { type: "array", items: ref("CategorySummary") },
+      fileFormat: nullable({ type: "string", example: "STL" }),
       createdAt: dateTime,
       updatedAt: dateTime,
     },

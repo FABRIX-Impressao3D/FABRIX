@@ -3,6 +3,7 @@ import type { CategorySummary } from "./catalog";
 export type CartItem = {
   id: string;
   digitalModel: {
+    id: string;
     title: string;
     priceCents: number;
     thumbnailUrl: string | null;

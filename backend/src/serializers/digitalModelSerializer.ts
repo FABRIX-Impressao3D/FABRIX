@@ -5,6 +5,9 @@ import { User } from "../models/User";
 export const serializePublicDigitalModel = (model: DigitalModel) => {
   const categories = model.get("categories") as Category[] | undefined;
   const seller = model.get("seller") as User | undefined;
+  const fileFormat = model.fileKey.includes(".")
+    ? model.fileKey.split(".").pop()!.toUpperCase()
+    : null;
 
   return {
     id: model.id,
@@ -21,6 +24,7 @@ export const serializePublicDigitalModel = (model: DigitalModel) => {
         name: category.name,
         slug: category.slug,
       })) ?? [],
+    fileFormat: fileFormat,
     createdAt: model.createdAt,
     updatedAt: model.updatedAt,
   };
