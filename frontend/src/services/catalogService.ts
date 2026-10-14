@@ -39,3 +39,17 @@ export const getCreator = (id: string): Promise<Creator> => {
 
   return request;
 };
+
+export const getModel = async (
+  id: string,
+  signal?: AbortSignal,
+): Promise<DigitalModel> => {
+  const { data } = await api.get<{ data: DigitalModel }>(
+    `/digital-models/${id}`,
+    {
+      signal,
+    },
+  );
+
+  return data.data;
+};

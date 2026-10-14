@@ -1,41 +1,38 @@
 import { useEffect, useState } from "react";
-import type { ModelsPage, ModelsQuery } from "../types/catalog";
-import { getModels } from "../services/catalogService";
 import { getErrorMessage } from "../lib/api";
+import { getModel } from "../services/catalogService";
+import type { DigitalModel } from "../types/catalog";
 
-type Result = { key: string; models?: ModelsPage; error?: string };
+type Result = { id: string; model?: DigitalModel; error?: string };
 
-const useModels = (query: ModelsQuery) => {
+const useModel = (id: string | undefined) => {
   const [result, setResult] = useState<Result | null>(null);
 
-  const key = JSON.stringify(query);
-
   useEffect(() => {
+    if (!id) return;
+
     const controller = new AbortController();
 
-    getModels(JSON.parse(key) as ModelsQuery, controller.signal)
-      .then((models) => setResult({ key, models }))
+    getModel(id, controller.signal)
+      .then((model) => setResult({ id, model }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         setResult({
-          key,
-          error: getErrorMessage(
-            error,
-            "Não foi possível carregar os produtos.",
-          ),
+          id,
+          error: getErrorMessage(error, "Não foi possível carregar o produto."),
         });
       });
 
     return () => controller.abort();
-  }, [key]);
+  }, [id]);
 
-  const loading = result?.key !== key;
+  const loading = Boolean(id) && result?.id !== id;
 
   return {
     loading,
-    models: loading ? undefined : result?.models,
+    model: loading ? undefined : result?.model,
     error: loading ? undefined : result?.error,
   };
 };
 
-export default useModels;
+export default useModel;
