@@ -1,4 +1,4 @@
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../contexts/AuthContext";
 import { useState } from "react";
 import type { SubmitEvent } from "react";
@@ -21,9 +21,12 @@ const LoginPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from ?? "/";
+
   if (status === "loading") return null;
 
-  if (status === "authenticated") return <Navigate to="/" replace />;
+  if (status === "authenticated") return <Navigate to={from} replace />;
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -32,7 +35,7 @@ const LoginPage = () => {
 
     try {
       await login(email, password, remember);
-      navigate("/", { replace: true });
+      navigate(from, { replace: true });
     } catch (err) {
       setError(
         getErrorMessage(err, "Não foi possível entrar. Tente novamente."),

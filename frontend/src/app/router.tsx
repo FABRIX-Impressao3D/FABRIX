@@ -6,6 +6,7 @@ import NotFoundPage from "../pages/NotFoundPage";
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
 import ForgotPasswordPage from "../pages/ForgotPasswordPage";
+import ProductPage from "../pages/ProductPages";
 
 export const router = createBrowserRouter([
   {
@@ -18,6 +19,10 @@ export const router = createBrowserRouter([
       {
         path: "catalogo",
         element: <CatalogPage />,
+      },
+      {
+        path: "produto/:id",
+        element: <ProductPage />,
       },
       {
         path: "login",
