@@ -13,6 +13,8 @@ import OrderPage from "../pages/OrderPage";
 import NotFoundPage from "../pages/NotFoundPage";
 import CheckoutPage from "../pages/CheckoutPage";
 import OrderSuccessPage from "../pages/OrderSuccessPage";
+import AccountLayout from "../layouts/AccountLayout";
+import AccountPage from "../pages/AccountPage";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -30,6 +32,18 @@ export const router = createBrowserRouter([
         children: [
           { path: "carrinho", element: <CartPage /> },
           { path: "pedidos/:id", element: <OrderPage /> },
+          { path: "carrinho", element: <CartPage /> },
+          { path: "pedidos/:id", element: <OrderPage /> },
+          {
+            element: <AccountLayout />,
+            children: [
+              {
+                path: "conta",
+                element: <AccountPage />,
+                handle: { crumbs: () => [{ label: "Minha conta" }] },
+              },
+            ],
+          },
         ],
       },
       { path: "*", element: <NotFoundPage /> },
