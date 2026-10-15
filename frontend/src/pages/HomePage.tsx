@@ -1,3 +1,7 @@
+import HomeGuide from "../components/home/HomeGuide";
+import HomeHowItWorks from "../components/home/HomeHowItWorks";
+import HomeNewsletter from "../components/home/HomeNewsletter";
+import HomeSellCta from "../components/home/HomeSellCta";
 import { useNavigate, Link } from "react-router";
 import { ArrowRight } from "lucide-react";
 import HomeBenefits from "../components/home/HomeBenefits";
@@ -51,6 +55,11 @@ const HomePage = () => {
           }
         />
       </Container>
+
+      <HomeHowItWorks />
+      <HomeGuide />
+      <HomeSellCta />
+      <HomeNewsletter />
     </>
   );
 };
