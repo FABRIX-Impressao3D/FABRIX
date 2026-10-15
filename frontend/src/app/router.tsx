@@ -1,49 +1,49 @@
 import { createBrowserRouter } from "react-router";
+import RequireAuth from "../components/auth/RequireAuth";
+import CheckoutLayout from "../layouts/CheckoutLayout";
 import MainLayout from "../layouts/MainLayout";
 import HomePage from "../pages/HomePage";
 import CatalogPage from "../pages/CatalogPage";
-import NotFoundPage from "../pages/NotFoundPage";
+import ProductPage from "../pages/ProductPage";
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
 import ForgotPasswordPage from "../pages/ForgotPasswordPage";
-import ProductPage from "../pages/ProductPage";
 import CartPage from "../pages/CartPage";
+import OrderPage from "../pages/OrderPage";
+import NotFoundPage from "../pages/NotFoundPage";
+import CheckoutPage from "../pages/CheckoutPage";
+import OrderSuccessPage from "../pages/OrderSuccessPage";
+// + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
   {
     element: <MainLayout />,
     children: [
+      { index: true, element: <HomePage /> },
+      { path: "catalogo", element: <CatalogPage /> },
+      { path: "produto/:id", element: <ProductPage /> },
+      { path: "login", element: <LoginPage /> },
+      { path: "cadastro", element: <RegisterPage /> },
+      { path: "recuperar-senha", element: <ForgotPasswordPage /> },
       {
-        index: true,
-        element: <HomePage />,
+        element: <RequireAuth />,
+        children: [
+          { path: "carrinho", element: <CartPage /> },
+          { path: "pedidos/:id", element: <OrderPage /> },
+        ],
       },
+      { path: "*", element: <NotFoundPage /> },
+    ],
+  },
+  {
+    element: <CheckoutLayout />,
+    children: [
       {
-        path: "catalogo",
-        element: <CatalogPage />,
-      },
-      {
-        path: "produto/:id",
-        element: <ProductPage />,
-      },
-      {
-        path: "carrinho",
-        element: <CartPage />,
-      },
-      {
-        path: "login",
-        element: <LoginPage />,
-      },
-      {
-        path: "cadastro",
-        element: <RegisterPage />,
-      },
-      {
-        path: "recuperar-senha",
-        element: <ForgotPasswordPage />,
-      },
-      {
-        path: "*",
-        element: <NotFoundPage />,
+        element: <RequireAuth />,
+        children: [
+          { path: "checkout", element: <CheckoutPage /> },
+          { path: "pedidos/:id/sucesso", element: <OrderSuccessPage /> },
+        ],
       },
     ],
   },

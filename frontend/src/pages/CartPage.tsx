@@ -1,8 +1,7 @@
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import type { CartItem } from "../types/cart";
 import Container from "../components/ui/Container";
 import { useState } from "react";
-import { useAuth } from "../contexts/AuthContext";
 import { useCart } from "../contexts/CartContext";
 import Breadcrumb from "../components/ui/Breadcrumb";
 import Button from "../components/ui/Button";
@@ -33,15 +32,10 @@ const groupBySeller = (items: CartItem[]) => {
 
 const CartPage = () => {
   const navigate = useNavigate();
-  const { status } = useAuth();
   const { cart, loading, failed, removeItem } = useCart();
 
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  if (status === "guest") {
-    return <Navigate to="/login" state={{ from: "/carrinho" }} replace />;
-  }
 
   const handleRemove = async (itemId: string) => {
     setRemovingId(itemId);
@@ -79,7 +73,7 @@ const CartPage = () => {
         )}
       </div>
 
-      {(loading || status === "loading") && (
+      {(loading) && (
         <p role="status" className="text-sm text-ink-muted">
           Carregando carrinho...
         </p>
