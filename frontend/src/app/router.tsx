@@ -15,6 +15,7 @@ import CheckoutPage from "../pages/CheckoutPage";
 import OrderSuccessPage from "../pages/OrderSuccessPage";
 import AccountLayout from "../layouts/AccountLayout";
 import AccountPage from "../pages/AccountPage";
+import OrdersPage from "../pages/OrdersPage";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -41,6 +42,16 @@ export const router = createBrowserRouter([
                 path: "conta",
                 element: <AccountPage />,
                 handle: { crumbs: () => [{ label: "Minha conta" }] },
+              },
+              {
+                path: "conta/pedidos",
+                element: <OrdersPage />,
+                handle: {
+                  crumbs: () => [
+                    { label: "Minha conta", to: "/conta" },
+                    { label: "Meus pedidos" },
+                  ],
+                },
               },
             ],
           },
