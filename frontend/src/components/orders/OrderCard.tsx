@@ -79,7 +79,7 @@ const OrderCard = ({ order }: { order: Order }) => {
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => navigate(`/pedidos/${order.id}`)}
+              onClick={() => navigate(`/conta/pedidos/${order.id}`)}
             >
               Ver detalhes
             </Button>

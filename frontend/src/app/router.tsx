@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, type Params } from "react-router";
 import RequireAuth from "../components/auth/RequireAuth";
 import CheckoutLayout from "../layouts/CheckoutLayout";
 import MainLayout from "../layouts/MainLayout";
@@ -16,6 +16,8 @@ import OrderSuccessPage from "../pages/OrderSuccessPage";
 import AccountLayout from "../layouts/AccountLayout";
 import AccountPage from "../pages/AccountPage";
 import OrdersPage from "../pages/OrdersPage";
+import OrderRedirect from "../components/orders/OrderRedirect";
+import { formatOrderNumber } from "../lib/format";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -32,9 +34,7 @@ export const router = createBrowserRouter([
         element: <RequireAuth />,
         children: [
           { path: "carrinho", element: <CartPage /> },
-          { path: "pedidos/:id", element: <OrderPage /> },
-          { path: "carrinho", element: <CartPage /> },
-          { path: "pedidos/:id", element: <OrderPage /> },
+          { path: "pedidos/:id", element: <OrderRedirect /> },
           {
             element: <AccountLayout />,
             children: [
@@ -50,6 +50,21 @@ export const router = createBrowserRouter([
                   crumbs: () => [
                     { label: "Minha conta", to: "/conta" },
                     { label: "Meus pedidos" },
+                  ],
+                },
+              },
+              {
+                path: "conta/pedidos/:id",
+                element: <OrderPage />,
+                handle: {
+                  crumbs: (params: Params) => [
+                    { label: "Minha conta", to: "/conta" },
+                    { label: "Meus pedidos", to: "/conta/pedidos" },
+                    {
+                      label: params.id
+                        ? formatOrderNumber(params.id)
+                        : "Pedido",
+                    },
                   ],
                 },
               },

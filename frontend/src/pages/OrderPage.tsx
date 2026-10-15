@@ -1,14 +1,12 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import OrderItemRow from "../components/orders/OrderItemRow";
 import Badge from "../components/ui/Badge";
-import Breadcrumb from "../components/ui/Breadcrumb";
 import Button from "../components/ui/Button";
-import Container from "../components/ui/Container";
 import { useCart } from "../contexts/CartContext";
 import useOrder from "../hooks/useOrder";
 import { getErrorMessage } from "../lib/api";
-import { formatOrderNumber, formatPrice } from "../lib/format";
+import { formatDate, formatOrderNumber, formatPrice } from "../lib/format";
 import {
   cancelOrder,
   createCheckoutSession,
@@ -21,9 +19,18 @@ const STATUS: Record<
   { label: string; tone: "success" | "warning" | "neutral" }
 > = {
   pending_payment: { label: "Aguardando pagamento", tone: "warning" },
-  paid: { label: "Pagamento aprovado", tone: "success" },
+  paid: { label: "Aprovado", tone: "success" },
   canceled: { label: "Cancelado", tone: "neutral" },
 };
+
+const ACCESS_TEXT: Record<OrderStatus, string> = {
+  paid: "Baixe os modelos 3D comprados e acesse orientações de uso e licença conforme o anúncio.",
+  pending_payment:
+    "Os arquivos ficam disponíveis assim que o pagamento for aprovado.",
+  canceled: "Este pedido foi cancelado e não há arquivos disponíveis.",
+};
+
+const cardClass = "rounded-xl border border-line bg-card p-6";
 
 const OrderPage = () => {
   const { id } = useParams();
@@ -80,17 +87,13 @@ const OrderPage = () => {
       window.location.assign(authorization.downloadUrl);
     }, "Não foi possível gerar o download.");
 
-  return (
-    <Container className="flex flex-col gap-7 pt-9 pb-16">
-      <Breadcrumb
-        items={[
-          { label: "Início", to: "/" },
-          {
-            label: order ? `Pedido #${formatOrderNumber(order.id)}` : "Pedido",
-          },
-        ]}
-      />
+  const sellers = order
+    ? [...new Set(order.items.map((item) => item.seller.name))]
+    : [];
+  const status = order ? STATUS[order.status] : null;
 
+  return (
+    <>
       {loading && (
         <p role="status" className="text-sm text-ink-muted">
           Carregando pedido...
@@ -106,18 +109,33 @@ const OrderPage = () => {
         </p>
       )}
 
-      {order && (
+      {order && status && (
         <>
-          <div className="flex items-center gap-4">
-            <h1 className="text-[34px] leading-[1.45] font-bold text-ink">
-              Pedido #{formatOrderNumber(order.id)}
-            </h1>
-            <Badge tone={STATUS[order.status].tone}>
-              {STATUS[order.status].label}
-            </Badge>
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col gap-2">
+              <h1 className="text-[40px] leading-[1.2] font-bold text-ink">
+                Compra digital #{formatOrderNumber(order.id)}
+              </h1>
+              <p className="text-[15px] text-ink-muted">
+                Realizado em {formatDate(order.createdAt)} •{" "}
+                {sellers.join(", ")}
+              </p>
+            </div>
+            <Badge tone={status.tone}>{status.label}</Badge>
           </div>
 
-          <section className="flex flex-col gap-5 rounded-xl border border-line bg-card p-6">
+          <section className={`${cardClass} flex flex-col gap-3`}>
+            <h2 className="text-xl font-semibold text-ink">
+              Acesso aos arquivos digitais
+            </h2>
+            <p className="text-[13px] text-ink-muted">
+              {ACCESS_TEXT[order.status]}
+            </p>
+          </section>
+
+          <section className={`${cardClass} flex flex-col gap-5`}>
+            <h2 className="text-xl font-semibold text-ink">Modelos comprados</h2>
+
             {order.items.map((item, index) => (
               <div key={item.id} className="flex flex-col gap-5">
                 {index > 0 && <div className="h-px bg-line" />}
@@ -144,42 +162,78 @@ const OrderPage = () => {
                 />
               </div>
             ))}
-
-            <div className="h-px bg-line" />
-
-            <div className="flex items-center justify-between text-ink">
-              <span className="text-[15px] font-semibold">Total</span>
-              <span className="text-[26px] leading-[1.45] font-bold">
-                {formatPrice(order.totalPriceCents)}
-              </span>
-            </div>
           </section>
 
-          {order.status === "pending_payment" && (
-            <div className="flex items-center gap-3">
-              <Button disabled={busy} onClick={handlePay}>
-                {busy ? "Aguarde..." : "Pagar agora"}
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={busy}
-                onClick={handleCancel}
-              >
-                Cancelar pedido
-              </Button>
-            </div>
-          )}
+          <div className="grid grid-cols-2 items-start gap-6">
+            <section className={`${cardClass} flex flex-col gap-3`}>
+              <h2 className="text-xl font-semibold text-ink">
+                Downloads e orientações
+              </h2>
+              <p className="text-[13px] text-ink-muted">
+                Os arquivos ficam disponíveis nesta compra após a aprovação do
+                pagamento. Consulte os formatos e as recomendações fornecidos
+                pelo criador.
+              </p>
+              <p className="text-[13px] text-ink">
+                Licença de uso: consulte os termos do anúncio.
+              </p>
+            </section>
 
-          {order.status === "canceled" && (
-            <div>
+            <section className={`${cardClass} flex flex-col gap-4`}>
+              <h2 className="text-xl font-semibold text-ink">Pagamento</h2>
+              <div>
+                <Badge tone={status.tone}>{status.label}</Badge>
+              </div>
+              <div className="flex items-center justify-between text-[13px] text-ink-muted">
+                <span>Modelos digitais</span>
+                <span>{formatPrice(order.totalPriceCents)}</span>
+              </div>
+              <div className="h-px bg-line" />
+              <div className="flex items-center justify-between text-ink">
+                <span className="text-[15px] font-semibold">Total</span>
+                <span className="text-[17px] font-bold">
+                  {formatPrice(order.totalPriceCents)}
+                </span>
+              </div>
+            </section>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {order.status === "pending_payment" && (
+              <>
+                <Button disabled={busy} onClick={handlePay}>
+                  {busy ? "Aguarde..." : "Pagar agora"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={handleCancel}
+                >
+                  Cancelar pedido
+                </Button>
+              </>
+            )}
+
+            {order.status === "paid" && (
+              <Button variant="secondary" onClick={() => navigate("/imprimir")}>
+                Solicitar impressão
+              </Button>
+            )}
+
+            {order.status === "canceled" && (
               <Button onClick={() => navigate("/catalogo")}>
                 Explorar o catálogo
               </Button>
-            </div>
-          )}
+            )}
+          </div>
+
+          <p className="text-xs text-ink-muted">
+            Precisa de ajuda com o arquivo ou a licença? Entre em contato com o
+            criador. Impressão é um serviço separado.
+          </p>
         </>
       )}
-    </Container>
+    </>
   );
 };
 
