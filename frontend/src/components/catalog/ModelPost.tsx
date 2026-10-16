@@ -1,9 +1,9 @@
-import { Link, useNavigate } from "react-router";
-import type { DigitalModel } from "../../types/catalog";
-import { formatDate, formatPrice } from "../../lib/format";
 import { Box } from "lucide-react";
-import Button from "../ui/Button";
 import type { ReactNode } from "react";
+import { Link, useNavigate } from "react-router";
+import { formatDate, formatPrice } from "../../lib/format";
+import type { DigitalModel } from "../../types/catalog";
+import Button from "../ui/Button";
 import ModelSocialBar from "./ModelSocialBar";
 
 const getInitials = (name: string): string =>

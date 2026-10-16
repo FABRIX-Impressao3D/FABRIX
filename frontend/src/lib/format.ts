@@ -71,3 +71,19 @@ export const isValidCpf = (value: string): boolean => {
     checkDigit(9) === Number(digits[9]) && checkDigit(10) === Number(digits[10])
   );
 };
+
+export const getInitials = (name: string): string =>
+  name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+
+// "74,90" ou "74.90" -> 7490; inválido ou negativo -> undefined
+export const parsePriceToCents = (value: string): number | undefined => {
+  const parsed = Number(value.trim().replace(",", "."));
+  return value.trim() !== "" && Number.isFinite(parsed) && parsed >= 0
+    ? Math.round(parsed * 100)
+    : undefined;
+};

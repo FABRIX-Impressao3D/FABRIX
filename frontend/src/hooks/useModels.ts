@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import type { ModelsPage, ModelsQuery } from "../types/catalog";
-import { getModels } from "../services/catalogService";
 import { getErrorMessage } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
+import { getModels } from "../services/catalogService";
+import type { ModelsPage, ModelsQuery } from "../types/catalog";
 
 type Result = { key: string; models?: ModelsPage; error?: string };
 

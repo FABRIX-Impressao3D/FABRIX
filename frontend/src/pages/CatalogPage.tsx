@@ -1,13 +1,13 @@
 import { useSearchParams } from "react-router";
+import type { FilterValues } from "../components/catalog/CatalogFilters";
+import CatalogFilters from "../components/catalog/CatalogFilters";
 import ModelPost from "../components/catalog/ModelPost";
 import Breadcrumb from "../components/ui/Breadcrumb";
 import Container from "../components/ui/Container";
+import Pagination from "../components/ui/Pagination";
+import useCategories from "../hooks/useCategories";
 import useModels from "../hooks/useModels";
 import type { ModelsQuery, SortOption } from "../types/catalog";
-import useCategories from "../hooks/useCategories";
-import type { FilterValues } from "../components/catalog/CatalogFilters";
-import CatalogFilters from "../components/catalog/CatalogFilters";
-import Pagination from "../components/ui/Pagination";
 
 const PAGE_SIZE = 8;
 

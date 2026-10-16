@@ -1,14 +1,14 @@
 import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
+    useCallback,
+    useEffect,
+    useMemo,
+    useState,
+    type ReactNode,
 } from "react";
-import { AuthContext, type AuthStatus } from "./AuthContext";
+import api, { refreshSession } from "../lib/api";
 import tokenStorage from "../lib/tokenStorage";
 import type { LoginReponse, User } from "../types/auth";
-import api, { refreshSession } from "../lib/api";
+import { AuthContext, type AuthStatus } from "./AuthContext";
 
 const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);

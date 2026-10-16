@@ -1,11 +1,11 @@
 import api from "../lib/api";
 import type {
-  Category,
-  Creator,
-  DigitalModel,
-  ModelsPage,
-  ModelsQuery,
-  Pagination,
+    Category,
+    Creator,
+    DigitalModel,
+    ModelsPage,
+    ModelsQuery,
+    Pagination,
 } from "../types/catalog";
 
 export const getModels = async (

@@ -1,17 +1,17 @@
-import { Link, useNavigate } from "react-router";
-import type { CartItem } from "../types/cart";
-import Container from "../components/ui/Container";
+import { ArrowRight, Layers3, ShieldCheck } from "lucide-react";
 import { useState } from "react";
-import { useCart } from "../contexts/CartContext";
+import { Link, useNavigate } from "react-router";
+import CartItemRow from "../components/cart/CartItemRow";
+import CheckoutSteps from "../components/checkout/CheckoutSteps";
 import Breadcrumb from "../components/ui/Breadcrumb";
 import Button from "../components/ui/Button";
-import CheckoutSteps from "../components/checkout/CheckoutSteps";
-import CartItemRow from "../components/cart/CartItemRow";
+import Container from "../components/ui/Container";
 import InfoField from "../components/ui/InfoField";
 import Notice from "../components/ui/Notice";
-import { ArrowRight, Layers3, ShieldCheck } from "lucide-react";
-import { formatPrice } from "../lib/format";
+import { useCart } from "../contexts/CartContext";
 import { getErrorMessage } from "../lib/api";
+import { formatPrice } from "../lib/format";
+import type { CartItem } from "../types/cart";
 
 // Agrupa os itens por vendedor mantendo a ordem em que aparecem.
 const groupBySeller = (items: CartItem[]) => {

@@ -1,9 +1,9 @@
+import { Search } from "lucide-react";
 import { useState, type SubmitEvent } from "react";
 import type { Category } from "../../types/catalog";
-import TextField from "../ui/TextField";
-import { Search } from "lucide-react";
-import Checkbox from "../ui/Checkbox";
 import Button from "../ui/Button";
+import Checkbox from "../ui/Checkbox";
+import TextField from "../ui/TextField";
 
 export type FilterValues = {
   busca: string;

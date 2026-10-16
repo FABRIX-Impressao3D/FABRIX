@@ -20,6 +20,13 @@ import OrdersPage from "../pages/OrdersPage";
 import OrderRedirect from "../components/orders/OrderRedirect";
 import { formatOrderNumber } from "../lib/format";
 import FavoritesPage from "../pages/FavoritesPage";
+import RequireSeller from "../components/auth/RequireSeller";
+import SellerLayout from "../layouts/SellerLayout";
+import SellerOverviewPage from "../pages/SellerOverviewPage";
+import SellerModelsPage from "../pages/SellerModelsPage";
+import SellerModelFormPage from "../pages/SellerModelFormPage";
+import SellerSalesPage from "../pages/SellerSalesPage";
+import SellerPayoutsPage from "../pages/SellerPayoutsPage";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -80,6 +87,72 @@ export const router = createBrowserRouter([
                     { label: "Favoritos" },
                   ],
                 },
+              },
+            ],
+          },
+          {
+            element: <RequireSeller />,
+            children: [
+              {
+                element: <SellerLayout />,
+                children: [
+                  {
+                    path: "vendedor",
+                    element: <SellerOverviewPage />,
+                    handle: { crumbs: () => [{ label: "Painel do vendedor" }] },
+                  },
+                  {
+                    path: "vendedor/modelos",
+                    element: <SellerModelsPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Painel do vendedor", to: "/vendedor" },
+                        { label: "Meus modelos" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "vendedor/novo-modelo",
+                    element: <SellerModelFormPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Painel do vendedor", to: "/vendedor" },
+                        { label: "Adicionar modelo" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "vendedor/modelos/:id/editar",
+                    element: <SellerModelFormPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Painel do vendedor", to: "/vendedor" },
+                        { label: "Meus modelos", to: "/vendedor/modelos" },
+                        { label: "Editar" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "vendedor/vendas",
+                    element: <SellerSalesPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Painel do vendedor", to: "/vendedor" },
+                        { label: "Vendas" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "vendedor/recebimentos",
+                    element: <SellerPayoutsPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Painel do vendedor", to: "/vendedor" },
+                        { label: "Recebimentos" },
+                      ],
+                    },
+                  },
+                ],
               },
             ],
           },

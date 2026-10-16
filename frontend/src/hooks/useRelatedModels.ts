@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { DigitalModel } from "../types/catalog";
 import { getModels } from "../services/catalogService";
+import type { DigitalModel } from "../types/catalog";
 
 type Result = { modelId: string; items: DigitalModel[] };
 
