@@ -1,5 +1,7 @@
 import type { Pagination } from "./catalog";
 
+export type { InteractionState } from "./catalog";
+
 export type ModelComment = {
   id: string;
   digitalModelId: string;
@@ -12,12 +14,6 @@ export type ModelComment = {
 export type CommentsPage = {
   items: ModelComment[];
   pagination: Pagination;
-};
-
-export type InteractionState = {
-  likesCount: number;
-  liked: boolean;
-  favorited: boolean;
 };
 
 export type ReportReason =

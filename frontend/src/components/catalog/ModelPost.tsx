@@ -3,6 +3,7 @@ import type { DigitalModel } from "../../types/catalog";
 import { formatDate, formatPrice } from "../../lib/format";
 import { Box } from "lucide-react";
 import Button from "../ui/Button";
+import type { ReactNode } from "react";
 import ModelSocialBar from "./ModelSocialBar";
 
 const getInitials = (name: string): string =>
@@ -13,7 +14,13 @@ const getInitials = (name: string): string =>
     .map((part) => part[0].toUpperCase())
     .join("");
 
-const ModelPost = ({ model }: { model: DigitalModel }) => {
+const ModelPost = ({
+  model,
+  actions,
+}: {
+  model: DigitalModel;
+  actions?: ReactNode;
+}) => {
   const navigate = useNavigate();
   const creatorName = model.seller?.name ?? "Criador";
 
@@ -64,11 +71,17 @@ const ModelPost = ({ model }: { model: DigitalModel }) => {
 
       <p className="line-clamp-2 text-sm text-ink-muted">{model.description}</p>
 
-      <Button fullWidth onClick={() => navigate(`/produto/${model.id}`)}>
-        Comprar
-      </Button>
+      {actions ?? (
+        <>
+          <Button fullWidth onClick={() => navigate(`/produto/${model.id}`)}>
+            Comprar
+          </Button>
 
-      <ModelSocialBar model={model} />
+          {/* Só no catálogo: as listas com ações próprias (ex.: favoritos)
+              não trazem o resumo social. */}
+          <ModelSocialBar model={model} />
+        </>
+      )}
     </article>
   );
 };
