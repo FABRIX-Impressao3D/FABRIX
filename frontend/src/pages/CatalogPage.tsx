@@ -2,7 +2,7 @@ import { useSearchParams } from "react-router";
 import ModelPost from "../components/catalog/ModelPost";
 import Breadcrumb from "../components/ui/Breadcrumb";
 import Container from "../components/ui/Container";
-import useModels from "../hooks/useModel";
+import useModels from "../hooks/useModels";
 import type { ModelsQuery, SortOption } from "../types/catalog";
 import useCategories from "../hooks/useCategories";
 import type { FilterValues } from "../components/catalog/CatalogFilters";

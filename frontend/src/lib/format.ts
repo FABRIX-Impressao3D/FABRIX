@@ -8,3 +8,11 @@ export const formatPrice = (cents: number): string =>
 
 export const formatDate = (iso: string): string =>
   new Date(iso).toLocaleDateString("pt-BR");
+
+// Exibição amigável: o id real continua sendo o UUID.
+export const formatOrderNumber = (id: string): string =>
+  `FBX-${id.slice(0, 8).toUpperCase()}`;
+
+// Backend não tem número sequencial: deriva um código curto do id.
+export const formatOrderCode = (id: string): string =>
+  `FBX-${id.slice(0, 8).toUpperCase()}`;

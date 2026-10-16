@@ -6,6 +6,7 @@ import Badge from "../ui/Badge";
 import SearchField from "../ui/SearchField";
 import { useAuth } from "../../contexts/AuthContext";
 import type { SubmitEvent } from "react";
+import { useCart } from "../../contexts/CartContext";
 
 // TODO: pegar da API
 const categories = [
@@ -15,13 +16,13 @@ const categories = [
   "Colecionáveis",
   "Novidades",
 ];
-const cartCount = 0;
 
 const Header = () => {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const firstName = user?.name.split(" ")[0];
+  const { itemCount } = useCart();
 
   const handleSearch = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -36,7 +37,7 @@ const Header = () => {
   return (
     <header className="bg-card">
       <div className="flex h-7.5 items-center justify-center bg-navy text-[11px] text-ink-muted">
-        Ideias que ganham forma. Descubra, compre e venda impressões 3D.
+        Descubra, compre e venda modelos digitais 3D.
       </div>
 
       <Container className="flex h-20 items-center gap-9">
@@ -47,7 +48,7 @@ const Header = () => {
             name="busca"
             defaultValue={searchParams.get("busca") ?? ""}
             aria-label="Buscar produtos"
-            placeholder="Busque produtos, materiais ou ideias"
+            placeholder="Busque modelos 3D, criadores ou ideias"
           />
         </form>
 
@@ -74,7 +75,7 @@ const Header = () => {
             className="flex items-center gap-1.75"
           >
             <ShoppingBag size={20} />
-            {cartCount > 0 && <Badge>{cartCount}</Badge>}
+            {itemCount > 0 && <Badge>{itemCount}</Badge>}
           </Link>
         </div>
       </Container>

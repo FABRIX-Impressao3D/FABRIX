@@ -14,7 +14,11 @@ const LoginPage = () => {
 
   const navigate = useNavigate();
   const location = useLocation();
-  const passwordReset = Boolean(location.state?.passwordReset);
+  const locationState = location.state as {
+    from?: string;
+    passwordReset?: boolean;
+  } | null;
+  const passwordReset = Boolean(locationState?.passwordReset);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -23,9 +27,11 @@ const LoginPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const from = locationState?.from ?? "/";
+
   if (status === "loading") return null;
 
-  if (status === "authenticated") return <Navigate to="/" replace />;
+  if (status === "authenticated") return <Navigate to={from} replace />;
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -34,7 +40,7 @@ const LoginPage = () => {
 
     try {
       await login(email, password, remember);
-      navigate("/", { replace: true });
+      navigate(from, { replace: true });
     } catch (err) {
       setError(
         getErrorMessage(err, "Não foi possível entrar. Tente novamente."),

@@ -1,0 +1,60 @@
+import { ArrowRight } from "lucide-react";
+import { Link } from "react-router";
+import SectionHeader from "./SectionHeader";
+import decoracao from "../../assets/home/decoracao.jpg";
+import organizacao from "../../assets/home/organizacao.jpg";
+import iluminacao from "../../assets/home/iluminacao.jpg";
+import colecionaveis from "../../assets/home/colecionaveis.jpg";
+
+type HomeCategory = { name: string; image: string; slug?: string };
+
+// TODO: o seeder ainda não tem a categoria "Iluminação" (pendência de backend)
+const homeCategories: HomeCategory[] = [
+  { name: "Decoração", image: decoracao, slug: "casa-decoracao" },
+  { name: "Organização", image: organizacao, slug: "organizacao" },
+  { name: "Iluminação", image: iluminacao },
+  { name: "Colecionáveis", image: colecionaveis, slug: "miniaturas" },
+];
+
+const HomeCategories = () => {
+  return (
+    <section className="flex flex-col gap-6">
+      <SectionHeader
+        title="Categorias de modelos digitais"
+        description="Explore por categoria e encontre o arquivo 3D certo para imprimir."
+      />
+
+      <ul className="grid grid-cols-4 gap-5">
+        {homeCategories.map((category) => (
+          <li key={category.name}>
+            <Link
+              to={
+                category.slug
+                  ? `/catalogo?categoria=${category.slug}`
+                  : "/catalogo"
+              }
+              className="group flex flex-col gap-3"
+            >
+              <img
+                src={category.image}
+                alt=""
+                loading="lazy"
+                className="aspect-305/180 w-full rounded-xl object-cover"
+              />
+              <span className="flex items-center justify-between text-sm font-semibold text-ink">
+                {category.name}
+                <ArrowRight
+                  size={18}
+                  className="text-action transition-transform group-hover:translate-x-0.5"
+                  aria-hidden
+                />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+export default HomeCategories;

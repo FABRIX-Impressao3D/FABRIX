@@ -9,6 +9,9 @@ export const serializePublicDigitalModel = (
 ) => {
   const categories = model.get("categories") as Category[] | undefined;
   const seller = model.get("seller") as User | undefined;
+  const fileFormat = model.fileKey.includes(".")
+    ? model.fileKey.split(".").pop()!.toUpperCase()
+    : null;
 
   return {
     id: model.id,
@@ -25,6 +28,7 @@ export const serializePublicDigitalModel = (
         name: category.name,
         slug: category.slug,
       })) ?? [],
+    fileFormat: fileFormat,
     createdAt: model.createdAt,
     updatedAt: model.updatedAt,
     ...(social ?? {}),

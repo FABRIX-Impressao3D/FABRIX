@@ -21,6 +21,7 @@ export type DigitalModel = {
   thumbnailUrl: string | null;
   status: string;
   categories: CategorySummary[];
+  fileFormat?: string | null;
   createdAt: string;
   updatedAt: string;
   // Resumo social (só nas listagens do catálogo). *ByMe só vem com login.

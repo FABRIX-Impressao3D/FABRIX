@@ -1,0 +1,342 @@
+import { Box, Info, ShoppingBag, Store } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import ProductCard from '../components/catalog/ProductCard'
+import Badge from '../components/ui/Badge'
+import Breadcrumb from '../components/ui/Breadcrumb'
+import Button from '../components/ui/Button'
+import Container from '../components/ui/Container'
+import InfoField from '../components/ui/InfoField'
+import Notice from '../components/ui/Notice'
+import { useAuth } from '../contexts/AuthContext'
+import { useCart } from '../contexts/CartContext'
+import useModel from '../hooks/useModel'
+import useRelatedModels from '../hooks/useRelatedModels'
+import { getErrorMessage } from '../lib/api'
+import { formatPrice } from '../lib/format'
+import { getCreator } from '../services/catalogService'
+import type { Creator } from '../types/catalog'
+
+type Tab = 'description' | 'creator'
+
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'description', label: 'Descrição' },
+  { value: 'creator', label: 'Sobre o criador' },
+]
+
+const ProductPage = () => {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { status } = useAuth()
+  const { cart, addItem } = useCart()
+  const { model, loading, error } = useModel(id)
+  const related = useRelatedModels(model)
+
+  const [tab, setTab] = useState<Tab>('description')
+  const [creator, setCreator] = useState<Creator | null>(null)
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const sellerId = model?.sellerId
+
+  useEffect(() => {
+    if (!sellerId) return
+
+    let active = true
+
+    getCreator(sellerId)
+      .then((data) => {
+        if (active) setCreator(data)
+      })
+      .catch(() => {
+        // a aba "Sobre o criador" mostra a mensagem de indisponível
+      })
+
+    return () => {
+      active = false
+    }
+  }, [sellerId])
+
+  // Descarta o criador de outro produto enquanto o atual carrega.
+  const creatorInfo = creator && creator.id === sellerId ? creator : null
+
+  const inCart = cart?.items.some((item) => item.digitalModel.id === model?.id) ?? false
+
+  const handlePurchase = async (goToCart: boolean) => {
+    if (!model) return
+
+    if (status !== 'authenticated') {
+      navigate('/login', { state: { from: location.pathname } })
+      return
+    }
+
+    if (inCart) {
+      navigate('/carrinho')
+      return
+    }
+
+    setBusy(true)
+    setFeedback(null)
+
+    try {
+      await addItem(model.id)
+      if (goToCart) {
+        navigate('/carrinho')
+      } else {
+        setFeedback({ ok: true, text: 'Modelo adicionado ao carrinho.' })
+      }
+    } catch (err) {
+      setFeedback({
+        ok: false,
+        text: getErrorMessage(err, 'Não foi possível adicionar ao carrinho.'),
+      })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const category = model?.categories[0]
+
+  const breadcrumb = [
+    { label: 'Início', to: '/' },
+    { label: 'Catálogo', to: '/catalogo' },
+    ...(category
+      ? [{ label: category.name, to: `/catalogo?categoria=${category.slug}` }]
+      : []),
+    { label: model?.title ?? 'Modelo' },
+  ]
+
+  return (
+    <Container className="flex flex-col gap-7 pt-9 pb-16">
+      <Breadcrumb items={breadcrumb} />
+
+      {loading && (
+        <p role="status" className="text-sm text-ink-muted">
+          Carregando modelo...
+        </p>
+      )}
+
+      {error && (
+        <p
+          role="alert"
+          className="rounded-lg bg-warning-soft px-4 py-3 text-[13px] font-semibold text-warning"
+        >
+          {error}
+        </p>
+      )}
+
+      {model && (
+        <>
+          <Notice
+            compact
+            icon={<Info size={20} className="text-action" aria-hidden />}
+            title="Este é um modelo digital para impressão 3D"
+          >
+            Nenhum produto físico será enviado. Após aprovação do pagamento, você receberá
+            acesso ao arquivo digital e poderá imprimir em sua própria impressora ou usar a
+            tela “Imprimir meu arquivo” para encaminhar a produção.
+          </Notice>
+
+          <div className="flex items-start gap-12">
+            {/* Imagem */}
+            <div className="flex w-165 shrink-0 flex-col gap-4">
+              <div className="flex h-135 items-center justify-center overflow-hidden rounded-xl bg-blue-soft">
+                {model.thumbnailUrl ? (
+                  <img
+                    src={model.thumbnailUrl}
+                    alt={model.title}
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <Box size={96} className="text-action/40" aria-hidden />
+                )}
+              </div>
+
+              <p className="text-xs text-ink-muted">
+                Prévia ilustrativa de uma possível impressão. A compra inclui apenas o modelo
+                digital.
+              </p>
+            </div>
+
+            {/* Informações e compra */}
+            <div className="flex min-w-0 flex-1 flex-col gap-5">
+              <div>
+                <Badge>Arquivo digital</Badge>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <h1 className="text-4xl leading-[1.45] font-bold text-ink">{model.title}</h1>
+
+                <p className="text-[15px] text-ink-muted">
+                  Modelo 3D para impressão em sua própria impressora ou encaminhamento para
+                  produção.
+                </p>
+
+                <div className="flex items-center gap-2 text-[13px]">
+                  <Store size={17} className="text-ink" aria-hidden />
+                  <span className="text-ink">Vendido por</span>
+                  <Link
+                    to={`/criador/${model.sellerId}`}
+                    className="font-semibold text-action"
+                  >
+                    {model.seller?.name ?? 'Criador'}
+                  </Link>
+                </div>
+              </div>
+
+              <div className="h-px bg-line" />
+
+              <div className="flex flex-col gap-1">
+                <p className="text-4xl leading-[1.45] font-bold text-ink">
+                  {formatPrice(model.priceCents)}
+                </p>
+                <p className="text-[13px] text-ink-muted">
+                  acesso ao arquivo digital após aprovação do pagamento
+                </p>
+                <p className="text-xs text-success">Consulte a licença de uso do modelo</p>
+              </div>
+
+              <div className="flex flex-col gap-3">
+                <p className="text-sm font-semibold text-ink">Arquivo digital</p>
+
+                <dl className="flex flex-col gap-3">
+                  <div className="flex gap-3">
+                    {model.fileFormat && <InfoField label="Formato">{model.fileFormat}</InfoField>}
+                    <InfoField label="Conteúdo">Arquivo 3D</InfoField>
+                  </div>
+                  <div className="flex gap-4">
+                    <InfoField label="Licença">Conforme o anúncio</InfoField>
+                    <InfoField label="Acesso">Após aprovação do pagamento</InfoField>
+                  </div>
+                </dl>
+              </div>
+
+              {feedback && (
+                <p
+                  role={feedback.ok ? 'status' : 'alert'}
+                  className={`rounded-lg px-4 py-3 text-[13px] font-semibold ${
+                    feedback.ok ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'
+                  }`}
+                >
+                  {feedback.text}
+                </p>
+              )}
+
+              <Button
+                fullWidth
+                disabled={busy}
+                icon={<ShoppingBag size={18} aria-hidden />}
+                onClick={() => handlePurchase(false)}
+              >
+                {busy ? 'Adicionando...' : inCart ? 'Ver no carrinho' : 'Adicionar ao carrinho'}
+              </Button>
+
+              <Button
+                variant="secondary"
+                fullWidth
+                disabled={busy}
+                onClick={() => handlePurchase(true)}
+              >
+                Comprar agora
+              </Button>
+
+              {/* Impressão opcional */}
+              <section className="flex flex-col gap-5 rounded-xl border border-line bg-card p-6">
+                <h2 className="text-xl font-semibold text-ink">Impressão opcional</h2>
+
+                <p className="text-[13px] text-ink-muted">
+                  Depois de adquirir o arquivo, imprima por conta própria ou solicite o serviço em
+                  “Imprimir meu arquivo”. O orçamento e a entrega física são separados.
+                </p>
+
+                <div className="flex items-center gap-3">
+                  <dl className="flex flex-1">
+                    <InfoField label="Disponibilidade">Arquivo pronto para download</InfoField>
+                  </dl>
+                  <Button variant="secondary" onClick={() => navigate('/imprimir')}>
+                    Solicitar impressão
+                  </Button>
+                </div>
+
+                <div className="flex items-start justify-between text-[13px] text-ink">
+                  <span>Serviço contratado separadamente</span>
+                  <span className="font-semibold">Sob orçamento</span>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          {/* Abas */}
+          <section className="flex flex-col gap-5 rounded-xl border border-line bg-card p-6">
+            <div role="tablist" className="flex gap-9 text-[15px]">
+              {TABS.map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === item.value}
+                  onClick={() => setTab(item.value)}
+                  className={
+                    tab === item.value
+                      ? 'font-semibold text-action'
+                      : 'text-ink-muted hover:text-ink'
+                  }
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="h-px bg-line" />
+
+            <div role="tabpanel">
+              {tab === 'description' ? (
+                <p className="text-[15px] leading-[1.45] whitespace-pre-line text-ink-muted">
+                  {model.description}
+                </p>
+              ) : creatorInfo ? (
+                <div className="flex flex-col gap-2">
+                  <p className="text-[22px] leading-[1.45] font-semibold text-ink">
+                    {creatorInfo.name}
+                  </p>
+                  <p className="text-[13px] text-ink-muted">
+                    {creatorInfo.followersCount}{' '}
+                    {creatorInfo.followersCount === 1 ? 'seguidor' : 'seguidores'}
+                  </p>
+                  <Link
+                    to={`/criador/${creatorInfo.id}`}
+                    className="text-[13px] font-semibold text-action"
+                  >
+                    Ver perfil do criador →
+                  </Link>
+                </div>
+              ) : (
+                <p className="text-[15px] text-ink-muted">
+                  As informações do criador não estão disponíveis no momento.
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* Sugestões */}
+          {related.length > 0 && (
+            <section className="flex flex-col gap-6">
+              <h2 className="text-[34px] leading-[1.45] font-bold text-ink">
+                Modelos digitais que também podem combinar com você
+              </h2>
+
+              <div className="grid grid-cols-4 gap-5">
+                {related.map((item) => (
+                  <ProductCard key={item.id} model={item} />
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      )}
+    </Container>
+  )
+}
+
+export default ProductPage
