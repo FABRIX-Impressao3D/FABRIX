@@ -1,10 +1,11 @@
 import type { AuthenticatedRequest } from "../middlewares/authMiddleware";
-import { UserService } from "../services/userService";
+import { UserService, type UpdateUserData } from "../services/userService";
 import { BaseController } from "./baseController";
 import { User } from "../models/User";
 import { Request, Response } from "express";
 import { AppError } from "../errors/AppError";
 import {
+  requireCpf,
   requireEmail,
   requireOptionalBoolean,
   requirePassword,
@@ -35,6 +36,12 @@ export class UserController extends BaseController<User> {
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };
+  }
+
+  // Só para o próprio usuário: o CPF não vai para /users/all nem para o
+  // cadastro, que usam o serialize genérico.
+  private serializeSelf(user: User) {
+    return { ...this.serialize(user), cpf: user.cpf };
   }
 
   public create = async (req: Request, res: Response) => {
@@ -86,7 +93,72 @@ export class UserController extends BaseController<User> {
     const user = await this.userService.getById(req.userId);
 
     return res.status(200).json({
-      data: this.serialize(user),
+      data: this.serializeSelf(user),
+    });
+  };
+
+  public updateMe = async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.userId) {
+      throw new AppError("Usuário não autenticado.", 401);
+    }
+
+    const body = req.body as Record<string, unknown>;
+    const allowed = ["name", "phone", "cpf", "newsletter"];
+    const unknown = Object.keys(body).filter((key) => !allowed.includes(key));
+
+    if (unknown.length > 0) {
+      throw new AppError(
+        `Campos não permitidos: ${unknown.join(", ")}. Só é possível alterar nome, telefone, CPF e newsletter.`,
+        400,
+      );
+    }
+
+    const data: UpdateUserData = {};
+
+    if (body.name !== undefined) {
+      const name = requireTrimmedString(
+        body.name,
+        "O nome não pode estar vazio.",
+      );
+      if (name.length > 100) {
+        throw new AppError("O nome pode ter no máximo 100 caracteres.", 400);
+      }
+      data.name = name;
+    }
+
+    if (body.phone !== undefined) {
+      data.phone = requirePhone(
+        body.phone,
+        "Informe um telefone válido com DDD.",
+      );
+    }
+
+    if (body.cpf !== undefined) {
+      // null remove o CPF.
+      data.cpf =
+        body.cpf === null
+          ? null
+          : requireCpf(body.cpf, "Informe um CPF válido.");
+    }
+
+    if (body.newsletter !== undefined) {
+      if (typeof body.newsletter !== "boolean") {
+        throw new AppError(
+          "O campo newsletter deve ser verdadeiro ou falso.",
+          400,
+        );
+      }
+      data.newsletter = body.newsletter;
+    }
+
+    if (Object.keys(data).length === 0) {
+      throw new AppError("Informe ao menos um campo para alterar.", 400);
+    }
+
+    const user = await this.userService.update(req.userId, data);
+
+    return res.status(200).json({
+      data: this.serializeSelf(user),
     });
   };
 }

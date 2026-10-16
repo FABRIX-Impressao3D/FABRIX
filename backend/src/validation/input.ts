@@ -62,6 +62,41 @@ export const requirePhone = (value: unknown, message: string): string => {
   return digits;
 };
 
+// CPF com dígitos verificadores. Aceita máscara ("123.456.789-09") e devolve
+// só os 11 dígitos. Rejeita sequências repetidas ("111.111.111-11").
+export const requireCpf = (value: unknown, message: string): string => {
+  if (typeof value !== "string") {
+    throw new AppError(message, 400);
+  }
+
+  const digits = value.replace(/\D/g, "");
+
+  if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) {
+    throw new AppError(message, 400);
+  }
+
+  const checkDigit = (length: number) => {
+    let sum = 0;
+
+    for (let index = 0; index < length; index += 1) {
+      sum += Number(digits[index]) * (length + 1 - index);
+    }
+
+    const rest = (sum * 10) % 11;
+
+    return rest === 10 ? 0 : rest;
+  };
+
+  if (
+    checkDigit(9) !== Number(digits[9]) ||
+    checkDigit(10) !== Number(digits[10])
+  ) {
+    throw new AppError(message, 400);
+  }
+
+  return digits;
+};
+
 // Ausente (undefined/null) vale `fallback`; qualquer outra coisa além de
 // true/false é erro, para "false" (string) não virar verdadeiro sem querer.
 export const requireOptionalBoolean = (

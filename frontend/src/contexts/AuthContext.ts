@@ -8,6 +8,8 @@ type AuthContextValue = {
   status: AuthStatus;
   login: (email: string, password: string, remember: boolean) => Promise<void>;
   logout: () => Promise<void>;
+  // Atualiza o usuário em memória (ex.: depois de editar o perfil).
+  updateUser: (user: User) => void;
 };
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

@@ -1,8 +1,155 @@
+import { useState, type SubmitEvent } from "react";
 import { Store } from "lucide-react";
 import { Link } from "react-router";
+import Button from "../components/ui/Button";
+import Checkbox from "../components/ui/Checkbox";
 import Notice from "../components/ui/Notice";
 import TextField from "../components/ui/TextField";
 import { useAuth } from "../contexts/AuthContext";
+import { getErrorMessage } from "../lib/api";
+import {
+  formatCpf,
+  formatPhone,
+  isValidCpf,
+  isValidPhone,
+  onlyDigits,
+} from "../lib/format";
+import { updateMe, type UpdateProfilePayload } from "../services/userService";
+import type { User } from "../types/auth";
+
+const PersonalDataForm = ({ user }: { user: User }) => {
+  const { updateUser } = useAuth();
+
+  const [name, setName] = useState(user.name);
+  const [phone, setPhone] = useState(formatPhone(user.phone ?? ""));
+  const [cpf, setCpf] = useState(formatCpf(user.cpf ?? ""));
+  const [newsletter, setNewsletter] = useState(user.newsletter ?? false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+    setSaved(false);
+
+    if (!name.trim()) {
+      setError("O nome não pode estar vazio.");
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      setError("Informe um telefone válido com DDD.");
+      return;
+    }
+    if (cpf && !isValidCpf(cpf)) {
+      setError("Informe um CPF válido.");
+      return;
+    }
+
+    // Envia só o que mudou.
+    const payload: UpdateProfilePayload = {};
+    if (name.trim() !== user.name) payload.name = name.trim();
+    if (onlyDigits(phone) !== (user.phone ?? "")) {
+      payload.phone = onlyDigits(phone);
+    }
+    if (onlyDigits(cpf) !== (user.cpf ?? "")) {
+      payload.cpf = cpf ? onlyDigits(cpf) : null;
+    }
+    if (newsletter !== (user.newsletter ?? false)) {
+      payload.newsletter = newsletter;
+    }
+
+    if (Object.keys(payload).length === 0) {
+      setSaved(true);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const updated = await updateMe(payload);
+      updateUser(updated);
+      setName(updated.name);
+      setPhone(formatPhone(updated.phone ?? ""));
+      setCpf(formatCpf(updated.cpf ?? ""));
+      setNewsletter(updated.newsletter ?? false);
+      setSaved(true);
+    } catch (err) {
+      setError(
+        getErrorMessage(err, "Não foi possível salvar as alterações."),
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-5 rounded-xl border border-line bg-card p-6"
+    >
+      <h2 className="text-xl font-semibold text-ink">Dados pessoais</h2>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-5">
+        <TextField
+          label="Nome completo"
+          autoComplete="name"
+          required
+          maxLength={100}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <TextField label="E-mail" value={user.email} readOnly />
+        <TextField
+          label="Telefone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          maxLength={15}
+          required
+          placeholder="(11) 99999-1234"
+          value={phone}
+          onChange={(e) => setPhone(formatPhone(e.target.value))}
+        />
+        <TextField
+          label="CPF (opcional)"
+          inputMode="numeric"
+          maxLength={14}
+          placeholder="000.000.000-00"
+          value={cpf}
+          onChange={(e) => setCpf(formatCpf(e.target.value))}
+        />
+      </div>
+
+      <Checkbox
+        label="Quero receber novidades e inspirações por e-mail."
+        checked={newsletter}
+        onChange={(e) => setNewsletter(e.target.checked)}
+      />
+
+      {error && (
+        <p
+          role="alert"
+          className="rounded-lg bg-warning-soft px-4 py-3 text-[13px] font-semibold text-warning"
+        >
+          {error}
+        </p>
+      )}
+      {saved && !error && (
+        <p
+          role="status"
+          className="rounded-lg bg-blue-soft px-4 py-3 text-[13px] font-semibold text-navy"
+        >
+          Alterações salvas.
+        </p>
+      )}
+
+      <div>
+        <Button type="submit" disabled={submitting}>
+          {submitting ? "Salvando..." : "Salvar alterações"}
+        </Button>
+      </div>
+    </form>
+  );
+};
 
 const AccountPage = () => {
   const { user } = useAuth();
@@ -20,17 +167,7 @@ const AccountPage = () => {
         </p>
       </div>
 
-      <section className="flex flex-col gap-5 rounded-xl border border-line bg-card p-6">
-        <h2 className="text-xl font-semibold text-ink">Dados pessoais</h2>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-5">
-          <TextField label="Nome completo" value={user.name} readOnly />
-          <TextField label="E-mail" value={user.email} readOnly />
-        </div>
-        {/* TODO: backend sem PATCH /users/me, telefone, CPF e newsletter */}
-        <p className="text-xs text-ink-muted">
-          A edição dos dados pessoais estará disponível em breve.
-        </p>
-      </section>
+      <PersonalDataForm user={user} />
 
       {user.sellerAuthorized && (
         <Notice

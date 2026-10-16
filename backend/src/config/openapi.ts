@@ -80,6 +80,13 @@ export const openApiSpec = {
             description:
               "Só dígitos (DDD + número). Nulo em contas criadas antes do campo existir.",
           },
+          cpf: {
+            type: "string",
+            nullable: true,
+            example: "12345678909",
+            description:
+              "Só dígitos. Aparece apenas para o próprio usuário (login, GET/PATCH /users/me); nunca em /users/all.",
+          },
           newsletter: {
             type: "boolean",
             description: "Aceitou receber novidades por e-mail.",
@@ -397,6 +404,68 @@ export const openApiSpec = {
         responses: {
           200: { description: "Usuário encontrado" },
           401: { description: "Token ausente ou inválido" },
+        },
+      },
+      patch: {
+        tags: ["Users"],
+        summary: "Altera os dados do usuário autenticado",
+        description:
+          "Atualização parcial: envie só o que mudou. E-mail e senha não são alterados aqui. " +
+          "O CPF é opcional (null remove) e único. Mudar newsletter para true registra a data do consentimento.",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                minProperties: 1,
+                properties: {
+                  name: { type: "string", maxLength: 100 },
+                  phone: {
+                    type: "string",
+                    example: "(11) 99999-1234",
+                    description:
+                      "Telefone brasileiro com DDD. Não pode ser removido.",
+                  },
+                  cpf: {
+                    type: "string",
+                    nullable: true,
+                    example: "123.456.789-09",
+                    description:
+                      "CPF válido (aceita máscara; guardado só com dígitos). null remove.",
+                  },
+                  newsletter: { type: "boolean" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: "Usuário atualizado (inclui o CPF)",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    data: { $ref: "#/components/schemas/User" },
+                  },
+                },
+              },
+            },
+          },
+          400: {
+            description: "Campo inválido, não permitido ou body vazio",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+          401: { description: "Token ausente ou inválido" },
+          409: { description: "CPF já está em uso" },
+          429: { description: "Muitas alterações (20 por hora)" },
         },
       },
     },

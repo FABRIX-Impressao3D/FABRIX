@@ -46,6 +46,7 @@ export class AuthController {
           name: user.name,
           email: user.email,
           phone: user.phone,
+          cpf: user.cpf,
           newsletter: user.newsletter,
           sellerAuthorized: user.sellerAuthorized,
           isAdmin: user.isAdmin,
