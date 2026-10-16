@@ -18,6 +18,7 @@ import AccountPage from "../pages/AccountPage";
 import OrdersPage from "../pages/OrdersPage";
 import OrderRedirect from "../components/orders/OrderRedirect";
 import { formatOrderNumber } from "../lib/format";
+import FavoritesPage from "../pages/FavoritesPage";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -65,6 +66,16 @@ export const router = createBrowserRouter([
                         ? formatOrderNumber(params.id)
                         : "Pedido",
                     },
+                  ],
+                },
+              },
+              {
+                path: "favoritos",
+                element: <FavoritesPage />,
+                handle: {
+                  crumbs: () => [
+                    { label: "Minha conta", to: "/conta" },
+                    { label: "Favoritos" },
                   ],
                 },
               },

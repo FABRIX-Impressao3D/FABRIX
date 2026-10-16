@@ -1,111 +1,116 @@
-import { Box, Info, ShoppingBag, Store } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import ProductCard from '../components/catalog/ProductCard'
-import Badge from '../components/ui/Badge'
-import Breadcrumb from '../components/ui/Breadcrumb'
-import Button from '../components/ui/Button'
-import Container from '../components/ui/Container'
-import InfoField from '../components/ui/InfoField'
-import Notice from '../components/ui/Notice'
-import { useAuth } from '../contexts/AuthContext'
-import { useCart } from '../contexts/CartContext'
-import useModel from '../hooks/useModel'
-import useRelatedModels from '../hooks/useRelatedModels'
-import { getErrorMessage } from '../lib/api'
-import { formatPrice } from '../lib/format'
-import { getCreator } from '../services/catalogService'
-import type { Creator } from '../types/catalog'
+import { Box, Info, ShoppingBag, Store } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+import ProductCard from "../components/catalog/ProductCard";
+import Badge from "../components/ui/Badge";
+import Breadcrumb from "../components/ui/Breadcrumb";
+import Button from "../components/ui/Button";
+import Container from "../components/ui/Container";
+import InfoField from "../components/ui/InfoField";
+import Notice from "../components/ui/Notice";
+import { useAuth } from "../contexts/AuthContext";
+import { useCart } from "../contexts/CartContext";
+import useModel from "../hooks/useModel";
+import useRelatedModels from "../hooks/useRelatedModels";
+import { getErrorMessage } from "../lib/api";
+import { formatPrice } from "../lib/format";
+import { getCreator } from "../services/catalogService";
+import type { Creator } from "../types/catalog";
+import FavoriteButton from "../components/catalog/FavoriteButton";
 
-type Tab = 'description' | 'creator'
+type Tab = "description" | "creator";
 
 const TABS: { value: Tab; label: string }[] = [
-  { value: 'description', label: 'Descrição' },
-  { value: 'creator', label: 'Sobre o criador' },
-]
+  { value: "description", label: "Descrição" },
+  { value: "creator", label: "Sobre o criador" },
+];
 
 const ProductPage = () => {
-  const { id } = useParams()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const { status } = useAuth()
-  const { cart, addItem } = useCart()
-  const { model, loading, error } = useModel(id)
-  const related = useRelatedModels(model)
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { status } = useAuth();
+  const { cart, addItem } = useCart();
+  const { model, loading, error } = useModel(id);
+  const related = useRelatedModels(model);
 
-  const [tab, setTab] = useState<Tab>('description')
-  const [creator, setCreator] = useState<Creator | null>(null)
-  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [tab, setTab] = useState<Tab>("description");
+  const [creator, setCreator] = useState<Creator | null>(null);
+  const [feedback, setFeedback] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const sellerId = model?.sellerId
+  const sellerId = model?.sellerId;
 
   useEffect(() => {
-    if (!sellerId) return
+    if (!sellerId) return;
 
-    let active = true
+    let active = true;
 
     getCreator(sellerId)
       .then((data) => {
-        if (active) setCreator(data)
+        if (active) setCreator(data);
       })
       .catch(() => {
         // a aba "Sobre o criador" mostra a mensagem de indisponível
-      })
+      });
 
     return () => {
-      active = false
-    }
-  }, [sellerId])
+      active = false;
+    };
+  }, [sellerId]);
 
   // Descarta o criador de outro produto enquanto o atual carrega.
-  const creatorInfo = creator && creator.id === sellerId ? creator : null
+  const creatorInfo = creator && creator.id === sellerId ? creator : null;
 
-  const inCart = cart?.items.some((item) => item.digitalModel.id === model?.id) ?? false
+  const inCart =
+    cart?.items.some((item) => item.digitalModel.id === model?.id) ?? false;
 
   const handlePurchase = async (goToCart: boolean) => {
-    if (!model) return
+    if (!model) return;
 
-    if (status !== 'authenticated') {
-      navigate('/login', { state: { from: location.pathname } })
-      return
+    if (status !== "authenticated") {
+      navigate("/login", { state: { from: location.pathname } });
+      return;
     }
 
     if (inCart) {
-      navigate('/carrinho')
-      return
+      navigate("/carrinho");
+      return;
     }
 
-    setBusy(true)
-    setFeedback(null)
+    setBusy(true);
+    setFeedback(null);
 
     try {
-      await addItem(model.id)
+      await addItem(model.id);
       if (goToCart) {
-        navigate('/carrinho')
+        navigate("/carrinho");
       } else {
-        setFeedback({ ok: true, text: 'Modelo adicionado ao carrinho.' })
+        setFeedback({ ok: true, text: "Modelo adicionado ao carrinho." });
       }
     } catch (err) {
       setFeedback({
         ok: false,
-        text: getErrorMessage(err, 'Não foi possível adicionar ao carrinho.'),
-      })
+        text: getErrorMessage(err, "Não foi possível adicionar ao carrinho."),
+      });
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
-  const category = model?.categories[0]
+  const category = model?.categories[0];
 
   const breadcrumb = [
-    { label: 'Início', to: '/' },
-    { label: 'Catálogo', to: '/catalogo' },
+    { label: "Início", to: "/" },
+    { label: "Catálogo", to: "/catalogo" },
     ...(category
       ? [{ label: category.name, to: `/catalogo?categoria=${category.slug}` }]
       : []),
-    { label: model?.title ?? 'Modelo' },
-  ]
+    { label: model?.title ?? "Modelo" },
+  ];
 
   return (
     <Container className="flex flex-col gap-7 pt-9 pb-16">
@@ -133,9 +138,10 @@ const ProductPage = () => {
             icon={<Info size={20} className="text-action" aria-hidden />}
             title="Este é um modelo digital para impressão 3D"
           >
-            Nenhum produto físico será enviado. Após aprovação do pagamento, você receberá
-            acesso ao arquivo digital e poderá imprimir em sua própria impressora ou usar a
-            tela “Imprimir meu arquivo” para encaminhar a produção.
+            Nenhum produto físico será enviado. Após aprovação do pagamento,
+            você receberá acesso ao arquivo digital e poderá imprimir em sua
+            própria impressora ou usar a tela “Imprimir meu arquivo” para
+            encaminhar a produção.
           </Notice>
 
           <div className="flex items-start gap-12">
@@ -154,8 +160,8 @@ const ProductPage = () => {
               </div>
 
               <p className="text-xs text-ink-muted">
-                Prévia ilustrativa de uma possível impressão. A compra inclui apenas o modelo
-                digital.
+                Prévia ilustrativa de uma possível impressão. A compra inclui
+                apenas o modelo digital.
               </p>
             </div>
 
@@ -166,11 +172,13 @@ const ProductPage = () => {
               </div>
 
               <div className="flex flex-col gap-2">
-                <h1 className="text-4xl leading-[1.45] font-bold text-ink">{model.title}</h1>
+                <h1 className="text-4xl leading-[1.45] font-bold text-ink">
+                  {model.title}
+                </h1>
 
                 <p className="text-[15px] text-ink-muted">
-                  Modelo 3D para impressão em sua própria impressora ou encaminhamento para
-                  produção.
+                  Modelo 3D para impressão em sua própria impressora ou
+                  encaminhamento para produção.
                 </p>
 
                 <div className="flex items-center gap-2 text-[13px]">
@@ -180,7 +188,7 @@ const ProductPage = () => {
                     to={`/criador/${model.sellerId}`}
                     className="font-semibold text-action"
                   >
-                    {model.seller?.name ?? 'Criador'}
+                    {model.seller?.name ?? "Criador"}
                   </Link>
                 </div>
               </div>
@@ -194,29 +202,39 @@ const ProductPage = () => {
                 <p className="text-[13px] text-ink-muted">
                   acesso ao arquivo digital após aprovação do pagamento
                 </p>
-                <p className="text-xs text-success">Consulte a licença de uso do modelo</p>
+                <p className="text-xs text-success">
+                  Consulte a licença de uso do modelo
+                </p>
               </div>
 
               <div className="flex flex-col gap-3">
-                <p className="text-sm font-semibold text-ink">Arquivo digital</p>
+                <p className="text-sm font-semibold text-ink">
+                  Arquivo digital
+                </p>
 
                 <dl className="flex flex-col gap-3">
                   <div className="flex gap-3">
-                    {model.fileFormat && <InfoField label="Formato">{model.fileFormat}</InfoField>}
+                    {model.fileFormat && (
+                      <InfoField label="Formato">{model.fileFormat}</InfoField>
+                    )}
                     <InfoField label="Conteúdo">Arquivo 3D</InfoField>
                   </div>
                   <div className="flex gap-4">
                     <InfoField label="Licença">Conforme o anúncio</InfoField>
-                    <InfoField label="Acesso">Após aprovação do pagamento</InfoField>
+                    <InfoField label="Acesso">
+                      Após aprovação do pagamento
+                    </InfoField>
                   </div>
                 </dl>
               </div>
 
               {feedback && (
                 <p
-                  role={feedback.ok ? 'status' : 'alert'}
+                  role={feedback.ok ? "status" : "alert"}
                   className={`rounded-lg px-4 py-3 text-[13px] font-semibold ${
-                    feedback.ok ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'
+                    feedback.ok
+                      ? "bg-success-soft text-success"
+                      : "bg-warning-soft text-warning"
                   }`}
                 >
                   {feedback.text}
@@ -229,7 +247,11 @@ const ProductPage = () => {
                 icon={<ShoppingBag size={18} aria-hidden />}
                 onClick={() => handlePurchase(false)}
               >
-                {busy ? 'Adicionando...' : inCart ? 'Ver no carrinho' : 'Adicionar ao carrinho'}
+                {busy
+                  ? "Adicionando..."
+                  : inCart
+                    ? "Ver no carrinho"
+                    : "Adicionar ao carrinho"}
               </Button>
 
               <Button
@@ -241,20 +263,30 @@ const ProductPage = () => {
                 Comprar agora
               </Button>
 
+              <FavoriteButton digitalModelId={model.id} />
+
               {/* Impressão opcional */}
               <section className="flex flex-col gap-5 rounded-xl border border-line bg-card p-6">
-                <h2 className="text-xl font-semibold text-ink">Impressão opcional</h2>
+                <h2 className="text-xl font-semibold text-ink">
+                  Impressão opcional
+                </h2>
 
                 <p className="text-[13px] text-ink-muted">
-                  Depois de adquirir o arquivo, imprima por conta própria ou solicite o serviço em
-                  “Imprimir meu arquivo”. O orçamento e a entrega física são separados.
+                  Depois de adquirir o arquivo, imprima por conta própria ou
+                  solicite o serviço em “Imprimir meu arquivo”. O orçamento e a
+                  entrega física são separados.
                 </p>
 
                 <div className="flex items-center gap-3">
                   <dl className="flex flex-1">
-                    <InfoField label="Disponibilidade">Arquivo pronto para download</InfoField>
+                    <InfoField label="Disponibilidade">
+                      Arquivo pronto para download
+                    </InfoField>
                   </dl>
-                  <Button variant="secondary" onClick={() => navigate('/imprimir')}>
+                  <Button
+                    variant="secondary"
+                    onClick={() => navigate("/imprimir")}
+                  >
                     Solicitar impressão
                   </Button>
                 </div>
@@ -279,8 +311,8 @@ const ProductPage = () => {
                   onClick={() => setTab(item.value)}
                   className={
                     tab === item.value
-                      ? 'font-semibold text-action'
-                      : 'text-ink-muted hover:text-ink'
+                      ? "font-semibold text-action"
+                      : "text-ink-muted hover:text-ink"
                   }
                 >
                   {item.label}
@@ -291,7 +323,7 @@ const ProductPage = () => {
             <div className="h-px bg-line" />
 
             <div role="tabpanel">
-              {tab === 'description' ? (
+              {tab === "description" ? (
                 <p className="text-[15px] leading-[1.45] whitespace-pre-line text-ink-muted">
                   {model.description}
                 </p>
@@ -301,8 +333,10 @@ const ProductPage = () => {
                     {creatorInfo.name}
                   </p>
                   <p className="text-[13px] text-ink-muted">
-                    {creatorInfo.followersCount}{' '}
-                    {creatorInfo.followersCount === 1 ? 'seguidor' : 'seguidores'}
+                    {creatorInfo.followersCount}{" "}
+                    {creatorInfo.followersCount === 1
+                      ? "seguidor"
+                      : "seguidores"}
                   </p>
                   <Link
                     to={`/criador/${creatorInfo.id}`}
@@ -336,7 +370,7 @@ const ProductPage = () => {
         </>
       )}
     </Container>
-  )
-}
+  );
+};
 
-export default ProductPage
+export default ProductPage;

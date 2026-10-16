@@ -53,3 +53,9 @@ export type Creator = {
   name: string;
   followersCount: number;
 };
+
+export type InteractionState = {
+  likesCount: number;
+  liked: boolean;
+  favorited: boolean;
+};
