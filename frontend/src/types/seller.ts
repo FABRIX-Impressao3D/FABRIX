@@ -35,3 +35,12 @@ export type Sale = {
   availableAt: string | null;
   status: SaleStatus;
 };
+
+export type ModelPayload = {
+  title: string;
+  description: string;
+  priceCents: number;
+  categoryIds: string[];
+  fileKey?: string;
+  thumbnailKey?: string;
+};

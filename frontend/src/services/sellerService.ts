@@ -1,6 +1,7 @@
 import api from "../lib/api";
 import type { Pagination } from "../types/catalog";
 import type {
+  ModelPayload,
   ModelStatus,
   Sale,
   SellerBalance,
@@ -49,6 +50,40 @@ export const updateModelStatus = async (
   const { data } = await api.patch<{ data: SellerModel }>(
     `/digital-models/${id}`,
     { status },
+  );
+  return data.data;
+};
+
+const uploadFile = async <T>(path: string, file: File): Promise<T> => {
+  const body = new FormData();
+  body.append("file", file);
+  const { data } = await api.post<{ data: T }>(path, body);
+  return data.data;
+};
+
+export const uploadModelFile = async (file: File): Promise<string> =>
+  (await uploadFile<{ fileKey: string }>("/uploads/model", file)).fileKey;
+
+export const uploadThumbnail = async (file: File): Promise<string> =>
+  (await uploadFile<{ fileKey: string }>("/uploads/thumbnail", file)).fileKey;
+
+export const createModel = async (
+  payload: ModelPayload & { fileKey: string },
+): Promise<SellerModel> => {
+  const { data } = await api.post<{ data: SellerModel }>(
+    "/digital-models",
+    payload,
+  );
+  return data.data;
+};
+
+export const updateModel = async (
+  id: string,
+  payload: Partial<ModelPayload>,
+): Promise<SellerModel> => {
+  const { data } = await api.patch<{ data: SellerModel }>(
+    `/digital-models/${id}`,
+    payload,
   );
   return data.data;
 };
