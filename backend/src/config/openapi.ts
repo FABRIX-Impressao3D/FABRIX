@@ -73,6 +73,13 @@ export const openApiSpec = {
           id: { type: "string", format: "uuid" },
           name: { type: "string", example: "Ana Silva" },
           email: { type: "string", format: "email" },
+          phone: {
+            type: "string",
+            nullable: true,
+            example: "11999991234",
+            description:
+              "Só dígitos (DDD + número). Nulo em contas criadas antes do campo existir.",
+          },
           sellerAuthorized: { type: "boolean" },
           isAdmin: { type: "boolean" },
           createdAt: { type: "string", format: "date-time" },
@@ -339,10 +346,16 @@ export const openApiSpec = {
             "application/json": {
               schema: {
                 type: "object",
-                required: ["name", "email", "password"],
+                required: ["name", "email", "phone", "password"],
                 properties: {
                   name: { type: "string" },
                   email: { type: "string", format: "email" },
+                  phone: {
+                    type: "string",
+                    example: "(11) 99999-1234",
+                    description:
+                      "Telefone brasileiro com DDD (10 ou 11 dígitos). Aceita máscara e +55; é guardado só com dígitos.",
+                  },
                   password: {
                     type: "string",
                     format: "password",

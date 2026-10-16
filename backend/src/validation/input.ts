@@ -38,6 +38,30 @@ export const requireEmail = (value: unknown, message: string): string => {
   return normalizedValue;
 };
 
+// Telefone brasileiro com DDD. Aceita máscara ("(11) 99999-1234"), "+55" e
+// espaços; devolve só os dígitos (10 fixo ou 11 celular).
+export const requirePhone = (value: unknown, message: string): string => {
+  if (typeof value !== "string") {
+    throw new AppError(message, 400);
+  }
+
+  let digits = value.replace(/\D/g, "");
+
+  if (digits.length > 11 && digits.startsWith("55")) {
+    digits = digits.slice(2);
+  }
+
+  const validDdd = /^[1-9][1-9]/.test(digits);
+  const validLength =
+    digits.length === 10 || (digits.length === 11 && digits[2] === "9");
+
+  if (!validDdd || !validLength) {
+    throw new AppError(message, 400);
+  }
+
+  return digits;
+};
+
 export const requirePassword = (value: unknown, message: string): string => {
   // Sem trim: espaços podem fazer parte da senha.
   if (typeof value !== "string" || value.length < 8 || value.length > 72) {

@@ -7,6 +7,7 @@ import { AppError } from "../errors/AppError";
 import {
   requireEmail,
   requirePassword,
+  requirePhone,
   requireTrimmedString,
 } from "../validation/input";
 
@@ -26,6 +27,7 @@ export class UserController extends BaseController<User> {
       id: user.id,
       name: user.name,
       email: user.email,
+      phone: user.phone,
       sellerAuthorized: user.sellerAuthorized,
       isAdmin: user.isAdmin,
       createdAt: user.createdAt,
@@ -34,7 +36,7 @@ export class UserController extends BaseController<User> {
   }
 
   public create = async (req: Request, res: Response) => {
-    const { name, email, password } = req.body;
+    const { name, email, phone, password } = req.body;
 
     const normalizedName = requireTrimmedString(
       name,
@@ -46,6 +48,11 @@ export class UserController extends BaseController<User> {
 
     const normalizedEmail = requireEmail(email, "Informe um e-mail válido.");
 
+    const normalizedPhone = requirePhone(
+      phone,
+      "Informe um telefone válido com DDD.",
+    );
+
     const normalizedPassword = requirePassword(
       password,
       "A senha deve ter entre 8 e 72 caracteres.",
@@ -54,6 +61,7 @@ export class UserController extends BaseController<User> {
     const user = await this.userService.create({
       name: normalizedName,
       email: normalizedEmail,
+      phone: normalizedPhone,
       password: normalizedPassword,
     });
 

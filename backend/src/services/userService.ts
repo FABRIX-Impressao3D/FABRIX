@@ -8,6 +8,7 @@ interface CreateUserData {
   name: string;
   email: string;
   password: string;
+  phone: string;
 }
 
 export class UserService extends BaseService<User> {
@@ -30,6 +31,7 @@ export class UserService extends BaseService<User> {
       return await User.create({
         name: data.name,
         email: data.email,
+        phone: data.phone,
         passwordHash,
       });
     } catch (error) {
