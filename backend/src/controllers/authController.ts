@@ -4,6 +4,7 @@ import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import {
   requireEmail,
+  requireOptionalBoolean,
   requirePassword,
   requireTrimmedString,
 } from "../validation/input";
@@ -24,9 +25,17 @@ export class AuthController {
       throw new AppError("E-mail e senha são obrigatórios.", 400);
     }
 
+    // Ausente = true, como era antes do campo existir.
+    const remember = requireOptionalBoolean(
+      req.body?.remember,
+      "O campo remember deve ser verdadeiro ou falso.",
+      true,
+    );
+
     const { user, tokens } = await this.authService.login({
       email: email.trim().toLowerCase(),
       password,
+      remember,
     });
 
     res.status(200).json({

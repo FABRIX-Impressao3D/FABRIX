@@ -197,6 +197,11 @@ export const env = {
   trustProxyHops: getTrustProxyHops(),
   jwtAccessTokenTtl: getTokenTtl("JWT_ACCESS_TOKEN_TTL", "15m"),
   jwtRefreshTokenTtlDays: getPositiveInteger("JWT_REFRESH_TOKEN_TTL_DAYS", 30),
+  // Sessão sem "manter conectado".
+  jwtRefreshTokenShortTtlHours: getPositiveInteger(
+    "JWT_REFRESH_TOKEN_SHORT_TTL_HOURS",
+    24,
+  ),
   orderPendingTtlMinutes: getPositiveInteger("ORDER_PENDING_TTL_MINUTES", 60),
   platformCommissionBps: getIntegerInRange(
     "PLATFORM_COMMISSION_BPS",

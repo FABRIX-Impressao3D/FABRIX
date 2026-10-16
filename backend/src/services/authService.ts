@@ -14,6 +14,8 @@ import { User } from "../models/User";
 interface LoginData {
   email: string;
   password: string;
+  // true = sessão longa (JWT_REFRESH_TOKEN_TTL_DAYS); false = curta.
+  remember: boolean;
 }
 
 export interface AuthTokens {
@@ -30,7 +32,8 @@ type RefreshOutcome =
 const REFRESH_TOKEN_BYTES = 48;
 const PASSWORD_RESET_TOKEN_BYTES = 48;
 const MINUTE_IN_MS = 60 * 1000;
-const DAY_IN_MS = 24 * 60 * 60 * 1000;
+const HOUR_IN_MS = 60 * 60 * 1000;
+const DAY_IN_MS = 24 * HOUR_IN_MS;
 
 const hashToken = (token: string): string =>
   createHash("sha256").update(token).digest("hex");
@@ -61,6 +64,7 @@ export class AuthService {
     const { token: refreshToken } = await this.issueRefreshToken(
       user.id,
       randomUUID(),
+      data.remember,
     );
 
     const tokens: AuthTokens = {
@@ -109,6 +113,9 @@ export class AuthService {
         const next = await this.issueRefreshToken(
           current.userId,
           current.familyId,
+          // A rotação mantém o tipo de sessão escolhido no login: sem isso
+          // uma sessão curta viraria longa na primeira renovação.
+          current.remember,
           transaction,
         );
 
@@ -281,6 +288,7 @@ export class AuthService {
   private async issueRefreshToken(
     userId: string,
     familyId: string,
+    remember: boolean,
     transaction?: Transaction,
   ) {
     const token = randomBytes(REFRESH_TOKEN_BYTES).toString("base64url");
@@ -290,8 +298,12 @@ export class AuthService {
         userId,
         familyId,
         tokenHash: hashToken(token),
+        remember,
         expiresAt: new Date(
-          Date.now() + env.jwtRefreshTokenTtlDays * DAY_IN_MS,
+          Date.now() +
+            (remember
+              ? env.jwtRefreshTokenTtlDays * DAY_IN_MS
+              : env.jwtRefreshTokenShortTtlHours * HOUR_IN_MS),
         ),
       },
       { transaction },

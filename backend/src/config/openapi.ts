@@ -128,6 +128,12 @@ export const openApiSpec = {
                 properties: {
                   email: { type: "string", format: "email" },
                   password: { type: "string", format: "password" },
+                  remember: {
+                    type: "boolean",
+                    default: true,
+                    description:
+                      "\"Manter conectado\". true: sessão de JWT_REFRESH_TOKEN_TTL_DAYS dias (padrão 30). false: sessão curta de JWT_REFRESH_TOKEN_SHORT_TTL_HOURS horas (padrão 24). A renovação mantém a duração escolhida.",
+                  },
                 },
               },
             },

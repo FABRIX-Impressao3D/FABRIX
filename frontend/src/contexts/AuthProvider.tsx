@@ -59,6 +59,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
       const { data } = await api.post<{ data: LoginReponse }>("/auth/login", {
         email,
         password,
+        remember,
       });
       const { user: loggedUser, ...tokens } = data.data;
       tokenStorage.setTokens(tokens, remember);

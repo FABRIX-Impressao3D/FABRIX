@@ -7,6 +7,7 @@ interface AuthRefreshTokenAttributes {
   familyId: string;
   tokenHash: string;
   expiresAt: Date;
+  remember: boolean;
   revokedAt: Date | null;
   replacedByTokenId: string | null;
   createdAt: Date;
@@ -14,7 +15,7 @@ interface AuthRefreshTokenAttributes {
 
 type AuthRefreshTokenCreationAttributes = Optional<
   AuthRefreshTokenAttributes,
-  "id" | "revokedAt" | "replacedByTokenId" | "createdAt"
+  "id" | "remember" | "revokedAt" | "replacedByTokenId" | "createdAt"
 >;
 
 export class AuthRefreshToken
@@ -26,6 +27,7 @@ export class AuthRefreshToken
   declare familyId: string;
   declare tokenHash: string;
   declare expiresAt: Date;
+  declare remember: boolean;
   declare revokedAt: Date | null;
   declare replacedByTokenId: string | null;
   declare createdAt: Date;
@@ -59,6 +61,11 @@ AuthRefreshToken.init(
       type: DataTypes.DATE,
       allowNull: false,
       field: "expires_at",
+    },
+    remember: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
     },
     revokedAt: {
       type: DataTypes.DATE,
