@@ -16,3 +16,11 @@ export const formatOrderNumber = (id: string): string =>
 // Backend não tem número sequencial: deriva um código curto do id.
 export const formatOrderCode = (id: string): string =>
   `FBX-${id.slice(0, 8).toUpperCase()}`;
+
+export const getInitials = (name: string): string =>
+  name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");

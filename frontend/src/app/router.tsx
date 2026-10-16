@@ -19,6 +19,9 @@ import OrdersPage from "../pages/OrdersPage";
 import OrderRedirect from "../components/orders/OrderRedirect";
 import { formatOrderNumber } from "../lib/format";
 import FavoritesPage from "../pages/FavoritesPage";
+import RequireSeller from "../components/auth/RequireSeller";
+import SellerLayout from "../layouts/SellerLayout";
+import SellerOverviewPage from "../pages/SellerOverviewPage";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -78,6 +81,21 @@ export const router = createBrowserRouter([
                     { label: "Favoritos" },
                   ],
                 },
+              },
+            ],
+          },
+          {
+            element: <RequireSeller />,
+            children: [
+              {
+                element: <SellerLayout />,
+                children: [
+                  {
+                    path: "vendedor",
+                    element: <SellerOverviewPage />,
+                    handle: { crumbs: () => [{ label: "Painel do vendedor" }] },
+                  },
+                ],
               },
             ],
           },
