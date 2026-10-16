@@ -178,6 +178,23 @@ export const marketplaceSchemas = {
       fileFormat: nullable({ type: "string", example: "STL" }),
       createdAt: dateTime,
       updatedAt: dateTime,
+      likesCount: {
+        type: "integer",
+        description: "Presente apenas em GET /api/digital-models e /{id}.",
+      },
+      favoritesCount: { type: "integer" },
+      commentsCount: {
+        type: "integer",
+        description: "Só comentários ativos (não ocultos nem apagados).",
+      },
+      likedByMe: {
+        type: "boolean",
+        description: "Só vem quando a requisição tem token válido.",
+      },
+      favoritedByMe: {
+        type: "boolean",
+        description: "Só vem quando a requisição tem token válido.",
+      },
     },
   },
   SellerDigitalModel: {
@@ -624,7 +641,8 @@ export const marketplacePaths = {
           name: "category",
           in: "query",
           schema: { type: "string" },
-          description: "Slug da categoria.",
+          description:
+            "Slug de uma ou mais categorias, separados por vírgula (ex.: miniaturas,cosplay). Retorna modelos de qualquer uma delas (máx. 10).",
         },
         {
           name: "minPrice",

@@ -38,6 +38,92 @@ export const requireEmail = (value: unknown, message: string): string => {
   return normalizedValue;
 };
 
+// Telefone brasileiro com DDD. Aceita máscara ("(11) 99999-1234"), "+55" e
+// espaços; devolve só os dígitos (10 fixo ou 11 celular).
+export const requirePhone = (value: unknown, message: string): string => {
+  if (typeof value !== "string") {
+    throw new AppError(message, 400);
+  }
+
+  let digits = value.replace(/\D/g, "");
+
+  if (digits.length > 11 && digits.startsWith("55")) {
+    digits = digits.slice(2);
+  }
+
+  const validDdd = /^[1-9][1-9]/.test(digits);
+  const validLength =
+    digits.length === 10 || (digits.length === 11 && digits[2] === "9");
+
+  if (!validDdd || !validLength) {
+    throw new AppError(message, 400);
+  }
+
+  return digits;
+};
+
+// CPF com dígitos verificadores. Aceita máscara ("123.456.789-09") e devolve
+// só os 11 dígitos. Rejeita sequências repetidas ("111.111.111-11").
+export const requireCpf = (value: unknown, message: string): string => {
+  if (typeof value !== "string") {
+    throw new AppError(message, 400);
+  }
+
+  const digits = value.replace(/\D/g, "");
+
+  if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) {
+    throw new AppError(message, 400);
+  }
+
+  const checkDigit = (length: number) => {
+    let sum = 0;
+
+    for (let index = 0; index < length; index += 1) {
+      sum += Number(digits[index]) * (length + 1 - index);
+    }
+
+    const rest = (sum * 10) % 11;
+
+    return rest === 10 ? 0 : rest;
+  };
+
+  if (
+    checkDigit(9) !== Number(digits[9]) ||
+    checkDigit(10) !== Number(digits[10])
+  ) {
+    throw new AppError(message, 400);
+  }
+
+  return digits;
+};
+
+// Ausente (undefined/null) vale `fallback`; qualquer outra coisa além de
+// true/false é erro, para "false" (string) não virar verdadeiro sem querer.
+export const requireOptionalBoolean = (
+  value: unknown,
+  message: string,
+  fallback = false,
+): boolean => {
+  if (value === undefined || value === null) {
+    return fallback;
+  }
+
+  if (typeof value !== "boolean") {
+    throw new AppError(message, 400);
+  }
+
+  return value;
+};
+
+export const requirePassword = (value: unknown, message: string): string => {
+  // Sem trim: espaços podem fazer parte da senha.
+  if (typeof value !== "string" || value.length < 8 || value.length > 72) {
+    throw new AppError(message, 400);
+  }
+
+  return value;
+};
+
 export const requireOptionalUrl = (
   value: unknown,
   message: string,

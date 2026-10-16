@@ -1,11 +1,95 @@
+import { col, fn, FindOptions } from "sequelize";
 import { AppError } from "../errors/AppError";
 import { DigitalModel } from "../models/DigitalModel";
 import { ModelFavorite } from "../models/ModelFavorite";
 import { ModelLike } from "../models/ModelLike";
+import { ModelComment } from "../models/ModelComment";
 import { Category } from "../models/Category";
 import { User } from "../models/User";
 
+export interface ModelSocialSummary {
+  likesCount: number;
+  favoritesCount: number;
+  commentsCount: number;
+  // Só preenchidos quando há usuário logado.
+  likedByMe?: boolean;
+  favoritedByMe?: boolean;
+}
+
+type CountRow = { digitalModelId: string; total: string };
+
+const toCountMap = (rows: CountRow[]) =>
+  new Map(rows.map((row) => [row.digitalModelId, Number(row.total)]));
+
 export class ModelInteractionService {
+  // Resumo social de vários modelos de uma vez (uma consulta por tipo, não
+  // por modelo). Usado nas listagens do catálogo.
+  public async getSocialSummaries(
+    digitalModelIds: string[],
+    userId?: string,
+  ): Promise<Map<string, ModelSocialSummary>> {
+    const summaries = new Map<string, ModelSocialSummary>();
+
+    if (digitalModelIds.length === 0) {
+      return summaries;
+    }
+
+    const countOptions: Pick<FindOptions, "attributes" | "group" | "raw"> = {
+      attributes: ["digitalModelId", [fn("COUNT", col("*")), "total"]],
+      group: ["digital_model_id"],
+      raw: true,
+    };
+
+    const [likes, favorites, comments, myLikes, myFavorites] =
+      await Promise.all([
+        ModelLike.findAll({
+          ...countOptions,
+          where: { digitalModelId: digitalModelIds },
+        }) as unknown as Promise<CountRow[]>,
+        ModelFavorite.findAll({
+          ...countOptions,
+          where: { digitalModelId: digitalModelIds },
+        }) as unknown as Promise<CountRow[]>,
+        ModelComment.findAll({
+          ...countOptions,
+          where: { digitalModelId: digitalModelIds, status: "active" },
+        }) as unknown as Promise<CountRow[]>,
+        userId
+          ? ModelLike.findAll({
+              attributes: ["digitalModelId"],
+              where: { userId, digitalModelId: digitalModelIds },
+              raw: true,
+            })
+          : Promise.resolve([]),
+        userId
+          ? ModelFavorite.findAll({
+              attributes: ["digitalModelId"],
+              where: { userId, digitalModelId: digitalModelIds },
+              raw: true,
+            })
+          : Promise.resolve([]),
+      ]);
+
+    const likesCount = toCountMap(likes);
+    const favoritesCount = toCountMap(favorites);
+    const commentsCount = toCountMap(comments);
+    const liked = new Set(myLikes.map((row) => row.digitalModelId));
+    const favorited = new Set(myFavorites.map((row) => row.digitalModelId));
+
+    for (const id of digitalModelIds) {
+      summaries.set(id, {
+        likesCount: likesCount.get(id) ?? 0,
+        favoritesCount: favoritesCount.get(id) ?? 0,
+        commentsCount: commentsCount.get(id) ?? 0,
+        ...(userId
+          ? { likedByMe: liked.has(id), favoritedByMe: favorited.has(id) }
+          : {}),
+      });
+    }
+
+    return summaries;
+  }
+
   private async ensurePublishedModel(digitalModelId: string) {
     const model = await DigitalModel.findOne({
       where: {

@@ -8,7 +8,18 @@ interface CreateUserData {
   name: string;
   email: string;
   password: string;
+  phone: string;
+  newsletter: boolean;
 }
+
+export interface UpdateUserData {
+  name?: string;
+  phone?: string;
+  cpf?: string | null;
+  newsletter?: boolean;
+}
+
+const cpfInUse = () => new AppError("Este CPF já está em uso.", 409);
 
 export class UserService extends BaseService<User> {
   constructor() {
@@ -30,11 +41,48 @@ export class UserService extends BaseService<User> {
       return await User.create({
         name: data.name,
         email: data.email,
+        phone: data.phone,
+        newsletter: data.newsletter,
+        newsletterConsentAt: data.newsletter ? new Date() : null,
         passwordHash,
       });
     } catch (error) {
       if (error instanceof UniqueConstraintError) {
         throw new AppError("Este e-mail já está em uso.", 409);
+      }
+
+      throw error;
+    }
+  }
+
+  // Atualiza só os campos informados. O consentimento de novidades registra
+  // a data na transição para "aceito" e a limpa ao revogar; reenviar o
+  // mesmo valor não mexe na data original.
+  public async update(userId: string, data: UpdateUserData): Promise<User> {
+    const user = await this.getById(userId);
+
+    if (data.cpf && data.cpf !== user.cpf) {
+      const existing = await this.model.findOne({ where: { cpf: data.cpf } });
+
+      if (existing && existing.id !== user.id) {
+        throw cpfInUse();
+      }
+    }
+
+    if (data.name !== undefined) user.name = data.name;
+    if (data.phone !== undefined) user.phone = data.phone;
+    if (data.cpf !== undefined) user.cpf = data.cpf;
+
+    if (data.newsletter !== undefined && data.newsletter !== user.newsletter) {
+      user.newsletter = data.newsletter;
+      user.newsletterConsentAt = data.newsletter ? new Date() : null;
+    }
+
+    try {
+      return await user.save();
+    } catch (error) {
+      if (error instanceof UniqueConstraintError) {
+        throw cpfInUse();
       }
 
       throw error;

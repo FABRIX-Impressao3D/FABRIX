@@ -5,16 +5,31 @@ import TextField from "../components/ui/TextField";
 import { Mail, Send, ShieldCheck } from "lucide-react";
 import Button from "../components/ui/Button";
 import Notice from "../components/ui/Notice";
+import { getErrorMessage } from "../lib/api";
+import { requestPasswordReset } from "../services/authService";
 
 const ForgotPasswordPage = () => {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
-  const [attempted, setAttempted] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    //TODO: integrar quando o backend tiver o endpoint
-    setAttempted(true)
+    setError(null);
+    setSubmitting(true);
+
+    try {
+      await requestPasswordReset(email);
+      setSent(true);
+    } catch (err) {
+      setError(
+        getErrorMessage(err, "Não foi possível enviar o link. Tente novamente."),
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -38,17 +53,30 @@ const ForgotPasswordPage = () => {
           icon={<Mail size={18} className="text-ink-muted" aria-hidden />}
         />
 
-        {attempted && (
+        {error && (
           <p
-            role="status"
+            role="alert"
             className="rounded-lg bg-warning-soft px-4 py-3 text-[13px] font-semibold text-warning"
           >
-            A recuperação de senha ainda não está disponível. Nenhum e-mail foi
-            enviado.
+            {error}
           </p>
         )}
-        <Button type="submit" fullWidth icon={<Send size={18} aria-hidden />}>
-          Enviar link de recuperação
+        {sent && (
+          <p
+            role="status"
+            className="rounded-lg bg-blue-soft px-4 py-3 text-[13px] font-semibold text-navy"
+          >
+            Se o e-mail estiver cadastrado, enviamos um link para redefinir a
+            senha. Confira sua caixa de entrada.
+          </p>
+        )}
+        <Button
+          type="submit"
+          fullWidth
+          disabled={submitting}
+          icon={<Send size={18} aria-hidden />}
+        >
+          {submitting ? "Enviando..." : "Enviar link de recuperação"}
         </Button>
       </form>
 
@@ -69,8 +97,8 @@ const ForgotPasswordPage = () => {
             Confira a caixa de spam ou lixo eletrônico. Aguarde alguns minutos
             antes de solicitar um novo envio.
           </p>
-          <Link to="/ajuda" className="font-semibold text-action">
-            Preciso de ajuda com meu acesso →
+          <Link to="/login" className="font-semibold text-action">
+            Tentar entrar novamente →
           </Link>
         </div>
       </div>

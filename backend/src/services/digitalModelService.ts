@@ -31,7 +31,7 @@ export interface UpdateDigitalModelData {
 
 export interface CatalogQuery {
   search?: string;
-  category?: string;
+  categories?: string[];
   sellerId?: string;
   minPrice?: number;
   maxPrice?: number;
@@ -244,11 +244,17 @@ export class DigitalModelService extends BaseService<DigitalModel> {
       through: { attributes: [] },
     };
 
-    if (query.category) {
-      categoryInclude.where = {
-        slug: query.category,
+    if (query.categories?.length) {
+      // Subquery em vez de filtrar o include: assim cada modelo continua
+      // trazendo todas as suas categorias, e não só as filtradas (OU).
+      const slugs = query.categories.map((slug) => sequelize.escape(slug));
+      where.id = {
+        [Op.in]: sequelize.literal(
+          `(SELECT dmc.digital_model_id FROM digital_model_categories dmc ` +
+            `INNER JOIN categories c ON c.id = dmc.category_id ` +
+            `WHERE c.slug IN (${slugs.join(", ")}))`,
+        ),
       };
-      categoryInclude.required = true;
     }
 
     let order: [string, string][];

@@ -73,6 +73,24 @@ export const openApiSpec = {
           id: { type: "string", format: "uuid" },
           name: { type: "string", example: "Ana Silva" },
           email: { type: "string", format: "email" },
+          phone: {
+            type: "string",
+            nullable: true,
+            example: "11999991234",
+            description:
+              "Só dígitos (DDD + número). Nulo em contas criadas antes do campo existir.",
+          },
+          cpf: {
+            type: "string",
+            nullable: true,
+            example: "12345678909",
+            description:
+              "Só dígitos. Aparece apenas para o próprio usuário (login, GET/PATCH /users/me); nunca em /users/all.",
+          },
+          newsletter: {
+            type: "boolean",
+            description: "Aceitou receber novidades por e-mail.",
+          },
           sellerAuthorized: { type: "boolean" },
           isAdmin: { type: "boolean" },
           createdAt: { type: "string", format: "date-time" },
@@ -117,6 +135,12 @@ export const openApiSpec = {
                 properties: {
                   email: { type: "string", format: "email" },
                   password: { type: "string", format: "password" },
+                  remember: {
+                    type: "boolean",
+                    default: true,
+                    description:
+                      "\"Manter conectado\". true: sessão de JWT_REFRESH_TOKEN_TTL_DAYS dias (padrão 30). false: sessão curta de JWT_REFRESH_TOKEN_SHORT_TTL_HOURS horas (padrão 24). A renovação mantém a duração escolhida.",
+                  },
                 },
               },
             },
@@ -159,6 +183,79 @@ export const openApiSpec = {
             description:
               "Muitas tentativas de login falhas (10 a cada 15 minutos por IP)",
           },
+        },
+      },
+    },
+    "/api/auth/forgot-password": {
+      post: {
+        tags: ["Auth"],
+        summary: "Pede o link de redefinição de senha por e-mail",
+        description:
+          "Responde 202 sempre que o e-mail for válido, exista conta ou não, para não revelar quais e-mails estão cadastrados. " +
+          "O link enviado vale PASSWORD_RESET_TTL_MINUTES minutos (padrão 30) e só o mais recente é válido.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["email"],
+                properties: { email: { type: "string", format: "email" } },
+              },
+            },
+          },
+        },
+        responses: {
+          202: { description: "Pedido aceito" },
+          400: {
+            description: "E-mail inválido",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+          429: { description: "Muitos pedidos por IP (PASSWORD_FORGOT_RATE_LIMIT por PASSWORD_FORGOT_RATE_WINDOW_MINUTES; padrão 5 por hora)" },
+        },
+      },
+    },
+    "/api/auth/reset-password": {
+      post: {
+        tags: ["Auth"],
+        summary: "Redefine a senha com o token recebido por e-mail",
+        description:
+          "O token é de uso único. Ao concluir, todas as sessões (refresh tokens) do usuário são encerradas.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["token", "password"],
+                properties: {
+                  token: { type: "string" },
+                  password: {
+                    type: "string",
+                    format: "password",
+                    minLength: 8,
+                    maxLength: 72,
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          204: { description: "Senha redefinida" },
+          400: {
+            description: "Senha inválida ou link inválido/expirado",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+          429: { description: "Muitas tentativas por IP (PASSWORD_RESET_RATE_LIMIT por PASSWORD_RESET_RATE_WINDOW_MINUTES; padrão 10 a cada 15 minutos)" },
         },
       },
     },
@@ -266,10 +363,22 @@ export const openApiSpec = {
             "application/json": {
               schema: {
                 type: "object",
-                required: ["name", "email", "password"],
+                required: ["name", "email", "phone", "password"],
                 properties: {
                   name: { type: "string" },
                   email: { type: "string", format: "email" },
+                  phone: {
+                    type: "string",
+                    example: "(11) 99999-1234",
+                    description:
+                      "Telefone brasileiro com DDD (10 ou 11 dígitos). Aceita máscara e +55; é guardado só com dígitos.",
+                  },
+                  newsletter: {
+                    type: "boolean",
+                    default: false,
+                    description:
+                      "Aceita receber novidades por e-mail. A data do consentimento é registrada.",
+                  },
                   password: {
                     type: "string",
                     format: "password",
@@ -295,6 +404,68 @@ export const openApiSpec = {
         responses: {
           200: { description: "Usuário encontrado" },
           401: { description: "Token ausente ou inválido" },
+        },
+      },
+      patch: {
+        tags: ["Users"],
+        summary: "Altera os dados do usuário autenticado",
+        description:
+          "Atualização parcial: envie só o que mudou. E-mail e senha não são alterados aqui. " +
+          "O CPF é opcional (null remove) e único. Mudar newsletter para true registra a data do consentimento.",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                minProperties: 1,
+                properties: {
+                  name: { type: "string", maxLength: 100 },
+                  phone: {
+                    type: "string",
+                    example: "(11) 99999-1234",
+                    description:
+                      "Telefone brasileiro com DDD. Não pode ser removido.",
+                  },
+                  cpf: {
+                    type: "string",
+                    nullable: true,
+                    example: "123.456.789-09",
+                    description:
+                      "CPF válido (aceita máscara; guardado só com dígitos). null remove.",
+                  },
+                  newsletter: { type: "boolean" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: "Usuário atualizado (inclui o CPF)",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    data: { $ref: "#/components/schemas/User" },
+                  },
+                },
+              },
+            },
+          },
+          400: {
+            description: "Campo inválido, não permitido ou body vazio",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+          401: { description: "Token ausente ou inválido" },
+          409: { description: "CPF já está em uso" },
+          429: { description: "Muitas alterações (20 por hora)" },
         },
       },
     },
@@ -1069,6 +1240,60 @@ export const openApiSpec = {
           401: { description: "Token ausente ou inválido" },
           409: { description: "Comentário já denunciado pelo usuário" },
           404: { description: "Comentário não encontrado" },
+        },
+      },
+    },
+
+    "/api/reports/models/{id}": {
+      post: {
+        tags: ["Safety"],
+        summary: "Denuncia um modelo digital publicado",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["reason"],
+                properties: {
+                  reason: {
+                    type: "string",
+                    enum: [
+                      "spam",
+                      "abusive",
+                      "hate",
+                      "sexual",
+                      "intellectual_property",
+                      "other",
+                    ],
+                  },
+                  details: {
+                    type: "string",
+                    maxLength: 2000,
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: "Denúncia criada" },
+          400: {
+            description:
+              "Denúncia do próprio modelo",
+          },
+          401: { description: "Token ausente ou inválido" },
+          409: { description: "Modelo já denunciado pelo usuário" },
+          404: { description: "Modelo não encontrado ou não publicado" },
         },
       },
     },

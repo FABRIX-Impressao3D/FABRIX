@@ -8,6 +8,8 @@ const authMiddleware = new AuthMiddleware();
 
 authRoutes.post("/login", authController.login);
 authRoutes.post("/refresh", authController.refresh);
+authRoutes.post("/forgot-password", authController.forgotPassword);
+authRoutes.post("/reset-password", authController.resetPassword);
 authRoutes.post("/logout", authController.logout);
 authRoutes.post(
   "/logout-all",

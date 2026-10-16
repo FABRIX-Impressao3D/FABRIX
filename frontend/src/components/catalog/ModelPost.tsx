@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { formatDate, formatPrice } from "../../lib/format";
 import type { DigitalModel } from "../../types/catalog";
 import Button from "../ui/Button";
+import ModelSocialBar from "./ModelSocialBar";
 
 const getInitials = (name: string): string =>
   name
@@ -71,9 +72,15 @@ const ModelPost = ({
       <p className="line-clamp-2 text-sm text-ink-muted">{model.description}</p>
 
       {actions ?? (
-        <Button fullWidth onClick={() => navigate(`/produto/${model.id}`)}>
-          Comprar
-        </Button>
+        <>
+          <Button fullWidth onClick={() => navigate(`/produto/${model.id}`)}>
+            Comprar
+          </Button>
+
+          {/* Só no catálogo: as listas com ações próprias (ex.: favoritos)
+              não trazem o resumo social. */}
+          <ModelSocialBar model={model} />
+        </>
       )}
     </article>
   );

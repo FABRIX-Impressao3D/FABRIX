@@ -59,6 +59,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
       const { data } = await api.post<{ data: LoginReponse }>("/auth/login", {
         email,
         password,
+        remember,
       });
       const { user: loggedUser, ...tokens } = data.data;
       tokenStorage.setTokens(tokens, remember);
@@ -84,7 +85,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const value = useMemo(
-    () => ({ user, status, login, logout }),
+    () => ({ user, status, login, logout, updateUser: setUser }),
     [user, status, login, logout],
   );
 

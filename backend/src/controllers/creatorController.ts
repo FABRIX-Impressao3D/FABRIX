@@ -39,7 +39,7 @@ export class CreatorController {
     });
 
     return res.status(200).json({
-      data: result.items.map(serializePublicDigitalModel),
+      data: result.items.map((model) => serializePublicDigitalModel(model)),
       pagination: result.pagination,
     });
   };

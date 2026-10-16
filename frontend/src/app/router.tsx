@@ -8,6 +8,7 @@ import ProductPage from "../pages/ProductPage";
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
 import ForgotPasswordPage from "../pages/ForgotPasswordPage";
+import ResetPasswordPage from "../pages/ResetPasswordPage";
 import CartPage from "../pages/CartPage";
 import OrderPage from "../pages/OrderPage";
 import NotFoundPage from "../pages/NotFoundPage";
@@ -38,6 +39,7 @@ export const router = createBrowserRouter([
       { path: "login", element: <LoginPage /> },
       { path: "cadastro", element: <RegisterPage /> },
       { path: "recuperar-senha", element: <ForgotPasswordPage /> },
+      { path: "redefinir-senha", element: <ResetPasswordPage /> },
       {
         element: <RequireAuth />,
         children: [

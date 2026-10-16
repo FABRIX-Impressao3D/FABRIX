@@ -24,6 +24,12 @@ export type DigitalModel = {
   fileFormat?: string | null;
   createdAt: string;
   updatedAt: string;
+  // Resumo social (só nas listagens do catálogo). *ByMe só vem com login.
+  likesCount?: number;
+  favoritesCount?: number;
+  commentsCount?: number;
+  likedByMe?: boolean;
+  favoritedByMe?: boolean;
 };
 
 export type Pagination = {

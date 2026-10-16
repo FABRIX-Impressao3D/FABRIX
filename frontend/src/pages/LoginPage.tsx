@@ -13,6 +13,12 @@ const LoginPage = () => {
   const { status, login } = useAuth();
 
   const navigate = useNavigate();
+  const location = useLocation();
+  const locationState = location.state as {
+    from?: string;
+    passwordReset?: boolean;
+  } | null;
+  const passwordReset = Boolean(locationState?.passwordReset);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -21,8 +27,7 @@ const LoginPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? "/";
+  const from = locationState?.from ?? "/";
 
   if (status === "loading") return null;
 
@@ -92,6 +97,15 @@ const LoginPage = () => {
             Esqueci minha senha
           </Link>
         </div>
+
+        {passwordReset && !error && (
+          <p
+            role="status"
+            className="rounded-lg bg-blue-soft px-4 py-3 text-[13px] font-semibold text-navy"
+          >
+            Senha redefinida! Entre com a nova senha.
+          </p>
+        )}
 
         {error && (
           <p

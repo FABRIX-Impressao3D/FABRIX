@@ -36,6 +36,13 @@ export const signupLimiter = createLimiter({
   message: "Muitos cadastros a partir deste endereço. Tente novamente mais tarde.",
 });
 
+// Edição do próprio perfil (por usuário: vem depois do authenticate).
+export const profileUpdateLimiter = createLimiter({
+  windowMs: HOUR,
+  limit: 20,
+  message: "Muitas alterações de perfil. Tente novamente mais tarde.",
+});
+
 export const commentLimiter = createLimiter({
   windowMs: 10 * MINUTE,
   limit: 20,

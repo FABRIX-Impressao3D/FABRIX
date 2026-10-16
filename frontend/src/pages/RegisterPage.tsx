@@ -7,6 +7,7 @@ import AuthShell from "../components/auth/AuthShell";
 import TextField from "../components/ui/TextField";
 import Button from "../components/ui/Button";
 import Checkbox from "../components/ui/Checkbox";
+import { formatPhone, isValidPhone, onlyDigits } from "../lib/format";
 
 type Intent = "buy" | "sell";
 
@@ -30,6 +31,10 @@ const RegisterPage = () => {
     event.preventDefault();
     setError(null);
 
+    if (!isValidPhone(phone)) {
+      setError("Informe um telefone válido com DDD.");
+      return;
+    }
     if (password.length < 8) {
       setError("A senha deve ter pelo menos 8 caracteres.");
       return;
@@ -49,6 +54,8 @@ const RegisterPage = () => {
       await api.post("/users", {
         name: name.trim(),
         email: email.trim(),
+        phone: onlyDigits(phone),
+        newsletter,
         password,
       });
 
@@ -105,10 +112,12 @@ const RegisterPage = () => {
           label="Telefone *"
           type="tel"
           autoComplete="tel"
+          inputMode="tel"
+          maxLength={15}
           placeholder="(11) 99999-1234"
           required
           value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          onChange={(e) => setPhone(formatPhone(e.target.value))}
         />
 
         <div className="grid grid-cols-2 gap-4">

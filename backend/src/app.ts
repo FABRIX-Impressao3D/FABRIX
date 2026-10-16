@@ -68,6 +68,27 @@ const refreshRateLimiter = rateLimit({
   },
 });
 
+// Pedir o link manda e-mail: limite baixo evita spam na caixa de terceiros.
+const forgotPasswordRateLimiter = rateLimit({
+  windowMs: env.passwordRateLimit.forgotWindowMinutes * 60 * 1000,
+  limit: env.passwordRateLimit.forgotMax,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    error: "Muitos pedidos de recuperação de senha. Tente novamente mais tarde.",
+  },
+});
+
+const resetPasswordRateLimiter = rateLimit({
+  windowMs: env.passwordRateLimit.resetWindowMinutes * 60 * 1000,
+  limit: env.passwordRateLimit.resetMax,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    error: "Muitas tentativas de redefinição. Tente novamente mais tarde.",
+  },
+});
+
 app.disable("x-powered-by");
 
 // Só confie em X-Forwarded-For se houver proxy reverso na frente da API.
@@ -120,6 +141,8 @@ app.use("/health", healthRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/auth/login", loginRateLimiter);
 app.use("/api/auth/refresh", refreshRateLimiter);
+app.use("/api/auth/forgot-password", forgotPasswordRateLimiter);
+app.use("/api/auth/reset-password", resetPasswordRateLimiter);
 app.use("/api/auth", authRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/digital-models", digitalModelRoutes);

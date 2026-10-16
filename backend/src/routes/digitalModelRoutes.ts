@@ -14,7 +14,12 @@ const modelInteractionController = new ModelInteractionController();
 const modelCommentController = new ModelCommentController();
 
 // Públicas
-digitalModelRoutes.get("/", digitalModelController.getPublished);
+// Auth opcional: com token a resposta inclui likedByMe/favoritedByMe.
+digitalModelRoutes.get(
+  "/",
+  authMiddleware.authenticateOptional,
+  digitalModelController.getPublished,
+);
 digitalModelRoutes.get(
   "/mine",
   authMiddleware.authenticate,
@@ -78,7 +83,11 @@ digitalModelRoutes.post(
   modelCommentController.create,
 );
 
-digitalModelRoutes.get("/:id", digitalModelController.getPublishedById);
+digitalModelRoutes.get(
+  "/:id",
+  authMiddleware.authenticateOptional,
+  digitalModelController.getPublishedById,
+);
 
 // Vendedores
 digitalModelRoutes.use(authMiddleware.authenticate);

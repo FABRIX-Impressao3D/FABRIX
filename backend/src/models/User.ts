@@ -6,6 +6,10 @@ interface UserAttributes {
   name: string;
   email: string;
   passwordHash: string;
+  phone: string | null;
+  cpf: string | null;
+  newsletter: boolean;
+  newsletterConsentAt: Date | null;
   sellerAuthorized: boolean;
   isAdmin: boolean;
   createdAt: Date;
@@ -14,7 +18,12 @@ interface UserAttributes {
 
 type UserCreationAttributes = Optional<
   UserAttributes,
-  "id" | "sellerAuthorized" | "isAdmin" | "createdAt" | "updatedAt"
+  "id"
+  | "phone"
+  | "cpf"
+  | "newsletter"
+  | "newsletterConsentAt"
+  | "sellerAuthorized" | "isAdmin" | "createdAt" | "updatedAt"
 >;
 
 export class User
@@ -25,6 +34,10 @@ export class User
   declare name: string;
   declare email: string;
   declare passwordHash: string;
+  declare phone: string | null;
+  declare cpf: string | null;
+  declare newsletter: boolean;
+  declare newsletterConsentAt: Date | null;
   declare sellerAuthorized: boolean;
   declare isAdmin: boolean;
   declare createdAt: Date;
@@ -52,6 +65,24 @@ User.init(
       type: DataTypes.STRING,
       allowNull: false,
       field: "password_hash",
+    },
+    phone: {
+      type: DataTypes.STRING(11),
+      allowNull: true,
+    },
+    cpf: {
+      type: DataTypes.STRING(11),
+      allowNull: true,
+    },
+    newsletter: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    newsletterConsentAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "newsletter_consent_at",
     },
     sellerAuthorized: {
       type: DataTypes.BOOLEAN,

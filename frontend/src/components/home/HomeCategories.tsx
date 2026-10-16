@@ -8,12 +8,12 @@ import colecionaveis from "../../assets/home/colecionaveis.jpg";
 
 type HomeCategory = { name: string; image: string; slug?: string };
 
-// TODO: slugs do seeder em inglês e sem "Iluminação" (pendência de backend)
+// TODO: o seeder ainda não tem a categoria "Iluminação" (pendência de backend)
 const homeCategories: HomeCategory[] = [
-  { name: "Decoração", image: decoracao, slug: "home-decor" },
-  { name: "Organização", image: organizacao, slug: "organization" },
+  { name: "Decoração", image: decoracao, slug: "casa-decoracao" },
+  { name: "Organização", image: organizacao, slug: "organizacao" },
   { name: "Iluminação", image: iluminacao },
-  { name: "Colecionáveis", image: colecionaveis, slug: "miniatures" },
+  { name: "Colecionáveis", image: colecionaveis, slug: "miniaturas" },
 ];
 
 const HomeCategories = () => {
