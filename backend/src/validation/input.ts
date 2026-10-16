@@ -62,6 +62,24 @@ export const requirePhone = (value: unknown, message: string): string => {
   return digits;
 };
 
+// Ausente (undefined/null) vale `fallback`; qualquer outra coisa além de
+// true/false é erro, para "false" (string) não virar verdadeiro sem querer.
+export const requireOptionalBoolean = (
+  value: unknown,
+  message: string,
+  fallback = false,
+): boolean => {
+  if (value === undefined || value === null) {
+    return fallback;
+  }
+
+  if (typeof value !== "boolean") {
+    throw new AppError(message, 400);
+  }
+
+  return value;
+};
+
 export const requirePassword = (value: unknown, message: string): string => {
   // Sem trim: espaços podem fazer parte da senha.
   if (typeof value !== "string" || value.length < 8 || value.length > 72) {

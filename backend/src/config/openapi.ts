@@ -80,6 +80,10 @@ export const openApiSpec = {
             description:
               "Só dígitos (DDD + número). Nulo em contas criadas antes do campo existir.",
           },
+          newsletter: {
+            type: "boolean",
+            description: "Aceitou receber novidades por e-mail.",
+          },
           sellerAuthorized: { type: "boolean" },
           isAdmin: { type: "boolean" },
           createdAt: { type: "string", format: "date-time" },
@@ -355,6 +359,12 @@ export const openApiSpec = {
                     example: "(11) 99999-1234",
                     description:
                       "Telefone brasileiro com DDD (10 ou 11 dígitos). Aceita máscara e +55; é guardado só com dígitos.",
+                  },
+                  newsletter: {
+                    type: "boolean",
+                    default: false,
+                    description:
+                      "Aceita receber novidades por e-mail. A data do consentimento é registrada.",
                   },
                   password: {
                     type: "string",

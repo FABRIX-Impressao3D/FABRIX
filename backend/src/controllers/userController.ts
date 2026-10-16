@@ -6,6 +6,7 @@ import { Request, Response } from "express";
 import { AppError } from "../errors/AppError";
 import {
   requireEmail,
+  requireOptionalBoolean,
   requirePassword,
   requirePhone,
   requireTrimmedString,
@@ -28,6 +29,7 @@ export class UserController extends BaseController<User> {
       name: user.name,
       email: user.email,
       phone: user.phone,
+      newsletter: user.newsletter,
       sellerAuthorized: user.sellerAuthorized,
       isAdmin: user.isAdmin,
       createdAt: user.createdAt,
@@ -36,7 +38,7 @@ export class UserController extends BaseController<User> {
   }
 
   public create = async (req: Request, res: Response) => {
-    const { name, email, phone, password } = req.body;
+    const { name, email, phone, newsletter, password } = req.body;
 
     const normalizedName = requireTrimmedString(
       name,
@@ -53,6 +55,11 @@ export class UserController extends BaseController<User> {
       "Informe um telefone válido com DDD.",
     );
 
+    const normalizedNewsletter = requireOptionalBoolean(
+      newsletter,
+      "O campo newsletter deve ser verdadeiro ou falso.",
+    );
+
     const normalizedPassword = requirePassword(
       password,
       "A senha deve ter entre 8 e 72 caracteres.",
@@ -62,6 +69,7 @@ export class UserController extends BaseController<User> {
       name: normalizedName,
       email: normalizedEmail,
       phone: normalizedPhone,
+      newsletter: normalizedNewsletter,
       password: normalizedPassword,
     });
 

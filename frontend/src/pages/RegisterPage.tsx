@@ -55,6 +55,7 @@ const RegisterPage = () => {
         name: name.trim(),
         email: email.trim(),
         phone: onlyDigits(phone),
+        newsletter,
         password,
       });
 

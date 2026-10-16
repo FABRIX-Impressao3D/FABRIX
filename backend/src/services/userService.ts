@@ -9,6 +9,7 @@ interface CreateUserData {
   email: string;
   password: string;
   phone: string;
+  newsletter: boolean;
 }
 
 export class UserService extends BaseService<User> {
@@ -32,6 +33,8 @@ export class UserService extends BaseService<User> {
         name: data.name,
         email: data.email,
         phone: data.phone,
+        newsletter: data.newsletter,
+        newsletterConsentAt: data.newsletter ? new Date() : null,
         passwordHash,
       });
     } catch (error) {
