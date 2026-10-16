@@ -7,7 +7,7 @@ import SideMenu, { type SideMenuItem } from "../layout/SideMenu";
 const items: SideMenuItem[] = [
   { to: "/vendedor", label: "Visão geral", icon: LayoutDashboard },
   { to: "/vendedor/modelos", label: "Meus modelos", icon: Package, end: false },
-  { to: "/vendedor/modelos/novo", label: "Adicionar modelo", icon: PlusCircle },
+  { to: "/vendedor/novo-modelo", label: "Adicionar modelo", icon: PlusCircle },
 ];
 
 const SellerSidebar = () => {

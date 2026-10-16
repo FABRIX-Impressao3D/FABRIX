@@ -1,6 +1,11 @@
 import api from "../lib/api";
 import type { Pagination } from "../types/catalog";
-import type { Sale, SellerBalance, SellerModel } from "../types/seller";
+import type {
+  ModelStatus,
+  Sale,
+  SellerBalance,
+  SellerModel,
+} from "../types/seller";
 
 export const getMyModels = async (
   signal?: AbortSignal,
@@ -31,4 +36,19 @@ export const getSales = async (
     { params: { page, limit }, signal },
   );
   return { items: data.data, pagination: data.pagination };
+};
+
+export const archiveModel = async (id: string): Promise<void> => {
+  await api.delete(`/digital-models/${id}`);
+};
+
+export const updateModelStatus = async (
+  id: string,
+  status: ModelStatus,
+): Promise<SellerModel> => {
+  const { data } = await api.patch<{ data: SellerModel }>(
+    `/digital-models/${id}`,
+    { status },
+  );
+  return data.data;
 };

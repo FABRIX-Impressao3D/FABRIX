@@ -68,7 +68,7 @@ const SellerOverviewPage = () => {
         </div>
         <Button
           icon={<Plus size={18} aria-hidden />}
-          onClick={() => navigate("/vendedor/modelos/novo")}
+          onClick={() => navigate("/vendedor/novo-modelo")}
         >
           Adicionar modelo
         </Button>
