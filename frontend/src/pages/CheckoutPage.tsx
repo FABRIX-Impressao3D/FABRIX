@@ -57,7 +57,7 @@ const CheckoutPage = () => {
       const session = await createCheckoutSession(order.id);
 
       if (session.paid || !session.url) {
-        navigate(`/pedidos/${order.id}/sucesso`, { replace: true });
+        navigate(`/conta/pedidos/${order.id}/sucesso`, { replace: true });
         return;
       }
 
@@ -66,7 +66,7 @@ const CheckoutPage = () => {
     } catch (err) {
       if (orderId) {
         // O pedido existe (e o carrinho foi esvaziado): retoma pela página do pedido.
-        navigate(`/pedidos/${orderId}`, {
+        navigate(`/conta/pedidos/${orderId}`, {
           replace: true,
           state: {
             notice: getErrorMessage(

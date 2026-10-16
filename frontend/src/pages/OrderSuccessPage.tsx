@@ -68,7 +68,7 @@ const OrderSuccessPage = () => {
           {exhausted && (
             <Button
               variant="secondary"
-              onClick={() => navigate(`/pedidos/${order.id}`)}
+              onClick={() => navigate(`/conta/pedidos/${order.id}`)}
             >
               Acompanhar o pedido
             </Button>
@@ -190,7 +190,7 @@ const OrderSuccessPage = () => {
           <div className="flex items-center gap-3">
             <Button
               icon={<Box size={18} aria-hidden />}
-              onClick={() => navigate(`/pedidos/${order.id}`)}
+              onClick={() => navigate(`/conta/pedidos/${order.id}`)}
             >
               Acessar meus arquivos
             </Button>
@@ -208,7 +208,7 @@ const OrderSuccessPage = () => {
             Use o número do pedido ao entrar em contato. Os detalhes ficam
             sempre na{" "}
             <Link
-              to={`/pedidos/${order.id}`}
+              to={`/conta/pedidos/${order.id}`}
               className="font-semibold text-action"
             >
               página do pedido
