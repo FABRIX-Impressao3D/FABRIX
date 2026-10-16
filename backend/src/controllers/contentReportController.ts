@@ -68,15 +68,7 @@ export class ContentReportController {
     };
   }
 
-  public createCommentReport = async (
-    req: AuthenticatedRequest,
-    res: Response,
-  ) => {
-    const commentId = requireUuid(
-      req.params.id,
-      "Identificador do comentário inválido.",
-    );
-
+  private parseReportBody(req: AuthenticatedRequest) {
     const reason = requireEnumValue(
       req.body.reason,
       reportReasons,
@@ -98,9 +90,46 @@ export class ContentReportController {
       );
     }
 
+    return { reason, details };
+  }
+
+  public createCommentReport = async (
+    req: AuthenticatedRequest,
+    res: Response,
+  ) => {
+    const commentId = requireUuid(
+      req.params.id,
+      "Identificador do comentário inválido.",
+    );
+
+    const { reason, details } = this.parseReportBody(req);
+
     const report = await this.contentReportService.createCommentReport(
       this.getUserId(req),
       commentId,
+      reason,
+      details,
+    );
+
+    return res.status(201).json({
+      data: this.serialize(report),
+    });
+  };
+
+  public createModelReport = async (
+    req: AuthenticatedRequest,
+    res: Response,
+  ) => {
+    const digitalModelId = requireUuid(
+      req.params.id,
+      "Identificador do modelo inválido.",
+    );
+
+    const { reason, details } = this.parseReportBody(req);
+
+    const report = await this.contentReportService.createModelReport(
+      this.getUserId(req),
+      digitalModelId,
       reason,
       details,
     );

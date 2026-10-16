@@ -1146,6 +1146,60 @@ export const openApiSpec = {
       },
     },
 
+    "/api/reports/models/{id}": {
+      post: {
+        tags: ["Safety"],
+        summary: "Denuncia um modelo digital publicado",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["reason"],
+                properties: {
+                  reason: {
+                    type: "string",
+                    enum: [
+                      "spam",
+                      "abusive",
+                      "hate",
+                      "sexual",
+                      "intellectual_property",
+                      "other",
+                    ],
+                  },
+                  details: {
+                    type: "string",
+                    maxLength: 2000,
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: "Denúncia criada" },
+          400: {
+            description:
+              "Denúncia do próprio modelo",
+          },
+          401: { description: "Token ausente ou inválido" },
+          409: { description: "Modelo já denunciado pelo usuário" },
+          404: { description: "Modelo não encontrado ou não publicado" },
+        },
+      },
+    },
+
     "/api/reports": {
       get: {
         tags: ["Safety"],

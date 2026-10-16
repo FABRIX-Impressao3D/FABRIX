@@ -15,6 +15,12 @@ contentReportRoutes.post(
   contentReportController.createCommentReport,
 );
 
+contentReportRoutes.post(
+  "/models/:id",
+  reportLimiter,
+  contentReportController.createModelReport,
+);
+
 contentReportRoutes.use(authMiddleware.requireAdmin);
 
 contentReportRoutes.get("/", contentReportController.getReports);

@@ -6,6 +6,7 @@ import {
   CatalogQuery,
   DigitalModelService,
 } from "../services/digitalModelService";
+import { ModelInteractionService } from "../services/modelInteractionService";
 import { BaseController } from "./baseController";
 import {
   requireNonNegativeInteger,
@@ -20,6 +21,7 @@ import {
 
 export class DigitalModelController extends BaseController<DigitalModel> {
   private readonly digitalModelService: DigitalModelService;
+  private readonly modelInteractionService = new ModelInteractionService();
 
   constructor() {
     const digitalModelService = new DigitalModelService();
@@ -129,23 +131,35 @@ export class DigitalModelController extends BaseController<DigitalModel> {
     return query;
   }
 
-  public getPublished = async (req: Request, res: Response) => {
+  public getPublished = async (req: AuthenticatedRequest, res: Response) => {
     const query = this.parseCatalogQuery(req);
     const result = await this.digitalModelService.getPublished(query);
 
+    const social = await this.modelInteractionService.getSocialSummaries(
+      result.items.map((model) => model.id),
+      req.userId,
+    );
+
     return res.status(200).json({
-      data: result.items.map((model) => this.serialize(model)),
+      data: result.items.map((model) =>
+        serializePublicDigitalModel(model, social.get(model.id)),
+      ),
       pagination: result.pagination,
     });
   };
 
-  public getPublishedById = async (req: Request, res: Response) => {
+  public getPublishedById = async (req: AuthenticatedRequest, res: Response) => {
     const id = this.getId(req);
 
     const model = await this.digitalModelService.getPublishedById(id);
 
+    const social = await this.modelInteractionService.getSocialSummaries(
+      [model.id],
+      req.userId,
+    );
+
     return res.status(200).json({
-      data: this.serialize(model),
+      data: serializePublicDigitalModel(model, social.get(model.id)),
     });
   };
 

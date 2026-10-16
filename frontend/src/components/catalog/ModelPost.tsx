@@ -3,6 +3,7 @@ import type { DigitalModel } from "../../types/catalog";
 import { formatDate, formatPrice } from "../../lib/format";
 import { Box } from "lucide-react";
 import Button from "../ui/Button";
+import ModelSocialBar from "./ModelSocialBar";
 
 const getInitials = (name: string): string =>
   name
@@ -66,6 +67,8 @@ const ModelPost = ({ model }: { model: DigitalModel }) => {
       <Button fullWidth onClick={() => navigate(`/produto/${model.id}`)}>
         Comprar
       </Button>
+
+      <ModelSocialBar model={model} />
     </article>
   );
 };

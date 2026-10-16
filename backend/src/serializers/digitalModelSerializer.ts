@@ -1,8 +1,12 @@
 import { Category } from "../models/Category";
 import { DigitalModel } from "../models/DigitalModel";
 import { User } from "../models/User";
+import { ModelSocialSummary } from "../services/modelInteractionService";
 
-export const serializePublicDigitalModel = (model: DigitalModel) => {
+export const serializePublicDigitalModel = (
+  model: DigitalModel,
+  social?: ModelSocialSummary,
+) => {
   const categories = model.get("categories") as Category[] | undefined;
   const seller = model.get("seller") as User | undefined;
 
@@ -23,6 +27,7 @@ export const serializePublicDigitalModel = (model: DigitalModel) => {
       })) ?? [],
     createdAt: model.createdAt,
     updatedAt: model.updatedAt,
+    ...(social ?? {}),
   };
 };
 

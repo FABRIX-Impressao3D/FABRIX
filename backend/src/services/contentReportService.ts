@@ -6,6 +6,7 @@ import {
   ContentReportReason,
   ContentReportStatus,
 } from "../models/ContentReport";
+import { DigitalModel } from "../models/DigitalModel";
 import { ModelComment } from "../models/ModelComment";
 import { User } from "../models/User";
 import { NotificationService } from "./notificationService";
@@ -65,6 +66,49 @@ export class ContentReportService {
     } catch (error) {
       if (error instanceof UniqueConstraintError) {
         throw new AppError("Você já denunciou este comentário.", 409);
+      }
+
+      throw error;
+    }
+  }
+
+  public async createModelReport(
+    reporterId: string,
+    digitalModelId: string,
+    reason: ContentReportReason,
+    details: string | null,
+  ) {
+    const model = await DigitalModel.findOne({
+      where: { id: digitalModelId, status: "published" },
+    });
+
+    if (!model) {
+      throw new AppError("Modelo digital não encontrado.", 404);
+    }
+
+    if (model.sellerId === reporterId) {
+      throw new AppError("Você não pode denunciar o seu próprio modelo.", 400);
+    }
+
+    const existingReport = await ContentReport.findOne({
+      where: { reporterId, targetType: "model", targetId: digitalModelId },
+    });
+
+    if (existingReport) {
+      throw new AppError("Você já denunciou este modelo.", 409);
+    }
+
+    try {
+      return await ContentReport.create({
+        reporterId,
+        targetType: "model",
+        targetId: digitalModelId,
+        reason,
+        details,
+      });
+    } catch (error) {
+      if (error instanceof UniqueConstraintError) {
+        throw new AppError("Você já denunciou este modelo.", 409);
       }
 
       throw error;

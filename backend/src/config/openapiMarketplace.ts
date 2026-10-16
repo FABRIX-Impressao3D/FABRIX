@@ -177,6 +177,23 @@ export const marketplaceSchemas = {
       categories: { type: "array", items: ref("CategorySummary") },
       createdAt: dateTime,
       updatedAt: dateTime,
+      likesCount: {
+        type: "integer",
+        description: "Presente apenas em GET /api/digital-models e /{id}.",
+      },
+      favoritesCount: { type: "integer" },
+      commentsCount: {
+        type: "integer",
+        description: "Só comentários ativos (não ocultos nem apagados).",
+      },
+      likedByMe: {
+        type: "boolean",
+        description: "Só vem quando a requisição tem token válido.",
+      },
+      favoritedByMe: {
+        type: "boolean",
+        description: "Só vem quando a requisição tem token válido.",
+      },
     },
   },
   SellerDigitalModel: {

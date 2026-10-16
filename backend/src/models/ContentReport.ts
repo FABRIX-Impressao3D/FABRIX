@@ -1,7 +1,7 @@
 import { DataTypes, Model, Optional } from "sequelize";
 import { sequelize } from "../config/database";
 
-export type ContentReportTargetType = "comment" | "message";
+export type ContentReportTargetType = "comment" | "message" | "model";
 
 export type ContentReportReason =
   | "spam"
@@ -72,7 +72,7 @@ ContentReport.init(
       field: "reporter_id",
     },
     targetType: {
-      type: DataTypes.ENUM("comment", "message"),
+      type: DataTypes.ENUM("comment", "message", "model"),
       allowNull: false,
       field: "target_type",
     },
