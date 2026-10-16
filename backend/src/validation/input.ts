@@ -38,6 +38,15 @@ export const requireEmail = (value: unknown, message: string): string => {
   return normalizedValue;
 };
 
+export const requirePassword = (value: unknown, message: string): string => {
+  // Sem trim: espaços podem fazer parte da senha.
+  if (typeof value !== "string" || value.length < 8 || value.length > 72) {
+    throw new AppError(message, 400);
+  }
+
+  return value;
+};
+
 export const requireOptionalUrl = (
   value: unknown,
   message: string,

@@ -206,6 +206,23 @@ export const env = {
   ),
   payoutHoldDays: getIntegerInRange("PAYOUT_HOLD_DAYS", 7, 0, 90),
   frontendUrl: getOptionalEnv("FRONTEND_URL") || "http://localhost:5173",
+  passwordResetTtlMinutes: getIntegerInRange(
+    "PASSWORD_RESET_TTL_MINUTES",
+    30,
+    5,
+    1440,
+  ),
+
+  // E-mail transacional. Sem SMTP_HOST nada é enviado: o conteúdo é só
+  // registrado no log (útil em desenvolvimento).
+  mail: {
+    host: getOptionalEnv("SMTP_HOST"),
+    port: getPort("SMTP_PORT", 587),
+    secure: getBoolean("SMTP_SECURE", false),
+    user: getOptionalEnv("SMTP_USER"),
+    password: getOptionalEnv("SMTP_PASSWORD"),
+    from: getOptionalEnv("MAIL_FROM") || "FABRIX <nao-responda@fabrix.local>",
+  },
 
   stripe: {
     secretKey: getRequiredEnv("STRIPE_SECRET_KEY"),

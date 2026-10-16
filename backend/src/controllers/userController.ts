@@ -6,6 +6,7 @@ import { Request, Response } from "express";
 import { AppError } from "../errors/AppError";
 import {
   requireEmail,
+  requirePassword,
   requireTrimmedString,
 } from "../validation/input";
 
@@ -45,14 +46,15 @@ export class UserController extends BaseController<User> {
 
     const normalizedEmail = requireEmail(email, "Informe um e-mail válido.");
 
-    if (typeof password !== "string" || password.length < 8) {
-      throw new AppError("A senha deve ter pelo menos 8 caracteres.", 400);
-    }
+    const normalizedPassword = requirePassword(
+      password,
+      "A senha deve ter entre 8 e 72 caracteres.",
+    );
 
     const user = await this.userService.create({
       name: normalizedName,
       email: normalizedEmail,
-      password,
+      password: normalizedPassword,
     });
 
     return res.status(201).json({

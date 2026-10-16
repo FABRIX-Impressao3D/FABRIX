@@ -6,6 +6,7 @@ import NotFoundPage from "../pages/NotFoundPage";
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
 import ForgotPasswordPage from "../pages/ForgotPasswordPage";
+import ResetPasswordPage from "../pages/ResetPasswordPage";
 
 export const router = createBrowserRouter([
   {
@@ -30,6 +31,10 @@ export const router = createBrowserRouter([
       {
         path: "recuperar-senha",
         element: <ForgotPasswordPage />,
+      },
+      {
+        path: "redefinir-senha",
+        element: <ResetPasswordPage />,
       },
       {
         path: "*",

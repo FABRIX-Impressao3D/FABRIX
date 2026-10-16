@@ -1,4 +1,4 @@
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../contexts/AuthContext";
 import { useState } from "react";
 import type { SubmitEvent } from "react";
@@ -13,6 +13,8 @@ const LoginPage = () => {
   const { status, login } = useAuth();
 
   const navigate = useNavigate();
+  const location = useLocation();
+  const passwordReset = Boolean(location.state?.passwordReset);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -89,6 +91,15 @@ const LoginPage = () => {
             Esqueci minha senha
           </Link>
         </div>
+
+        {passwordReset && !error && (
+          <p
+            role="status"
+            className="rounded-lg bg-blue-soft px-4 py-3 text-[13px] font-semibold text-navy"
+          >
+            Senha redefinida! Entre com a nova senha.
+          </p>
+        )}
 
         {error && (
           <p

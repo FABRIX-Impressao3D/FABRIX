@@ -2,7 +2,11 @@ import { Response, Request } from "express";
 import { AuthService } from "../services/authService";
 import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
-import { requireTrimmedString } from "../validation/input";
+import {
+  requireEmail,
+  requirePassword,
+  requireTrimmedString,
+} from "../validation/input";
 
 export class AuthController {
   private readonly authService: AuthService;
@@ -59,6 +63,34 @@ export class AuthController {
     );
 
     await this.authService.logout(refreshToken);
+
+    res.status(204).send();
+  };
+
+  public forgotPassword = async (req: Request, res: Response) => {
+    const email = requireEmail(req.body?.email, "Informe um e-mail válido.");
+
+    await this.authService.requestPasswordReset(email);
+
+    res.status(202).json({
+      data: {
+        message:
+          "Se o e-mail estiver cadastrado, enviaremos um link para redefinir a senha.",
+      },
+    });
+  };
+
+  public resetPassword = async (req: Request, res: Response) => {
+    const token = requireTrimmedString(
+      req.body?.token,
+      "O token é obrigatório.",
+    );
+    const password = requirePassword(
+      req.body?.password,
+      "A senha deve ter entre 8 e 72 caracteres.",
+    );
+
+    await this.authService.resetPassword(token, password);
 
     res.status(204).send();
   };

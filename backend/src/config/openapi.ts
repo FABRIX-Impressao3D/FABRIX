@@ -162,6 +162,79 @@ export const openApiSpec = {
         },
       },
     },
+    "/api/auth/forgot-password": {
+      post: {
+        tags: ["Auth"],
+        summary: "Pede o link de redefinição de senha por e-mail",
+        description:
+          "Responde 202 sempre que o e-mail for válido, exista conta ou não, para não revelar quais e-mails estão cadastrados. " +
+          "O link enviado vale PASSWORD_RESET_TTL_MINUTES minutos (padrão 30) e só o mais recente é válido.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["email"],
+                properties: { email: { type: "string", format: "email" } },
+              },
+            },
+          },
+        },
+        responses: {
+          202: { description: "Pedido aceito" },
+          400: {
+            description: "E-mail inválido",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+          429: { description: "Muitos pedidos (5 por hora por IP)" },
+        },
+      },
+    },
+    "/api/auth/reset-password": {
+      post: {
+        tags: ["Auth"],
+        summary: "Redefine a senha com o token recebido por e-mail",
+        description:
+          "O token é de uso único. Ao concluir, todas as sessões (refresh tokens) do usuário são encerradas.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["token", "password"],
+                properties: {
+                  token: { type: "string" },
+                  password: {
+                    type: "string",
+                    format: "password",
+                    minLength: 8,
+                    maxLength: 72,
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          204: { description: "Senha redefinida" },
+          400: {
+            description: "Senha inválida ou link inválido/expirado",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+          429: { description: "Muitas tentativas (10 a cada 15 minutos por IP)" },
+        },
+      },
+    },
     "/api/auth/refresh": {
       post: {
         tags: ["Auth"],

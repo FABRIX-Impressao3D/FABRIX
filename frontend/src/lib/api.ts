@@ -5,7 +5,13 @@ import tokenStorage from "./tokenStorage";
 
 const api = axios.create({ baseURL: "/api" });
 
-const AUTH_ROUTES = ["/auth/login", "/auth/refresh", "/auth/logout"];
+const AUTH_ROUTES = [
+  "/auth/login",
+  "/auth/refresh",
+  "/auth/logout",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+];
 
 type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 

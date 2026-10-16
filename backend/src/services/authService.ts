@@ -6,6 +6,9 @@ import { sequelize } from "../config/database";
 import { env } from "../config/env";
 import { AppError } from "../errors/AppError";
 import { AuthRefreshToken } from "../models/AuthRefreshToken";
+import { PasswordResetToken } from "../models/PasswordResetToken";
+import { mailProvider } from "../providers/MailProvider/implementations/NodemailerMailProvider";
+import { buildPasswordResetEmail } from "../providers/MailProvider/templates/passwordResetEmail";
 import { User } from "../models/User";
 
 interface LoginData {
@@ -25,6 +28,8 @@ type RefreshOutcome =
   | { status: "reuse"; userId: string; familyId: string };
 
 const REFRESH_TOKEN_BYTES = 48;
+const PASSWORD_RESET_TOKEN_BYTES = 48;
+const MINUTE_IN_MS = 60 * 1000;
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 const hashToken = (token: string): string =>
@@ -158,11 +163,106 @@ export class AuthService {
   }
 
   // Encerra todas as sessões do usuário.
-  public async logoutAll(userId: string): Promise<void> {
+  public async logoutAll(
+    userId: string,
+    transaction?: Transaction,
+  ): Promise<void> {
     await AuthRefreshToken.update(
       { revokedAt: new Date() },
-      { where: { userId, revokedAt: null } },
+      { where: { userId, revokedAt: null }, transaction },
     );
+  }
+
+  // Sempre termina sem erro, exista o e-mail ou não: a resposta não pode
+  // revelar quais e-mails têm conta.
+  public async requestPasswordReset(email: string): Promise<void> {
+    const user = await User.findOne({ where: { email } });
+
+    if (!user) {
+      return;
+    }
+
+    const token = randomBytes(PASSWORD_RESET_TOKEN_BYTES).toString("base64url");
+
+    await sequelize.transaction(async (transaction) => {
+      // Só o link mais recente vale.
+      await PasswordResetToken.update(
+        { usedAt: new Date() },
+        { where: { userId: user.id, usedAt: null }, transaction },
+      );
+
+      await PasswordResetToken.create(
+        {
+          userId: user.id,
+          tokenHash: hashToken(token),
+          expiresAt: new Date(
+            Date.now() + env.passwordResetTtlMinutes * MINUTE_IN_MS,
+          ),
+        },
+        { transaction },
+      );
+    });
+
+    const link = `${env.frontendUrl}/redefinir-senha?token=${token}`;
+
+    try {
+      await mailProvider.send(
+        buildPasswordResetEmail(
+          user.email,
+          user.name,
+          link,
+          env.passwordResetTtlMinutes,
+        ),
+      );
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          timestamp: new Date().toISOString(),
+          level: "error",
+          event: "password_reset_email_failed",
+          userId: user.id,
+          message: error instanceof Error ? error.message : String(error),
+        }),
+      );
+    }
+  }
+
+  public async resetPassword(
+    rawToken: string,
+    newPassword: string,
+  ): Promise<void> {
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+
+    const valid = await sequelize.transaction(async (transaction) => {
+      // FOR UPDATE: o mesmo link não é usado por duas requisições juntas.
+      const record = await PasswordResetToken.findOne({
+        where: { tokenHash: hashToken(rawToken) },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (
+        !record ||
+        record.usedAt ||
+        record.expiresAt.getTime() <= Date.now()
+      ) {
+        return false;
+      }
+
+      await record.update({ usedAt: new Date() }, { transaction });
+      await User.update(
+        { passwordHash },
+        { where: { id: record.userId }, transaction },
+      );
+      // Quem trocou a senha por suspeita não pode manter sessões antigas.
+      await this.logoutAll(record.userId, transaction);
+
+      return true;
+    });
+
+    if (!valid) {
+      throw new AppError("Link inválido ou expirado.", 400);
+    }
   }
 
   private signAccessToken(userId: string) {
