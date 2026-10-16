@@ -213,6 +213,20 @@ export const env = {
     1440,
   ),
 
+  // Limites por IP das rotas de recuperação de senha.
+  passwordRateLimit: {
+    forgotMax: getPositiveInteger("PASSWORD_FORGOT_RATE_LIMIT", 5),
+    forgotWindowMinutes: getPositiveInteger(
+      "PASSWORD_FORGOT_RATE_WINDOW_MINUTES",
+      60,
+    ),
+    resetMax: getPositiveInteger("PASSWORD_RESET_RATE_LIMIT", 10),
+    resetWindowMinutes: getPositiveInteger(
+      "PASSWORD_RESET_RATE_WINDOW_MINUTES",
+      15,
+    ),
+  },
+
   // E-mail transacional. Sem SMTP_HOST nada é enviado: o conteúdo é só
   // registrado no log (útil em desenvolvimento).
   mail: {

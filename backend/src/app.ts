@@ -70,8 +70,8 @@ const refreshRateLimiter = rateLimit({
 
 // Pedir o link manda e-mail: limite baixo evita spam na caixa de terceiros.
 const forgotPasswordRateLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  limit: 5,
+  windowMs: env.passwordRateLimit.forgotWindowMinutes * 60 * 1000,
+  limit: env.passwordRateLimit.forgotMax,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: {
@@ -80,8 +80,8 @@ const forgotPasswordRateLimiter = rateLimit({
 });
 
 const resetPasswordRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
+  windowMs: env.passwordRateLimit.resetWindowMinutes * 60 * 1000,
+  limit: env.passwordRateLimit.resetMax,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: {
