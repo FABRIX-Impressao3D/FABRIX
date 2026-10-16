@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { addCartItem, getCart, removeCartItem } from "../services/cartService";
-import type { Cart } from "../types/cart";
+import type { Cart } from "../services/types/cart";
 import { useAuth } from "./AuthContext";
 import { CartContext } from "./CartContext";
 

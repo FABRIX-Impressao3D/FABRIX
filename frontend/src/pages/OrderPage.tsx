@@ -8,9 +8,9 @@ import useOrder from "../hooks/useOrder";
 import { getErrorMessage } from "../lib/api";
 import { formatDate, formatOrderNumber, formatPrice } from "../lib/format";
 import {
-  cancelOrder,
-  createCheckoutSession,
-  getDownload,
+    cancelOrder,
+    createCheckoutSession,
+    getDownload,
 } from "../services/orderService";
 import type { OrderStatus } from "../types/order";
 

@@ -1,20 +1,12 @@
 import { Plus } from "lucide-react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
 import { useAuth } from "../contexts/AuthContext";
 import useSellerOverview from "../hooks/useSellerOverview";
 import { formatDate, formatPrice } from "../lib/format";
-import type { SaleStatus, SellerModel } from "../types/seller";
-
-const SALE_STATUS: Record<
-  SaleStatus,
-  { label: string; tone: "success" | "warning" | "blue" }
-> = {
-  pending: { label: "A liberar", tone: "warning" },
-  available: { label: "Disponível", tone: "success" },
-  paid_out: { label: "Repassado", tone: "blue" },
-};
+import type { SellerModel } from "../types/seller";
+import { saleStatusInfo } from "../lib/saleStatus";
 
 const cardClass = "rounded-xl border border-line bg-card p-6";
 
@@ -155,7 +147,17 @@ const SellerOverviewPage = () => {
           </section>
 
           <section className={`${cardClass} flex flex-col gap-4`}>
-            <h2 className="text-xl font-semibold text-ink">Vendas recentes</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-semibold text-ink">
+                Vendas recentes
+              </h2>
+              <Link
+                to="/vendedor/vendas"
+                className="text-[13px] font-semibold text-action"
+              >
+                Ver todas
+              </Link>
+            </div>
 
             {sales.length === 0 ? (
               <p className="text-[13px] text-ink-muted">
@@ -184,8 +186,8 @@ const SellerOverviewPage = () => {
                         {sale.soldAt ? formatDate(sale.soldAt) : "—"}
                       </td>
                       <td className="py-3">
-                        <Badge tone={SALE_STATUS[sale.status].tone}>
-                          {SALE_STATUS[sale.status].label}
+                        <Badge tone={saleStatusInfo[sale.status].tone}>
+                          {saleStatusInfo[sale.status].label}
                         </Badge>
                       </td>
                       <td className="py-3 text-right font-semibold text-ink">

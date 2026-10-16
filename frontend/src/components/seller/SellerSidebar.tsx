@@ -1,4 +1,11 @@
-import { ArrowLeft, LayoutDashboard, PlusCircle, Package } from "lucide-react";
+import {
+  ArrowLeft,
+  LayoutDashboard,
+  PlusCircle,
+  Package,
+  Receipt,
+  Wallet,
+} from "lucide-react";
 import { Link } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
 import LogoutButton from "../account/LogoutButton";
@@ -8,6 +15,8 @@ const items: SideMenuItem[] = [
   { to: "/vendedor", label: "Visão geral", icon: LayoutDashboard },
   { to: "/vendedor/modelos", label: "Meus modelos", icon: Package, end: false },
   { to: "/vendedor/novo-modelo", label: "Adicionar modelo", icon: PlusCircle },
+  { to: "/vendedor/vendas", label: "Vendas", icon: Receipt },
+  { to: "/vendedor/recebimentos", label: "Recebimentos", icon: Wallet },
 ];
 
 const SellerSidebar = () => {

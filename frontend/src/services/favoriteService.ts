@@ -1,9 +1,9 @@
 import api from "../lib/api";
 import type {
+  DigitalModel,
   InteractionState,
   ModelsPage,
   Pagination,
-  DigitalModel,
 } from "../types/catalog";
 
 export const getFavorites = async (

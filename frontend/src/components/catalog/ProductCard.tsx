@@ -1,7 +1,7 @@
-import { Link } from "react-router";
-import type { DigitalModel } from "../../types/catalog";
 import { ArrowUpRight, Box } from "lucide-react";
+import { Link } from "react-router";
 import { formatPrice } from "../../lib/format";
+import type { DigitalModel } from "../../types/catalog";
 
 const ProductCart = ({ model }: { model: DigitalModel }) => {
   return (

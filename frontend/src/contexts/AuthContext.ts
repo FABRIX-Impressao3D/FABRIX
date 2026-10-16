@@ -1,5 +1,5 @@
-import type { User } from "../types/auth";
 import { createContext, use } from "react";
+import type { User } from "../types/auth";
 
 export type AuthStatus = "loading" | "authenticated" | "guest";
 

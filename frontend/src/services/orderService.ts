@@ -1,8 +1,8 @@
 import api from "../lib/api";
 import type {
-  CheckoutSession,
-  DownloadAuthorization,
-  Order,
+    CheckoutSession,
+    DownloadAuthorization,
+    Order,
 } from "../types/order";
 
 export const createOrder = async (): Promise<Order> => {

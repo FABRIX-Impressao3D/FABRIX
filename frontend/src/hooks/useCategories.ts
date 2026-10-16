@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { Category } from "../types/catalog";
 import { getCategories } from "../services/catalogService";
+import type { Category } from "../types/catalog";
 
 const useCategories = (): Category[] => {
   const [categories, setCategories] = useState<Category[]>([]);

@@ -24,6 +24,8 @@ import SellerLayout from "../layouts/SellerLayout";
 import SellerOverviewPage from "../pages/SellerOverviewPage";
 import SellerModelsPage from "../pages/SellerModelsPage";
 import SellerModelFormPage from "../pages/SellerModelFormPage";
+import SellerSalesPage from "../pages/SellerSalesPage";
+import SellerPayoutsPage from "../pages/SellerPayoutsPage";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -125,6 +127,26 @@ export const router = createBrowserRouter([
                         { label: "Painel do vendedor", to: "/vendedor" },
                         { label: "Meus modelos", to: "/vendedor/modelos" },
                         { label: "Editar" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "vendedor/vendas",
+                    element: <SellerSalesPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Painel do vendedor", to: "/vendedor" },
+                        { label: "Vendas" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "vendedor/recebimentos",
+                    element: <SellerPayoutsPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Painel do vendedor", to: "/vendedor" },
+                        { label: "Recebimentos" },
                       ],
                     },
                   },

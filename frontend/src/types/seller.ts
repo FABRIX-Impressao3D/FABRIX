@@ -44,3 +44,17 @@ export type ModelPayload = {
   fileKey?: string;
   thumbnailKey?: string;
 };
+
+export type PixKeyType = "cpf" | "cnpj" | "email" | "phone" | "random";
+
+export type PayoutSettings = { pixKeyType: PixKeyType; pixKey: string };
+
+export type Payout = {
+  id: string;
+  amountCents: number;
+  itemCount: number;
+  pixKeyType: PixKeyType;
+  pixKey: string;
+  note: string | null;
+  paidAt: string;
+};

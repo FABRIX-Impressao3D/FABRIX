@@ -1,6 +1,7 @@
 import { Box, Info, ShoppingBag, Store } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
+import FavoriteButton from "../components/catalog/FavoriteButton";
 import ProductCard from "../components/catalog/ProductCard";
 import Badge from "../components/ui/Badge";
 import Breadcrumb from "../components/ui/Breadcrumb";
@@ -16,7 +17,6 @@ import { getErrorMessage } from "../lib/api";
 import { formatPrice } from "../lib/format";
 import { getCreator } from "../services/catalogService";
 import type { Creator } from "../types/catalog";
-import FavoriteButton from "../components/catalog/FavoriteButton";
 
 type Tab = "description" | "creator";
 

@@ -3,6 +3,8 @@ import type { Pagination } from "../types/catalog";
 import type {
   ModelPayload,
   ModelStatus,
+  Payout,
+  PayoutSettings,
   Sale,
   SellerBalance,
   SellerModel,
@@ -84,6 +86,38 @@ export const updateModel = async (
   const { data } = await api.patch<{ data: SellerModel }>(
     `/digital-models/${id}`,
     payload,
+  );
+  return data.data;
+};
+
+export const getPayouts = async (
+  page: number,
+  limit: number,
+  signal?: AbortSignal,
+): Promise<{ items: Payout[]; pagination: Pagination }> => {
+  const { data } = await api.get<{ data: Payout[]; pagination: Pagination }>(
+    "/seller/payouts",
+    { params: { page, limit }, signal },
+  );
+  return { items: data.data, pagination: data.pagination };
+};
+
+export const getPayoutSettings = async (
+  signal?: AbortSignal,
+): Promise<PayoutSettings | null> => {
+  const { data } = await api.get<{ data: PayoutSettings | null }>(
+    "/seller/payout-settings",
+    { signal },
+  );
+  return data.data;
+};
+
+export const savePayoutSettings = async (
+  settings: PayoutSettings,
+): Promise<PayoutSettings> => {
+  const { data } = await api.put<{ data: PayoutSettings }>(
+    "/seller/payout-settings",
+    settings,
   );
   return data.data;
 };
