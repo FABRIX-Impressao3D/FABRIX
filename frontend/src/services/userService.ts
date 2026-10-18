@@ -9,7 +9,14 @@ export type UpdateProfilePayload = {
   newsletter?: boolean;
 };
 
-export const updateMe = async (payload: UpdateProfilePayload): Promise<User> => {
+export const updateMe = async (
+  payload: UpdateProfilePayload,
+): Promise<User> => {
   const { data } = await api.patch<{ data: User }>("/users/me", payload);
+  return data.data;
+};
+
+export const getMe = async (): Promise<User> => {
+  const { data } = await api.get<{ data: User }>("/users/me");
   return data.data;
 };

@@ -87,3 +87,16 @@ export const parsePriceToCents = (value: string): number | undefined => {
     ? Math.round(parsed * 100)
     : undefined;
 };
+
+export const formatDateTime = (iso: string): string =>
+  new Date(iso).toLocaleString("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+
+// Backend não tem protocolo: deriva um código curto do id.
+export const formatApplicationProtocol = (
+  id: string,
+  createdAt: string,
+): string =>
+  `SOL-${new Date(createdAt).getFullYear()}-${id.slice(0, 4).toUpperCase()}`;
