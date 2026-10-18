@@ -100,3 +100,8 @@ export const formatApplicationProtocol = (
   createdAt: string,
 ): string =>
   `SOL-${new Date(createdAt).getFullYear()}-${id.slice(0, 4).toUpperCase()}`;
+
+export const formatFileSize = (bytes: number): string =>
+  bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;

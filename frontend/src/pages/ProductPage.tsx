@@ -285,7 +285,7 @@ const ProductPage = () => {
                   </dl>
                   <Button
                     variant="secondary"
-                    onClick={() => navigate("/imprimir")}
+                    onClick={() => navigate(`/imprimir?modelo=${model.id}`)}
                   >
                     Solicitar impressão
                   </Button>

@@ -1,23 +1,35 @@
 import { Check } from "lucide-react";
 
-const STEPS = ["Carrinho", "Dados e acesso", "Pagamento", "Confirmação"];
+
+const CHECKOUT_STEPS = [
+  "Carrinho",
+  "Dados e acesso",
+  "Pagamento",
+  "Confirmação",
+];
 
 type CheckoutStepsProps = {
-  current: 1 | 2 | 3 | 4;
+  current: number;
+  steps?: string[];
+  label?: string;
 };
 
-const CheckoutSteps = ({ current }: CheckoutStepsProps) => {
+const CheckoutSteps = ({
+  current,
+  steps = CHECKOUT_STEPS,
+  label = "Etapas da compra",
+}: CheckoutStepsProps) => {
   return (
-    <nav aria-label="Etapas da compra">
+    <nav aria-label={label}>
       <ol className="flex items-start justify-between rounded-xl border border-line bg-card px-25 py-4.5">
-        {STEPS.map((label, index) => {
+        {steps.map((name, index) => {
           const step = index + 1;
           const isCurrent = step === current;
           const isDone = step < current;
 
           return (
             <li
-              key={label}
+              key={name}
               aria-current={isCurrent ? "step" : undefined}
               className="flex items-center gap-2.5"
             >
@@ -40,10 +52,10 @@ const CheckoutSteps = ({ current }: CheckoutStepsProps) => {
                   isCurrent ? "font-semibold text-action" : "text-ink-muted"
                 }`}
               >
-                {label}
+                {name}
               </span>
 
-              {step < STEPS.length && (
+              {step < steps.length && (
                 <span aria-hidden className="h-px w-12.5 bg-line" />
               )}
             </li>

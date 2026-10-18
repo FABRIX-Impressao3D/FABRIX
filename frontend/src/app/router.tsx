@@ -28,6 +28,7 @@ import SellerModelFormPage from "../pages/SellerModelFormPage";
 import SellerSalesPage from "../pages/SellerSalesPage";
 import SellerPayoutsPage from "../pages/SellerPayoutsPage";
 import SellerApplicationPage from "../pages/SellerApplicationPage";
+import PrintRequestPage from "../pages/PrintRequestPage";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -46,6 +47,7 @@ export const router = createBrowserRouter([
         children: [
           { path: "carrinho", element: <CartPage /> },
           { path: "vender", element: <SellerApplicationPage /> },
+          { path: "imprimir", element: <PrintRequestPage /> },
           { path: "pedidos/:id", element: <OrderRedirect /> },
           {
             element: <AccountLayout />,
