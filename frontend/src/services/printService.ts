@@ -1,5 +1,9 @@
 import api from "../lib/api";
-import type { PrintEstimate, PrintMaterial } from "../types/print";
+import type {
+  PrintEstimate,
+  PrintMaterial,
+  PrintRequest,
+} from "../types/print";
 
 export const uploadPrintFile = async (file: File): Promise<string> => {
   const body = new FormData();
@@ -26,6 +30,28 @@ export const estimatePrint = async (
     "/print-requests/estimate",
     input,
     { signal },
+  );
+  return data.data;
+};
+
+export type CreatePrintPayload = {
+  digitalModelId?: string;
+  customFileKey?: string;
+  material: PrintMaterial;
+  color: string;
+  infillPercentage: number;
+  layerHeightMm: number;
+  quantity: number;
+  notes?: string;
+  shippingAddress: string;
+};
+
+export const createPrintRequest = async (
+  payload: CreatePrintPayload,
+): Promise<PrintRequest> => {
+  const { data } = await api.post<{ data: PrintRequest }>(
+    "/print-requests",
+    payload,
   );
   return data.data;
 };

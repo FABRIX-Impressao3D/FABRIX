@@ -105,3 +105,13 @@ export const formatFileSize = (bytes: number): string =>
   bytes >= 1024 * 1024
     ? `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+export const formatPrintProtocol = (id: string, createdAt: string): string =>
+  `IMP-${new Date(createdAt).getFullYear()}-${id.slice(0, 4).toUpperCase()}`;
+
+export const formatCep = (value: string): string => {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  return digits.length > 5
+    ? `${digits.slice(0, 5)}-${digits.slice(5)}`
+    : digits;
+};
