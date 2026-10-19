@@ -29,6 +29,9 @@ import SellerSalesPage from "../pages/SellerSalesPage";
 import SellerPayoutsPage from "../pages/SellerPayoutsPage";
 import SellerApplicationPage from "../pages/SellerApplicationPage";
 import PrintRequestPage from "../pages/PrintRequestPage";
+import PrintRequestsPage from "../pages/PrintRequestsPage";
+import PrintRequestDetailPage from "../pages/PrintRequestDetailPage";
+import PrintSuccessPage from "../pages/PrintSuccessPage";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -48,6 +51,7 @@ export const router = createBrowserRouter([
           { path: "carrinho", element: <CartPage /> },
           { path: "vender", element: <SellerApplicationPage /> },
           { path: "imprimir", element: <PrintRequestPage /> },
+          { path: "impressoes/:id/sucesso", element: <PrintSuccessPage /> },
           { path: "pedidos/:id", element: <OrderRedirect /> },
           {
             element: <AccountLayout />,
@@ -89,6 +93,27 @@ export const router = createBrowserRouter([
                   crumbs: () => [
                     { label: "Minha conta", to: "/conta" },
                     { label: "Favoritos" },
+                  ],
+                },
+              },
+              {
+                path: "impressoes",
+                element: <PrintRequestsPage />,
+                handle: {
+                  crumbs: () => [
+                    { label: "Minha conta", to: "/conta" },
+                    { label: "Minhas impressões" },
+                  ],
+                },
+              },
+              {
+                path: "impressoes/:id",
+                element: <PrintRequestDetailPage />,
+                handle: {
+                  crumbs: () => [
+                    { label: "Minha conta", to: "/conta" },
+                    { label: "Minhas impressões", to: "/impressoes" },
+                    { label: "Acompanhamento" },
                   ],
                 },
               },

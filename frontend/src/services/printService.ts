@@ -55,3 +55,36 @@ export const createPrintRequest = async (
   );
   return data.data;
 };
+
+export const getMyPrintRequests = async (
+  signal?: AbortSignal,
+): Promise<PrintRequest[]> => {
+  const { data } = await api.get<{ data: PrintRequest[] }>(
+    "/print-requests/mine",
+    { signal },
+  );
+  return data.data;
+};
+
+export const getPrintRequest = async (id: string): Promise<PrintRequest> => {
+  const { data } = await api.get<{ data: PrintRequest }>(
+    `/print-requests/${id}`,
+  );
+  return data.data;
+};
+
+export const cancelPrintRequest = async (id: string): Promise<PrintRequest> => {
+  const { data } = await api.patch<{ data: PrintRequest }>(
+    `/print-requests/${id}/cancel`,
+  );
+  return data.data;
+};
+
+export const createPrintCheckout = async (
+  id: string,
+): Promise<{ url: string | null }> => {
+  const { data } = await api.post<{ data: { url: string | null } }>(
+    `/print-requests/${id}/checkout-session`,
+  );
+  return data.data;
+};
