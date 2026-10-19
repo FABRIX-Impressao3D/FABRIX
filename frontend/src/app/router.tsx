@@ -32,6 +32,9 @@ import PrintRequestPage from "../pages/PrintRequestPage";
 import PrintRequestsPage from "../pages/PrintRequestsPage";
 import PrintRequestDetailPage from "../pages/PrintRequestDetailPage";
 import PrintSuccessPage from "../pages/PrintSuccessPage";
+import RequireAdmin from "../components/auth/RequireAdmin";
+import AdminLayout from "../layouts/AdminLayout";
+import AdminOverviewPage from "../pages/AdminOverviewPage";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -178,6 +181,26 @@ export const router = createBrowserRouter([
                       crumbs: () => [
                         { label: "Painel do vendedor", to: "/vendedor" },
                         { label: "Recebimentos" },
+                      ],
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            element: <RequireAdmin />,
+            children: [
+              {
+                element: <AdminLayout />,
+                children: [
+                  {
+                    path: "admin",
+                    element: <AdminOverviewPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Visão geral" },
                       ],
                     },
                   },

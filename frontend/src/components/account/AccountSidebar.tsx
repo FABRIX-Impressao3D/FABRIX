@@ -23,6 +23,11 @@ const AccountSidebar = () => {
           Abrir painel do vendedor →
         </Link>
       )}
+      {user.isAdmin && (
+        <Link to="/admin" className="text-action">
+          Abrir administração →
+        </Link>
+      )}
       <LogoutButton />
     </SideMenu>
   );

@@ -1,0 +1,83 @@
+import api from "../lib/api";
+import type { PagedResult } from "../hooks/usePagedResource";
+import type { User } from "../types/auth";
+import type {
+  AdminModel,
+  AdminPrintRequest,
+  ContentReport,
+  ReportStatus,
+} from "../types/admin";
+import type { PrintRequestStatus } from "../types/print";
+import type { ModelStatus } from "../types/seller";
+import type {
+  ApplicationStatus,
+  SellerApplication,
+} from "../types/sellerApplication";
+
+type Paged<T> = { data: T[]; pagination: PagedResult<T>["pagination"] };
+
+const toPaged = <T>({ data, pagination }: Paged<T>): PagedResult<T> => ({
+  items: data,
+  pagination,
+});
+
+export const listSellerApplications = async (
+  status?: ApplicationStatus,
+  signal?: AbortSignal,
+): Promise<SellerApplication[]> => {
+  const { data } = await api.get<{ data: SellerApplication[] }>(
+    "/seller-applications",
+    {
+      params: { status },
+      signal,
+    },
+  );
+  return data.data;
+};
+
+export const listReports = async (
+  status: ReportStatus | undefined,
+  page: number,
+  limit: number,
+  signal?: AbortSignal,
+): Promise<PagedResult<ContentReport>> => {
+  const { data } = await api.get<Paged<ContentReport>>("/reports", {
+    params: { status, page, limit },
+    signal,
+  });
+  return toPaged(data);
+};
+
+export const listUsers = async (signal?: AbortSignal): Promise<User[]> => {
+  const { data } = await api.get<{ data: User[] }>("/users/all", { signal });
+  return data.data;
+};
+
+export const listAdminPrintRequests = async (
+  status: PrintRequestStatus,
+  page: number,
+  limit: number,
+  signal?: AbortSignal,
+): Promise<PagedResult<AdminPrintRequest>> => {
+  const { data } = await api.get<Paged<AdminPrintRequest>>(
+    "/admin/print-requests",
+    {
+      params: { status, page, limit },
+      signal,
+    },
+  );
+  return toPaged(data);
+};
+
+export const listModerationModels = async (
+  status: ModelStatus,
+  page: number,
+  limit: number,
+  signal?: AbortSignal,
+): Promise<PagedResult<AdminModel>> => {
+  const { data } = await api.get<Paged<AdminModel>>("/admin/digital-models", {
+    params: { status, page, limit },
+    signal,
+  });
+  return toPaged(data);
+};

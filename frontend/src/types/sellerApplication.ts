@@ -8,6 +8,7 @@ export type SellerApplication = {
   portfolioUrl: string | null;
   status: ApplicationStatus;
   rejectionReason: string | null;
+  user?: { id: string; name: string; email: string; sellerAuthorized: boolean };
   reviewedAt: string | null;
   createdAt: string;
   updatedAt: string;

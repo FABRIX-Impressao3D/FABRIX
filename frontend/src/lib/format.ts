@@ -115,3 +115,9 @@ export const formatCep = (value: string): string => {
     ? `${digits.slice(0, 5)}-${digits.slice(5)}`
     : digits;
 };
+
+export const formatReportProtocol = (id: string, createdAt: string): string =>
+  `DEN-${new Date(createdAt).getFullYear()}-${id.slice(0, 4).toUpperCase()}`;
+
+export const formatLongDate = (date: Date): string =>
+  date.toLocaleDateString("pt-BR", { dateStyle: "long" });
