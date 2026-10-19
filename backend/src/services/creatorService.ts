@@ -46,8 +46,9 @@ export class CreatorService {
     return {
       id: user.id,
       name: user.name,
-      storeName: application.storeName,
-      bio: application.bio,
+      // Aprovada ⇒ foi enviada completa; o fallback só cobre dados antigos.
+      storeName: application.storeName ?? user.name,
+      bio: application.bio ?? "",
       portfolioUrl: application.portfolioUrl,
       joinedAt: application.reviewedAt,
       followersCount,

@@ -97,6 +97,58 @@ export const requireCpf = (value: unknown, message: string): string => {
   return digits;
 };
 
+// CNPJ com dígitos verificadores. Aceita máscara ("11.222.333/0001-81") e
+// devolve só os 14 dígitos. Rejeita sequências repetidas.
+export const requireCnpj = (value: unknown, message: string): string => {
+  if (typeof value !== "string") {
+    throw new AppError(message, 400);
+  }
+
+  const digits = value.replace(/\D/g, "");
+
+  if (digits.length !== 14 || /^(\d)\1{13}$/.test(digits)) {
+    throw new AppError(message, 400);
+  }
+
+  const checkDigit = (length: number) => {
+    const weights =
+      length === 12
+        ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+        : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    let sum = 0;
+
+    for (let index = 0; index < length; index += 1) {
+      sum += Number(digits[index]) * weights[index];
+    }
+
+    const rest = sum % 11;
+
+    return rest < 2 ? 0 : 11 - rest;
+  };
+
+  if (
+    checkDigit(12) !== Number(digits[12]) ||
+    checkDigit(13) !== Number(digits[13])
+  ) {
+    throw new AppError(message, 400);
+  }
+
+  return digits;
+};
+
+// CPF (11 dígitos) ou CNPJ (14), só dígitos na saída.
+export const requireDocument = (value: unknown, message: string): string => {
+  if (typeof value !== "string") {
+    throw new AppError(message, 400);
+  }
+
+  const digits = value.replace(/\D/g, "");
+
+  return digits.length === 14
+    ? requireCnpj(digits, message)
+    : requireCpf(digits, message);
+};
+
 // Ausente (undefined/null) vale `fallback`; qualquer outra coisa além de
 // true/false é erro, para "false" (string) não virar verdadeiro sem querer.
 export const requireOptionalBoolean = (

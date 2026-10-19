@@ -35,4 +35,11 @@ const createUpload = (allowedExtensions: Set<string>, maxFileSize: number) =>
   }).single("file");
 
 export const modelUpload = createUpload(modelExtensions, 250 * 1024 * 1024);
+// Anexos do portfólio da solicitação de venda: imagem ou PDF, 10 MB.
+const portfolioExtensions = new Set([...imageExtensions, ".pdf"]);
+
+export const portfolioUpload = createUpload(
+  portfolioExtensions,
+  10 * 1024 * 1024,
+);
 export const thumbnailUpload = createUpload(imageExtensions, 10 * 1024 * 1024);

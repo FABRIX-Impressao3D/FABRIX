@@ -13,7 +13,7 @@ export class UploadController {
 
   private async store(
     req: AuthenticatedRequest,
-    folder: "models" | "thumbnails" | "print-files",
+    folder: "models" | "thumbnails" | "print-files" | "portfolio",
     kind: UploadKind,
     missingMessage: string,
   ): Promise<string> {
@@ -86,6 +86,24 @@ export class UploadController {
     );
 
     return res.status(201).json({ data: { fileKey } });
+  };
+
+  // Anexo do portfólio da solicitação de venda (qualquer usuário logado).
+  public uploadPortfolio = async (req: AuthenticatedRequest, res: Response) => {
+    const fileKey = await this.store(
+      req,
+      "portfolio",
+      "portfolio",
+      "O arquivo do portfólio é obrigatório.",
+    );
+
+    return res.status(201).json({
+      data: {
+        fileKey,
+        originalName: req.file?.originalname.slice(0, 255) ?? "",
+        sizeBytes: req.file?.size ?? 0,
+      },
+    });
   };
 
   public uploadThumbnail = async (req: AuthenticatedRequest, res: Response) => {

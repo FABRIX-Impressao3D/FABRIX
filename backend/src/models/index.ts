@@ -10,6 +10,7 @@ import "./OrdemItem";
 import "./Payment";
 import "./PrintRequest";
 import "./SellerApplication";
+import "./SellerApplicationEvent";
 import "./ModelLike";
 import "./ModelFavorite";
 import "./ModelComment";

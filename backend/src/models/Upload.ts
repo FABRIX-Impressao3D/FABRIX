@@ -1,7 +1,7 @@
 import { DataTypes, Model, Optional } from "sequelize";
 import { sequelize } from "../config/database";
 
-export type UploadKind = "model" | "thumbnail";
+export type UploadKind = "model" | "thumbnail" | "portfolio";
 
 interface UploadAttributes {
   id: string;
@@ -55,7 +55,7 @@ Upload.init(
       field: "file_key",
     },
     kind: {
-      type: DataTypes.ENUM("model", "thumbnail"),
+      type: DataTypes.ENUM("model", "thumbnail", "portfolio"),
       allowNull: false,
     },
     originalName: {

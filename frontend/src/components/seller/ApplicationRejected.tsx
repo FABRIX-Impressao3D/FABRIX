@@ -9,11 +9,13 @@ const cardClass = "rounded-xl border border-line bg-card p-6";
 
 type ApplicationRejectedProps = {
   application: SellerApplication;
+  draft?: SellerApplication;
   onResubmitted: () => void;
 };
 
 const ApplicationRejected = ({
   application,
+  draft,
   onResubmitted,
 }: ApplicationRejectedProps) => {
   const navigate = useNavigate();
@@ -36,10 +38,7 @@ const ApplicationRejected = ({
             <div className="flex justify-between">
               <dt className="text-ink-muted">Solicitação</dt>
               <dd className="text-ink">
-                {formatApplicationProtocol(
-                  application.id,
-                  application.createdAt,
-                )}
+                {formatApplicationProtocol(application)}
               </dd>
             </div>
             {application.reviewedAt && (
@@ -55,7 +54,7 @@ const ApplicationRejected = ({
 
         <h2 className="text-xl font-semibold text-ink">Corrigir e reenviar</h2>
         <ApplicationForm
-          initial={application}
+          initial={draft ?? application}
           submitLabel="Reenviar solicitação"
           onSubmitted={onResubmitted}
         />
@@ -66,7 +65,8 @@ const ApplicationRejected = ({
         <p className="text-[13px] text-ink-muted">
           O reenvio cria uma nova solicitação, com um novo protocolo, e ela
           volta para “Em análise”. Os dados abaixo já vêm preenchidos: corrija
-          apenas o que foi indicado.
+          apenas o que foi indicado. Você também pode salvar um rascunho e
+          continuar depois.
         </p>
         <Button
           variant="secondary"

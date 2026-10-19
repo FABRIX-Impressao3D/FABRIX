@@ -14,7 +14,9 @@ export type NotificationType =
   | "seller_revoked"
   | "seller_restored"
   | "payout_registered"
-  | "print_request_updated";
+  | "print_request_updated"
+  | "seller_application_approved"
+  | "seller_application_rejected";
 
 export type NotificationEntityType =
   | "creator"
@@ -24,7 +26,8 @@ export type NotificationEntityType =
   | "digital_model"
   | "user"
   | "payout"
-  | "print_request";
+  | "print_request"
+  | "seller_application";
 
 interface NotificationAttributes {
   id: string;

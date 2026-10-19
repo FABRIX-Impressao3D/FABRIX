@@ -509,17 +509,107 @@ export const marketplaceSchemas = {
       updatedAt: dateTime,
     },
   },
+  SellerApplicationInput: {
+    type: "object",
+    description:
+      "Todos os campos são opcionais no rascunho; null limpa o campo. Ao enviar são obrigatórios: storeName, bio, document e city.",
+    properties: {
+      storeName: { type: "string", maxLength: 100 },
+      bio: { type: "string", maxLength: 2000 },
+      portfolioUrl: { type: "string", format: "uri" },
+      document: {
+        type: "string",
+        example: "529.982.247-25",
+        description: "CPF ou CNPJ válidos (aceita máscara; guardado só com dígitos).",
+      },
+      city: { type: "string", maxLength: 100 },
+      experience: { type: "string", maxLength: 2000 },
+      materials: {
+        type: "array",
+        maxItems: 10,
+        items: { type: "string", maxLength: 40 },
+      },
+      capacity: { type: "string", maxLength: 200 },
+      portfolioFileKeys: {
+        type: "array",
+        maxItems: 5,
+        items: { type: "string" },
+        description:
+          "Chaves devolvidas por POST /api/uploads/portfolio (arquivos do próprio usuário).",
+      },
+    },
+  },
+  SellerApplicationEvent: {
+    type: "object",
+    properties: {
+      id: uuid,
+      type: {
+        type: "string",
+        enum: ["submitted", "under_review", "approved", "rejected", "resubmitted"],
+      },
+      note: nullable({ type: "string" }),
+      createdAt: {
+        ...dateTime,
+        description: "Horário do evento (ex.: Em análise às 13h30).",
+      },
+    },
+  },
   SellerApplication: {
     type: "object",
     properties: {
       id: uuid,
       userId: uuid,
-      storeName: { type: "string", maxLength: 100 },
-      bio: { type: "string", maxLength: 2000 },
+      protocol: nullable({
+        type: "string",
+        example: "SV-2026-000123",
+        description: "Gerado ao enviar; nulo no rascunho.",
+      }),
+      storeName: nullable({ type: "string", maxLength: 100 }),
+      bio: nullable({ type: "string", maxLength: 2000 }),
       portfolioUrl: nullable({ type: "string", format: "uri" }),
-      status: { type: "string", enum: ["pending", "approved", "rejected"] },
+      document: nullable({
+        type: "string",
+        example: "52998224725",
+        description:
+          "CPF (11 dígitos) ou CNPJ (14), só dígitos. Visível só ao dono e ao admin.",
+      }),
+      city: nullable({ type: "string", maxLength: 100 }),
+      experience: nullable({ type: "string", maxLength: 2000 }),
+      materials: { type: "array", items: { type: "string" }, maxItems: 10 },
+      capacity: nullable({ type: "string", maxLength: 200 }),
+      portfolioFiles: {
+        type: "array",
+        maxItems: 5,
+        items: {
+          type: "object",
+          properties: {
+            fileKey: { type: "string" },
+            originalName: { type: "string" },
+            contentType: { type: "string" },
+            sizeBytes: { type: "integer" },
+            downloadUrl: {
+              type: "string",
+              format: "uri",
+              description:
+                "URL assinada (15 min). Só vem nas respostas de uma solicitação (dono/admin), não na lista do admin.",
+            },
+          },
+        },
+      },
+      status: {
+        type: "string",
+        enum: ["draft", "pending", "approved", "rejected"],
+        description:
+          "draft: rascunho (um por usuário). pending: enviada, em análise. approved / rejected: decidida.",
+      },
       rejectionReason: nullable({ type: "string" }),
+      submittedAt: nullable(dateTime),
       reviewedAt: nullable(dateTime),
+      events: {
+        type: "array",
+        description: "Linha do tempo, do mais antigo para o mais recente.",
+        items: ref("SellerApplicationEvent"),
+      },
       user: {
         type: "object",
         properties: {
@@ -1211,17 +1301,11 @@ export const marketplacePaths = {
   "/api/seller-applications": {
     post: {
       tags: ["SellerApplications"],
-      summary: "Solicita autorização para vender",
+      summary: "Solicita autorização para vender (salva e envia de uma vez)",
+      description:
+        "Equivale a PUT /draft + POST /{id}/submit. Exige nome da loja, apresentação, CPF/CNPJ e cidade.",
       security: bearer,
-      requestBody: jsonBody({
-        type: "object",
-        required: ["storeName", "bio"],
-        properties: {
-          storeName: { type: "string", maxLength: 100 },
-          bio: { type: "string", maxLength: 2000 },
-          portfolioUrl: { type: "string", format: "uri" },
-        },
-      }),
+      requestBody: jsonBody(ref("SellerApplicationInput")),
       responses: {
         201: ok("Solicitação criada", data(ref("SellerApplication"))),
         400: {
@@ -1240,12 +1324,89 @@ export const marketplacePaths = {
           name: "status",
           in: "query",
           schema: { type: "string", enum: ["pending", "approved", "rejected"] },
+          description: "Rascunhos nunca aparecem na fila do admin.",
         },
       ],
       responses: {
         200: ok("Solicitações", dataList(ref("SellerApplication"))),
         401: unauthorized,
         403: forbiddenAdmin,
+      },
+    },
+  },
+  "/api/seller-applications/draft": {
+    put: {
+      tags: ["SellerApplications"],
+      summary: "Salva o rascunho (\"salvar e continuar depois\")",
+      description:
+        "Cria o rascunho do usuário ou atualiza o que já existe, só nos campos enviados. Um rascunho por usuário.",
+      security: bearer,
+      requestBody: jsonBody(ref("SellerApplicationInput")),
+      responses: {
+        200: ok("Rascunho salvo", data(ref("SellerApplication"))),
+        400: {
+          description:
+            "Campo inválido, arquivo que não é do usuário, mais de 5 anexos, já é vendedor ou já há solicitação pendente",
+        },
+        401: unauthorized,
+      },
+    },
+  },
+  "/api/seller-applications/{id}/submit": {
+    post: {
+      tags: ["SellerApplications"],
+      summary: "Envia o rascunho para análise",
+      description:
+        "Valida os campos obrigatórios (nome da loja, apresentação, CPF/CNPJ e cidade), gera o protocolo sequencial e registra o evento \"submitted\" (ou \"resubmitted\", se houve reprovação antes).",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Solicitação enviada", data(ref("SellerApplication"))),
+        400: { description: "Faltam campos obrigatórios ou já há solicitação pendente" },
+        401: unauthorized,
+        404: notFound("Rascunho"),
+      },
+    },
+  },
+  "/api/seller-applications/{id}/start-review": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Marca a solicitação como \"Em análise\"",
+      description:
+        "Registra o evento com horário para a linha do tempo; a solicitação continua pending. Idempotente.",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Em análise", data(ref("SellerApplication"))),
+        400: { description: "A solicitação não está pendente" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Solicitação"),
+      },
+    },
+  },
+  "/api/uploads/portfolio": {
+    post: {
+      tags: ["Uploads"],
+      summary: "Envia um anexo do portfólio da solicitação de venda",
+      description:
+        "Qualquer usuário logado. Imagem (PNG, JPG, WEBP) ou PDF de até 10 MB; o conteúdo é conferido. Use a fileKey em portfolioFileKeys.",
+      security: bearer,
+      requestBody: multipartFile("Imagem ou PDF do portfólio"),
+      responses: {
+        201: ok(
+          "Arquivo enviado",
+          data({
+            type: "object",
+            properties: {
+              fileKey: { type: "string" },
+              originalName: { type: "string" },
+              sizeBytes: { type: "integer" },
+            },
+          }),
+        ),
+        400: { description: "Tipo, tamanho ou conteúdo do arquivo inválido" },
+        401: unauthorized,
       },
     },
   },

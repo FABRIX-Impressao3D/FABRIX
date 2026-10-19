@@ -11,6 +11,8 @@ sellerApplicationRoutes.use(authMiddleware.authenticate);
 
 // Rotas do Usuário Comum
 sellerApplicationRoutes.post("/", sellerApplicationController.create);
+sellerApplicationRoutes.put("/draft", sellerApplicationController.saveDraft);
+sellerApplicationRoutes.post("/:id/submit", sellerApplicationController.submit);
 sellerApplicationRoutes.get("/mine", sellerApplicationController.getMine);
 
 // Rotas Exclusivas do Administrador
@@ -23,6 +25,11 @@ sellerApplicationRoutes.get(
   "/:id",
   authMiddleware.requireAdmin,
   sellerApplicationController.getById,
+);
+sellerApplicationRoutes.patch(
+  "/:id/start-review",
+  authMiddleware.requireAdmin,
+  sellerApplicationController.startReview,
 );
 sellerApplicationRoutes.patch(
   "/:id/approve",

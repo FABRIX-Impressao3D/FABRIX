@@ -94,12 +94,14 @@ export const formatDateTime = (iso: string): string =>
     timeStyle: "short",
   });
 
-// Backend não tem protocolo: deriva um código curto do id.
-export const formatApplicationProtocol = (
-  id: string,
-  createdAt: string,
-): string =>
-  `SOL-${new Date(createdAt).getFullYear()}-${id.slice(0, 4).toUpperCase()}`;
+// Protocolo sequencial gerado pelo backend ao enviar (SV-2026-000123).
+export const formatApplicationProtocol = (application: {
+  protocol: string | null;
+  id: string;
+  createdAt: string;
+}): string =>
+  application.protocol ??
+  `SOL-${new Date(application.createdAt).getFullYear()}-${application.id.slice(0, 4).toUpperCase()}`;
 
 export const formatFileSize = (bytes: number): string =>
   bytes >= 1024 * 1024
@@ -115,3 +117,57 @@ export const formatCep = (value: string): string => {
     ? `${digits.slice(0, 5)}-${digits.slice(5)}`
     : digits;
 };
+
+// Máscara progressiva de CNPJ: 00.000.000/0000-00.
+export const formatCnpj = (value: string): string => {
+  const digits = onlyDigits(value).slice(0, 14);
+
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 5) return `${digits.slice(0, 2)}.${digits.slice(2)}`;
+  if (digits.length <= 8) {
+    return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5)}`;
+  }
+  if (digits.length <= 12) {
+    return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8)}`;
+  }
+  return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12)}`;
+};
+
+// Mesma regra do backend: 14 dígitos, não repetidos, dígitos verificadores.
+export const isValidCnpj = (value: string): boolean => {
+  const digits = onlyDigits(value);
+
+  if (digits.length !== 14 || /^(\d)\1{13}$/.test(digits)) return false;
+
+  const checkDigit = (length: number): number => {
+    const weights =
+      length === 12
+        ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+        : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    let sum = 0;
+    for (let index = 0; index < length; index += 1) {
+      sum += Number(digits[index]) * weights[index];
+    }
+    const rest = sum % 11;
+    return rest < 2 ? 0 : 11 - rest;
+  };
+
+  return (
+    checkDigit(12) === Number(digits[12]) && checkDigit(13) === Number(digits[13])
+  );
+};
+
+// CPF ou CNPJ: a máscara muda sozinha quando passa de 11 dígitos.
+export const formatDocument = (value: string): string =>
+  onlyDigits(value).length > 11 ? formatCnpj(value) : formatCpf(value);
+
+export const isValidDocument = (value: string): boolean => {
+  const digits = onlyDigits(value);
+  return digits.length === 14 ? isValidCnpj(digits) : isValidCpf(digits);
+};
+
+// Hora do evento da linha do tempo: "13h30".
+export const formatEventTime = (iso: string): string =>
+  new Date(iso)
+    .toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    .replace(":", "h");
