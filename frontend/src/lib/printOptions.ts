@@ -1,4 +1,9 @@
-import type { PrintConfig, PrintMaterial } from "../types/print";
+import type {
+  PrintConfig,
+  PrintMaterial,
+  ShippingAddress,
+} from "../types/print";
+import { formatCep } from "./format";
 
 export const MATERIALS: Record<
   PrintMaterial,
@@ -67,3 +72,44 @@ export const DEFAULT_PRINT_CONFIG: PrintConfig = {
 
 export const isValidQuantity = (quantity: number): boolean =>
   Number.isInteger(quantity) && quantity >= 1 && quantity <= 100;
+
+export const EMPTY_ADDRESS: ShippingAddress = {
+  recipient: "",
+  phone: "",
+  cep: "",
+  street: "",
+  number: "",
+  complement: "",
+  district: "",
+  city: "",
+  state: "",
+};
+
+// O backend guarda o endereço como texto: monta um formato padronizado.
+export const formatShippingAddress = (address: ShippingAddress): string =>
+  [
+    address.recipient.trim(),
+    `${address.street.trim()}, ${address.number.trim()}${
+      address.complement.trim() ? ` • ${address.complement.trim()}` : ""
+    }`,
+    `${address.district.trim()} • ${address.city.trim()}/${address.state
+      .trim()
+      .toUpperCase()} • CEP ${formatCep(address.cep)}`,
+    address.phone.trim() && `Tel.: ${address.phone.trim()}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+// Mensagem do primeiro problema encontrado, ou null se estiver tudo certo.
+export const validateAddress = (address: ShippingAddress): string | null => {
+  if (!address.recipient.trim()) return "Informe o nome de quem vai receber.";
+  if (address.cep.replace(/\D/g, "").length !== 8)
+    return "Informe um CEP com 8 dígitos.";
+  if (!address.street.trim()) return "Informe a rua.";
+  if (!address.number.trim()) return "Informe o número (ou “s/n”).";
+  if (!address.district.trim()) return "Informe o bairro.";
+  if (!address.city.trim()) return "Informe a cidade.";
+  if (!/^[A-Za-z]{2}$/.test(address.state.trim()))
+    return "Informe a UF com 2 letras.";
+  return null;
+};
