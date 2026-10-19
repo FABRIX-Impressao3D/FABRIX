@@ -1,9 +1,11 @@
 import { Router } from "express";
 import { AdminController } from "../controllers/adminController";
+import { CouponController } from "../controllers/couponController";
 import { AuthMiddleware } from "../middlewares/authMiddleware";
 
 const adminRoutes = Router();
 const adminController = new AdminController();
+const couponController = new CouponController();
 const authMiddleware = new AuthMiddleware();
 
 adminRoutes.use(authMiddleware.authenticate, authMiddleware.requireAdmin);
@@ -15,6 +17,11 @@ adminRoutes.patch("/digital-models/:id/approve", adminController.approveModel);
 adminRoutes.patch("/digital-models/:id/reject", adminController.rejectModel);
 adminRoutes.patch("/digital-models/:id/suspend", adminController.suspendModel);
 adminRoutes.patch("/digital-models/:id/restore", adminController.restoreModel);
+
+// Cupons de desconto (o código não muda; para parar de usar, desative)
+adminRoutes.get("/coupons", couponController.adminList);
+adminRoutes.post("/coupons", couponController.adminCreate);
+adminRoutes.patch("/coupons/:id", couponController.adminUpdate);
 
 // Papel de vendedor
 adminRoutes.patch("/sellers/:userId/revoke", adminController.revokeSeller);

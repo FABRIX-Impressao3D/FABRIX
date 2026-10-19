@@ -6,6 +6,10 @@ export type OrderStatus = "pending_payment" | "paid" | "canceled";
 interface OrderAttributes {
   id: string;
   buyerId: string;
+  // subtotal = soma dos itens; total = valor cobrado (subtotal - desconto).
+  subtotalCents: number;
+  discountCents: number;
+  couponId: string | null;
   totalPriceCents: number;
   status: OrderStatus;
   createdAt: Date;
@@ -14,7 +18,7 @@ interface OrderAttributes {
 
 type OrderCreationAttributes = Optional<
   OrderAttributes,
-  "id" | "status" | "createdAt" | "updatedAt"
+  "id" | "discountCents" | "couponId" | "status" | "createdAt" | "updatedAt"
 >;
 
 export class Order
@@ -23,6 +27,9 @@ export class Order
 {
   declare id: string;
   declare buyerId: string;
+  declare subtotalCents: number;
+  declare discountCents: number;
+  declare couponId: string | null;
   declare totalPriceCents: number;
   declare status: OrderStatus;
   declare createdAt: Date;
@@ -41,6 +48,23 @@ Order.init(
       type: DataTypes.UUID,
       allowNull: false,
       field: "buyer_id",
+    },
+    subtotalCents: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      field: "subtotal_cents",
+      validate: { min: 0, isInt: true },
+    },
+    discountCents: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+      field: "discount_cents",
+    },
+    couponId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: "coupon_id",
     },
     totalPriceCents: {
       type: DataTypes.INTEGER,

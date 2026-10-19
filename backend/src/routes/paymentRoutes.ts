@@ -14,6 +14,7 @@ paymentRoutes.post(
   checkoutLimiter,
   paymentController.createCheckoutSession,
 );
+paymentRoutes.get("/options", paymentController.getOptions);
 paymentRoutes.get("/order/:orderId", paymentController.getPaymentByOrder);
 
 export { paymentRoutes };

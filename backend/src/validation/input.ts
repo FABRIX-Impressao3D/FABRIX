@@ -115,6 +115,51 @@ export const requireOptionalBoolean = (
   return value;
 };
 
+// Código de cupom: letras, números, "_" e "-", sempre devolvido em maiúsculas.
+export const requireCouponCode = (value: unknown, message: string): string => {
+  const code = requireTrimmedString(value, message).toUpperCase();
+
+  if (!/^[A-Z0-9_-]{3,32}$/.test(code)) {
+    throw new AppError(message, 400);
+  }
+
+  return code;
+};
+
+// Inteiro dentro de [min, max]; outros tipos (inclusive string) são erro.
+export const requireIntegerInRange = (
+  value: unknown,
+  min: number,
+  max: number,
+  message: string,
+): number => {
+  if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < min ||
+    value > max
+  ) {
+    throw new AppError(message, 400);
+  }
+
+  return value;
+};
+
+// Data ISO 8601 (ex.: "2026-12-31T23:59:59-03:00").
+export const requireIsoDate = (value: unknown, message: string): Date => {
+  if (typeof value !== "string") {
+    throw new AppError(message, 400);
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    throw new AppError(message, 400);
+  }
+
+  return date;
+};
+
 export const requirePassword = (value: unknown, message: string): string => {
   // Sem trim: espaços podem fazer parte da senha.
   if (typeof value !== "string" || value.length < 8 || value.length > 72) {

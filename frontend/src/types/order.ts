@@ -13,6 +13,10 @@ export type OrderItem = {
 export type Order = {
   id: string
   buyerId: string
+  // subtotal = soma dos itens; total = valor cobrado (subtotal - desconto).
+  subtotalCents: number
+  discountCents: number
+  coupon: { code: string } | null
   totalPriceCents: number
   status: OrderStatus
   items: OrderItem[]
@@ -32,4 +36,16 @@ export type DownloadAuthorization = {
   authorizedAt: string
   accessType: 'buyer' | 'seller'
   downloadUrl: string
+}
+
+export type CouponPreview = {
+  code: string
+  type: 'percent' | 'fixed'
+  subtotalCents: number
+  discountCents: number
+  totalCents: number
+}
+
+export type PaymentOptions = {
+  installmentsEnabled: boolean
 }

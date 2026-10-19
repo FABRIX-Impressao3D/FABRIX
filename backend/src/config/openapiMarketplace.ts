@@ -258,12 +258,45 @@ export const marketplaceSchemas = {
     type: "string",
     enum: ["pending_payment", "paid", "canceled"],
   },
+  Coupon: {
+    type: "object",
+    properties: {
+      id: uuid,
+      code: { type: "string" },
+      type: { type: "string", enum: ["percent", "fixed"] },
+      value: { type: "integer" },
+      minOrderCents: { type: "integer" },
+      maxRedemptions: { type: "integer", nullable: true },
+      maxPerUser: { type: "integer" },
+      startsAt: nullable(dateTime),
+      expiresAt: nullable(dateTime),
+      active: { type: "boolean" },
+      used: {
+        type: "integer",
+        description: "Pedidos pendentes ou pagos que usam o cupom (só na listagem).",
+      },
+      createdAt: dateTime,
+      updatedAt: dateTime,
+    },
+  },
   Order: {
     type: "object",
     properties: {
       id: uuid,
       buyerId: uuid,
-      totalPriceCents: { type: "integer" },
+      subtotalCents: {
+        type: "integer",
+        description: "Soma dos itens, antes do cupom.",
+      },
+      discountCents: { type: "integer", description: "Desconto do cupom." },
+      coupon: nullable({
+        type: "object",
+        properties: { code: { type: "string", example: "BEMVINDO10" } },
+      }),
+      totalPriceCents: {
+        type: "integer",
+        description: "Valor cobrado (subtotal - desconto).",
+      },
       status: ref("OrderStatus"),
       items: {
         type: "array",
@@ -843,13 +876,35 @@ export const marketplacePaths = {
       tags: ["Orders"],
       summary: "Cria um pedido a partir do carrinho",
       description:
-        "Cancela automaticamente o pedido pendente anterior do usuário: só existe um pedido pendente por vez.",
+        "Cancela automaticamente o pedido pendente anterior do usuário: só existe um pedido pendente por vez. " +
+        "Com couponCode, o cupom é validado de novo (e travado) na criação; o desconto sai da margem da plataforma e os ganhos dos vendedores seguem no preço cheio.",
       security: bearer,
+      requestBody: {
+        required: false,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              properties: {
+                couponCode: {
+                  type: "string",
+                  nullable: true,
+                  example: "BEMVINDO10",
+                  description: "Opcional; não diferencia maiúsculas de minúsculas.",
+                },
+              },
+            },
+          },
+        },
+      },
       responses: {
         201: ok("Pedido criado", data(ref("Order"))),
-        400: { description: "Carrinho vazio ou item indisponível" },
+        400: {
+          description:
+            "Carrinho vazio, item indisponível ou cupom inválido/expirado/abaixo do mínimo",
+        },
+        409: conflict("Você já possui um dos modelos, ou o cupom esgotou / já foi usado por você"),
         401: unauthorized,
-        409: conflict("Você já possui um dos modelos"),
       },
     },
   },
@@ -1328,6 +1383,138 @@ export const marketplacePaths = {
   },
 
   // ----- Admin: moderação de modelos -----
+  "/api/coupons/validate": {
+    post: {
+      tags: ["Orders"],
+      summary: "Simula o desconto de um cupom sobre o carrinho atual",
+      description:
+        "Não grava nada. O cupom é validado de novo na criação do pedido. Limite por usuário configurável (COUPON_VALIDATE_RATE_LIMIT).",
+      security: bearer,
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              required: ["code"],
+              properties: { code: { type: "string", example: "BEMVINDO10" } },
+            },
+          },
+        },
+      },
+      responses: {
+        200: ok(
+          "Desconto calculado",
+          data({
+            type: "object",
+            properties: {
+              code: { type: "string" },
+              type: { type: "string", enum: ["percent", "fixed"] },
+              subtotalCents: { type: "integer" },
+              discountCents: { type: "integer" },
+              totalCents: { type: "integer" },
+            },
+          }),
+        ),
+        400: {
+          description:
+            "Carrinho vazio; cupom inexistente, inativo, expirado ou ainda não iniciado; abaixo do pedido mínimo; ou total final abaixo de R$ 0,50",
+        },
+        401: unauthorized,
+        409: conflict("Cupom esgotado ou já usado por você"),
+        429: { description: "Muitas tentativas de cupom" },
+      },
+    },
+  },
+  "/api/payments/options": {
+    get: {
+      tags: ["Payments"],
+      summary: "O que o checkout pode prometer ao comprador",
+      description:
+        "installmentsEnabled = parcelamento do cartão ativo (STRIPE_INSTALLMENTS_ENABLED e cartão entre os métodos). As parcelas são escolhidas na página do Stripe.",
+      security: bearer,
+      responses: {
+        200: ok(
+          "Opções",
+          data({
+            type: "object",
+            properties: { installmentsEnabled: { type: "boolean" } },
+          }),
+        ),
+        401: unauthorized,
+      },
+    },
+  },
+  "/api/admin/coupons": {
+    get: {
+      tags: ["Admin"],
+      summary: "Lista os cupons (com o número de usos ativos)",
+      security: bearer,
+      responses: {
+        200: ok("Cupons", dataList(ref("Coupon"))),
+        401: unauthorized,
+        403: { description: "Apenas administradores" },
+      },
+    },
+    post: {
+      tags: ["Admin"],
+      summary: "Cria um cupom",
+      security: bearer,
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              required: ["code", "type", "value"],
+              properties: {
+                code: { type: "string", example: "BEMVINDO10" },
+                type: { type: "string", enum: ["percent", "fixed"] },
+                value: {
+                  type: "integer",
+                  description: "percent: 1 a 100. fixed: centavos.",
+                },
+                minOrderCents: { type: "integer", default: 0 },
+                maxRedemptions: { type: "integer", nullable: true },
+                maxPerUser: { type: "integer", default: 1 },
+                startsAt: { type: "string", format: "date-time", nullable: true },
+                expiresAt: { type: "string", format: "date-time", nullable: true },
+                active: { type: "boolean", default: true },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        201: ok("Cupom criado", data(ref("Coupon"))),
+        400: { description: "Dados inválidos" },
+        401: unauthorized,
+        403: { description: "Apenas administradores" },
+        409: conflict("Já existe um cupom com este código"),
+      },
+    },
+  },
+  "/api/admin/coupons/{id}": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Altera ou desativa um cupom",
+      description:
+        "Parcial. O código não muda. Para parar de usar um cupom, envie active=false: ele não é apagado porque pode estar em pedidos.",
+      security: bearer,
+      parameters: idPath,
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: { type: "object" } } },
+      },
+      responses: {
+        200: ok("Cupom atualizado", data(ref("Coupon"))),
+        400: { description: "Dados inválidos ou corpo vazio" },
+        401: unauthorized,
+        403: { description: "Apenas administradores" },
+        404: notFound("Cupom"),
+      },
+    },
+  },
   "/api/admin/digital-models": {
     get: {
       tags: ["Admin"],

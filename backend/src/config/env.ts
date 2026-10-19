@@ -232,6 +232,12 @@ export const env = {
     ),
   },
 
+  // Validar cupom: limite por usuário contra adivinhação de códigos.
+  couponValidateRateLimit: {
+    max: getPositiveInteger("COUPON_VALIDATE_RATE_LIMIT", 20),
+    windowMinutes: getPositiveInteger("COUPON_VALIDATE_RATE_WINDOW_MINUTES", 15),
+  },
+
   // Limites por IP da newsletter: inscrição (manda e-mail) e confirmar/cancelar.
   newsletterRateLimit: {
     subscribeMax: getPositiveInteger("NEWSLETTER_SUBSCRIBE_RATE_LIMIT", 5),
@@ -261,6 +267,8 @@ export const env = {
     secretKey: getRequiredEnv("STRIPE_SECRET_KEY"),
     webhookSecret: getRequiredEnv("STRIPE_WEBHOOK_SECRET"),
     paymentMethods: getStripePaymentMethods(),
+    // Parcelamento do cartão no Checkout. Exige ativação na conta Stripe.
+    installmentsEnabled: getBoolean("STRIPE_INSTALLMENTS_ENABLED", false),
   },
 
   database: {

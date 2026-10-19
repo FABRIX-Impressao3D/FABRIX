@@ -1,5 +1,5 @@
-import { ArrowRight, ShieldCheck, Truck } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, CreditCard, ShieldCheck, Tag, Truck } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import CheckoutSteps from "../components/checkout/CheckoutSteps";
 import Badge from "../components/ui/Badge";
@@ -12,7 +12,14 @@ import { useAuth } from "../contexts/AuthContext";
 import { useCart } from "../contexts/CartContext";
 import { getErrorMessage } from "../lib/api";
 import { formatPrice } from "../lib/format";
-import { createCheckoutSession, createOrder } from "../services/orderService";
+import {
+  createCheckoutSession,
+  createOrder,
+  getPaymentOptions,
+  validateCoupon,
+} from "../services/orderService";
+import type { CouponPreview } from "../types/order";
+import TextField from "../components/ui/TextField";
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
@@ -22,6 +29,28 @@ const CheckoutPage = () => {
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [couponCode, setCouponCode] = useState("");
+  const [coupon, setCoupon] = useState<CouponPreview | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [installments, setInstallments] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    getPaymentOptions()
+      .then((options) => {
+        if (active) setInstallments(options.installmentsEnabled);
+      })
+      .catch(() => {
+        // sem o aviso de parcelamento; o pagamento segue normal
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   if (loading || !user) {
     return (
@@ -51,13 +80,14 @@ const CheckoutPage = () => {
     let orderId: string | null = null;
 
     try {
-      const order = await createOrder(); // congela os preços e esvazia o carrinho
+      // Congela os preços (e o cupom, revalidado no servidor) e esvazia o carrinho.
+      const order = await createOrder(coupon?.code);
       orderId = order.id;
 
       const session = await createCheckoutSession(order.id);
 
       if (session.paid || !session.url) {
-        navigate(`/conta/pedidos/${order.id}/sucesso`, { replace: true });
+        navigate(`/pedidos/${order.id}/sucesso`, { replace: true });
         return;
       }
 
@@ -82,6 +112,33 @@ const CheckoutPage = () => {
       setBusy(false);
     }
   };
+
+  const handleApplyCoupon = async () => {
+    const code = couponCode.trim();
+    if (!code) return;
+
+    setCouponBusy(true);
+    setCouponError(null);
+
+    try {
+      setCoupon(await validateCoupon(code));
+      setCouponCode("");
+    } catch (err) {
+      setCoupon(null);
+      setCouponError(getErrorMessage(err, "Não foi possível aplicar o cupom."));
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setCoupon(null);
+    setCouponError(null);
+  };
+
+  // O cupom foi calculado sobre o carrinho de quando foi aplicado.
+  const discountCents = coupon?.discountCents ?? 0;
+  const totalCents = cart.totalPriceCents - discountCents;
 
   const handleSwitchAccount = async () => {
     await logout();
@@ -196,14 +253,75 @@ const CheckoutPage = () => {
               </span>
             </div>
 
+            {coupon && (
+              <div className="flex items-start justify-between text-success">
+                <span className="flex items-center gap-1.5 text-sm">
+                  <Tag size={15} aria-hidden />
+                  Cupom {coupon.code}
+                  <button
+                    type="button"
+                    onClick={handleRemoveCoupon}
+                    className="text-xs text-action underline"
+                  >
+                    remover
+                  </button>
+                </span>
+                <span className="text-[15px] font-semibold">
+                  − {formatPrice(discountCents)}
+                </span>
+              </div>
+            )}
+
+            {!coupon && (
+              <div className="flex flex-col gap-2">
+                <div className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <TextField
+                      label="Cupom de desconto"
+                      value={couponCode}
+                      onChange={(e) => setCouponCode(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleApplyCoupon();
+                        }
+                      }}
+                      placeholder="Digite o código"
+                      autoCapitalize="characters"
+                      maxLength={32}
+                    />
+                  </div>
+                  <Button
+                    variant="secondary"
+                    disabled={couponBusy || !couponCode.trim()}
+                    onClick={handleApplyCoupon}
+                  >
+                    {couponBusy ? "..." : "Aplicar"}
+                  </Button>
+                </div>
+                {couponError && (
+                  <p role="alert" className="text-xs font-semibold text-warning">
+                    {couponError}
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="h-px bg-line" />
 
             <div className="flex items-center justify-between text-ink">
               <span className="text-[15px] font-semibold">Total</span>
               <span className="text-[26px] leading-[1.45] font-bold">
-                {formatPrice(cart.totalPriceCents)}
+                {formatPrice(totalCents)}
               </span>
             </div>
+
+            {installments && totalCents > 0 && (
+              <p className="flex items-center gap-2 text-xs text-ink-muted">
+                <CreditCard size={15} className="text-action" aria-hidden />
+                No cartão, você poderá escolher o parcelamento na próxima etapa.
+              </p>
+            )}
 
             {error && (
               <p
