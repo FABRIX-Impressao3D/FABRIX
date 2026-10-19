@@ -621,6 +621,7 @@ export const marketplacePaths = {
     get: {
       tags: ["Catalog"],
       summary: "Lista as categorias",
+      description: "Já vem na ordem de exibição (Header e Home usam as primeiras).",
       responses: { 200: ok("Categorias", dataList(ref("Category"))) },
     },
   },
