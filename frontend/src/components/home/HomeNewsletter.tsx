@@ -2,14 +2,32 @@ import { useState, type SubmitEvent } from "react";
 import Button from "../ui/Button";
 import Container from "../ui/Container";
 import TextField from "../ui/TextField";
+import { getErrorMessage } from "../../lib/api";
+import { subscribeNewsletter } from "../../services/newsletterService";
 
 const HomeNewsletter = () => {
+  const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // TODO: sem endpoint de newsletter no backend; só visual por enquanto
-  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSubmitted(true);
+    setError(null);
+    setSubmitting(true);
+
+    try {
+      await subscribeNewsletter(email);
+      setSubmitted(true);
+      setEmail("");
+    } catch (err) {
+      setSubmitted(false);
+      setError(
+        getErrorMessage(err, "Não foi possível enviar. Tente novamente."),
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -34,14 +52,22 @@ const HomeNewsletter = () => {
                 placeholder="Seu melhor e-mail"
                 autoComplete="email"
                 required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
               />
             </div>
-            <Button type="submit">Quero receber</Button>
+            <Button type="submit" disabled={submitting}>
+              {submitting ? "Enviando..." : "Quero receber"}
+            </Button>
           </div>
 
-          {submitted ? (
-            <p role="status" className="text-xs font-semibold text-warning">
-              O cadastro de e-mail ainda não está disponível. Em breve!
+          {error ? (
+            <p role="alert" className="text-xs font-semibold text-warning">
+              {error}
+            </p>
+          ) : submitted ? (
+            <p role="status" className="text-xs font-semibold text-navy">
+              Quase lá! Enviamos um e-mail para confirmar sua inscrição.
             </p>
           ) : (
             <p className="text-xs text-ink-muted">

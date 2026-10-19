@@ -21,6 +21,7 @@ import "./ConversationMessage";
 import "./Notification";
 import "./AuthRefreshToken";
 import "./PasswordResetToken";
+import "./NewsletterSubscriber";
 import "./Upload";
 import "./SellerPayoutProfile";
 import "./Payout";

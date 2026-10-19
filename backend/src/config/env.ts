@@ -232,6 +232,20 @@ export const env = {
     ),
   },
 
+  // Limites por IP da newsletter: inscrição (manda e-mail) e confirmar/cancelar.
+  newsletterRateLimit: {
+    subscribeMax: getPositiveInteger("NEWSLETTER_SUBSCRIBE_RATE_LIMIT", 5),
+    subscribeWindowMinutes: getPositiveInteger(
+      "NEWSLETTER_SUBSCRIBE_RATE_WINDOW_MINUTES",
+      60,
+    ),
+    actionMax: getPositiveInteger("NEWSLETTER_ACTION_RATE_LIMIT", 20),
+    actionWindowMinutes: getPositiveInteger(
+      "NEWSLETTER_ACTION_RATE_WINDOW_MINUTES",
+      15,
+    ),
+  },
+
   // E-mail transacional. Sem SMTP_HOST nada é enviado: o conteúdo é só
   // registrado no log (útil em desenvolvimento).
   mail: {
