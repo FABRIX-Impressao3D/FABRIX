@@ -955,6 +955,8 @@ export const openApiSpec = {
       get: {
         tags: ["Interactions"],
         summary: "Lista os modelos favoritos do usuário autenticado",
+        description:
+          "Ordenados do favoritado mais recentemente para o mais antigo.",
         security: [{ bearerAuth: [] }],
         parameters: [
           {

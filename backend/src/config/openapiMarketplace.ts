@@ -662,9 +662,11 @@ export const marketplacePaths = {
           in: "query",
           schema: {
             type: "string",
-            enum: ["newest", "oldest", "price_asc", "price_desc"],
+            enum: ["newest", "oldest", "price_asc", "price_desc", "popular"],
             default: "newest",
           },
+          description:
+            "popular = mais curtidos (desempate pelos mais recentes); usado na Home.",
         },
         ...pageParams,
       ],

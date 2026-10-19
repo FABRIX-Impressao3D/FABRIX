@@ -106,7 +106,13 @@ export class DigitalModelController extends BaseController<DigitalModel> {
       }
     }
 
-    const validSorts = ["price_asc", "price_desc", "newest", "oldest"] as const;
+    const validSorts = [
+      "price_asc",
+      "price_desc",
+      "newest",
+      "oldest",
+      "popular",
+    ] as const;
     if (
       typeof sort === "string" &&
       validSorts.includes(sort as (typeof validSorts)[number])
