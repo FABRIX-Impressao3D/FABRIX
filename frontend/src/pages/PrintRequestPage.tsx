@@ -19,6 +19,8 @@ import {
   DEFAULT_PRINT_CONFIG,
   EMPTY_ADDRESS,
   isValidQuantity,
+  isValidScale,
+  scalePayload,
 } from "../lib/printOptions";
 import type {
   PrintConfig,
@@ -56,13 +58,18 @@ const PrintRequestPage = () => {
     estimate,
     loading: estimating,
     error: estimateError,
+    scaleAvailable,
   } = usePrintEstimate(
-    step >= 2 && isValidQuantity(config.quantity)
+    step >= 2 && source && isValidQuantity(config.quantity) && isValidScale(config)
       ? {
           material: config.material,
           infillPercentage: config.infillPercentage,
           layerHeightMm: config.layerHeightMm,
           quantity: config.quantity,
+          ...(source.kind === "model"
+            ? { digitalModelId: source.model.id }
+            : { customFileKey: source.fileKey }),
+          ...scalePayload(config),
         }
       : null,
   );
@@ -134,6 +141,9 @@ const PrintRequestPage = () => {
               onChange={updateConfig}
               onBack={() => setStep(1)}
               onContinue={() => setStep(3)}
+              estimate={estimate}
+              estimateError={estimateError}
+              scaleAvailable={scaleAvailable}
             />
           )}
 

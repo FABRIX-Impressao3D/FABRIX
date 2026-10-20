@@ -69,7 +69,42 @@ export const DEFAULT_PRINT_CONFIG: PrintConfig = {
   layerHeightMm: 0.2,
   quantity: 1,
   notes: "",
+  scaleMode: "percent",
+  scalePercent: 100,
+  targetHeightMm: 50,
 };
+
+export const MIN_SCALE_PERCENT = 10;
+export const MAX_SCALE_PERCENT = 1000;
+
+export const isValidScale = (config: PrintConfig): boolean =>
+  config.scaleMode === "percent"
+    ? Number.isFinite(config.scalePercent) &&
+      config.scalePercent >= MIN_SCALE_PERCENT &&
+      config.scalePercent <= MAX_SCALE_PERCENT
+    : Number.isFinite(config.targetHeightMm) && config.targetHeightMm > 0;
+
+// Campos de escala aceitos pela API (100% é o tamanho do arquivo).
+export const scalePayload = (
+  config: PrintConfig,
+): { scalePercent?: number; targetHeightMm?: number } =>
+  config.scaleMode === "height"
+    ? { targetHeightMm: config.targetHeightMm }
+    : config.scalePercent === 100
+      ? {}
+      : { scalePercent: config.scalePercent };
+
+export const formatSizeMm = (size: {
+  x: number;
+  y: number;
+  z: number;
+}): string =>
+  `${[size.x, size.y, size.z]
+    .map((value) => value.toLocaleString("pt-BR", { maximumFractionDigits: 1 }))
+    .join(" × ")} mm`;
+
+export const formatVolumeCm3 = (value: number): string =>
+  `${value.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} cm³`;
 
 export const isValidQuantity = (quantity: number): boolean =>
   Number.isInteger(quantity) && quantity >= 1 && quantity <= 100;

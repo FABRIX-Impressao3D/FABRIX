@@ -6,6 +6,7 @@ import {
   finishLabel,
   formatShippingAddress,
   materialName,
+  scalePayload,
   validateAddress,
 } from "../../lib/printOptions";
 import { createPrintRequest } from "../../services/printService";
@@ -80,6 +81,7 @@ const PrintReviewStep = ({
         infillPercentage: config.infillPercentage,
         layerHeightMm: config.layerHeightMm,
         quantity: config.quantity,
+        ...scalePayload(config),
         ...(config.notes.trim() && { notes: config.notes.trim() }),
         shippingAddress: formatShippingAddress(address),
       });

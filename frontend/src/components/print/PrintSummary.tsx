@@ -1,6 +1,11 @@
 import { Info } from "lucide-react";
 import { formatPrice } from "../../lib/format";
-import { finishLabel, MATERIALS, materialName } from "../../lib/printOptions";
+import {
+  finishLabel,
+  formatSizeMm,
+  MATERIALS,
+  materialName,
+} from "../../lib/printOptions";
 import type {
   PrintConfig,
   PrintEstimate,
@@ -34,6 +39,14 @@ const PrintSummary = ({
     },
     { label: "Acabamento", value: finishLabel(config.layerHeightMm) },
     { label: "Preenchimento", value: `${config.infillPercentage}%` },
+    ...(estimate?.scale
+      ? [
+          {
+            label: "Tamanho final",
+            value: `${formatSizeMm(estimate.scale.finalSizeMm)} (${estimate.scale.scalePercent.toLocaleString("pt-BR")}%)`,
+          },
+        ]
+      : []),
     {
       label: "Quantidade",
       value: `${config.quantity} ${config.quantity === 1 ? "unidade" : "unidades"}`,

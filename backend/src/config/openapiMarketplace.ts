@@ -427,12 +427,82 @@ export const marketplaceSchemas = {
     description:
       "requested: aguardando cotação. quoted: cotada, aguardando pagamento. paid: paga. in_production: sendo impressa. shipped: enviada (veja trackingCode). delivered: entregue. canceled: cancelada.",
   },
+  MeshAnalysis: {
+    type: "object",
+    description:
+      "Análise da malha feita no servidor no upload. Os formatos não guardam unidade: assume-se milímetro.",
+    properties: {
+      format: { type: "string", enum: ["stl", "obj", "3mf"] },
+      triangleCount: { type: "integer" },
+      boundingBoxMm: {
+        type: "object",
+        properties: {
+          x: { type: "number" },
+          y: { type: "number" },
+          z: { type: "number" },
+        },
+      },
+      volumeCm3: { type: "number" },
+      watertight: nullable({
+        type: "boolean",
+        description:
+          "Malha fechada (cada aresta em exatamente 2 faces, orientação consistente). null se a verificação foi ignorada por tamanho.",
+      }),
+      objectCount: nullable({
+        type: "integer",
+        description: "Partes separadas no arquivo.",
+      }),
+      degenerateFaces: { type: "integer" },
+      invertedNormals: nullable({ type: "boolean" }),
+      warnings: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            code: {
+              type: "string",
+              enum: [
+                "not_watertight",
+                "inverted_normals",
+                "degenerate_faces",
+                "multiple_objects",
+                "tiny",
+                "huge",
+                "topology_skipped",
+              ],
+            },
+            message: { type: "string" },
+          },
+        },
+      },
+    },
+  },
+  PrintScale: {
+    type: "object",
+    properties: {
+      scalePercent: { type: "number" },
+      finalSizeMm: {
+        type: "object",
+        properties: {
+          x: { type: "number" },
+          y: { type: "number" },
+          z: { type: "number" },
+        },
+      },
+      volumeCm3: {
+        type: "number",
+        description: "Volume de uma peça, já com a escala (cresce ao cubo).",
+      },
+      warnings: { type: "array", items: { type: "object" } },
+    },
+  },
   PrintEstimate: {
     type: "object",
     properties: {
       estimatedPriceCents: { type: "integer" },
       unitPriceCents: { type: "integer" },
       setupFeeCents: { type: "integer" },
+      scale: nullable(ref("PrintScale")),
     },
   },
   PrintRequest: {
@@ -452,6 +522,17 @@ export const marketplaceSchemas = {
       quantity: { type: "integer", minimum: 1, maximum: 100 },
       notes: nullable({ type: "string" }),
       shippingAddress: { type: "string" },
+      analysis: nullable(ref("MeshAnalysis")),
+      scalePercent: { type: "number", default: 100 },
+      finalSizeMm: nullable({
+        type: "object",
+        properties: {
+          x: { type: "number" },
+          y: { type: "number" },
+          z: { type: "number" },
+        },
+      }),
+      volumeCm3: nullable({ type: "number" }),
       trackingCode: nullable({ type: "string" }),
       estimatedPriceCents: { type: "integer" },
       quotedPriceCents: nullable({
@@ -1117,12 +1198,22 @@ export const marketplacePaths = {
   "/api/print-requests/estimate": {
     post: {
       tags: ["Print"],
-      summary: "Estimativa automática de preço (pública)",
+      summary: "Estimativa automática de preço",
+      description:
+        "Com digitalModelId ou customFileKey, o preço usa o volume da análise do arquivo, já com a escala (scalePercent ou targetHeightMm, não os dois). Sem arquivo, vale a fórmula por material.",
+      security: bearer,
       requestBody: jsonBody({
         type: "object",
         required: ["material"],
         properties: {
           material: ref("PrintMaterial"),
+          digitalModelId: uuid,
+          customFileKey: { type: "string", example: "print-files/9a0b....stl" },
+          scalePercent: { type: "number", minimum: 10, maximum: 1000 },
+          targetHeightMm: {
+            type: "number",
+            description: "Altura final (eixo Z) desejada, em mm.",
+          },
           infillPercentage: {
             type: "integer",
             minimum: 10,
@@ -1142,6 +1233,7 @@ export const marketplacePaths = {
       responses: {
         200: ok("Estimativa", data(ref("PrintEstimate"))),
         400: invalid,
+        401: unauthorized,
       },
     },
   },
@@ -1165,6 +1257,8 @@ export const marketplacePaths = {
           quantity: { type: "integer", minimum: 1, maximum: 100 },
           notes: { type: "string" },
           shippingAddress: { type: "string" },
+          scalePercent: { type: "number", minimum: 10, maximum: 1000 },
+          targetHeightMm: { type: "number" },
         },
       }),
       responses: {
@@ -1283,6 +1377,8 @@ export const marketplacePaths = {
     post: {
       tags: ["Uploads"],
       summary: "Envia um arquivo para impressão (qualquer usuário logado)",
+      description:
+        "STL, OBJ e 3MF são analisados no servidor (dimensões, volume, malha, partes); ZIP ou arquivo ilegível voltam com analysis null.",
       security: bearer,
       requestBody: multipartFile(
         "Arquivo para imprimir (STL, OBJ, 3MF ou ZIP)",
@@ -1292,10 +1388,14 @@ export const marketplacePaths = {
           "Arquivo enviado",
           data({
             type: "object",
-            properties: { fileKey: { type: "string" } },
+            properties: {
+              fileKey: { type: "string" },
+              analysis: nullable(ref("MeshAnalysis")),
+            },
           }),
         ),
         400: { description: "Tipo ou conteúdo do arquivo inválido" },
+        422: { description: "Malha com triângulos demais para analisar" },
         401: unauthorized,
       },
     },

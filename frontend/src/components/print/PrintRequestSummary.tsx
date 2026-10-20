@@ -1,6 +1,8 @@
 import { formatDateTime, formatPrice } from "../../lib/format";
 import {
   finishLabel,
+  formatSizeMm,
+  formatVolumeCm3,
   materialName,
   printFileName,
 } from "../../lib/printOptions";
@@ -14,6 +16,17 @@ const PrintRequestSummary = ({ request }: { request: PrintRequest }) => {
     },
     { label: "Acabamento", value: finishLabel(request.layerHeightMm) },
     { label: "Preenchimento", value: `${request.infillPercentage}%` },
+    ...(request.finalSizeMm
+      ? [
+          {
+            label: "Tamanho final",
+            value: `${formatSizeMm(request.finalSizeMm)} (${request.scalePercent.toLocaleString("pt-BR")}%)`,
+          },
+        ]
+      : []),
+    ...(request.volumeCm3 !== null
+      ? [{ label: "Volume por peça", value: formatVolumeCm3(request.volumeCm3) }]
+      : []),
     {
       label: "Quantidade",
       value: `${request.quantity} ${request.quantity === 1 ? "unidade" : "unidades"}`,

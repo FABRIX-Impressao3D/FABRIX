@@ -4,10 +4,33 @@ export type PrintModel = {
   thumbnailUrl: string | null;
 };
 
+export type MeshWarning = { code: string; message: string };
+
+// Resultado da análise da malha, feita no servidor.
+export type MeshAnalysis = {
+  format: "stl" | "obj" | "3mf";
+  triangleCount: number;
+  boundingBoxMm: SizeMm;
+  volumeCm3: number;
+  watertight: boolean | null;
+  objectCount: number | null;
+  degenerateFaces: number;
+  invertedNormals: boolean | null;
+  warnings: MeshWarning[];
+};
+
+export type SizeMm = { x: number; y: number; z: number };
+
 // De onde vem o arquivo a imprimir.
 export type PrintSource =
   | { kind: "model"; model: PrintModel }
-  | { kind: "upload"; fileKey: string; fileName: string; sizeBytes: number };
+  | {
+      kind: "upload";
+      fileKey: string;
+      fileName: string;
+      sizeBytes: number;
+      analysis: MeshAnalysis | null;
+    };
 
 export type PrintMaterial = "pla" | "petg" | "abs" | "tpu" | "resin";
 
@@ -18,12 +41,25 @@ export type PrintConfig = {
   layerHeightMm: number;
   quantity: number;
   notes: string;
+  // Escala sobre o arquivo: em percentual ou pela altura final desejada.
+  scaleMode: "percent" | "height";
+  scalePercent: number;
+  targetHeightMm: number;
+};
+
+export type PrintScale = {
+  scalePercent: number;
+  finalSizeMm: SizeMm;
+  volumeCm3: number;
+  warnings: MeshWarning[];
 };
 
 export type PrintEstimate = {
   estimatedPriceCents: number;
   unitPriceCents: number;
   setupFeeCents: number;
+  // null quando o arquivo não tem dimensões conhecidas (ex.: ZIP).
+  scale: PrintScale | null;
 };
 
 export type PrintRequestStatus =
@@ -47,6 +83,10 @@ export type PrintRequest = {
   quantity: number;
   notes: string | null;
   shippingAddress: string;
+  analysis: MeshAnalysis | null;
+  scalePercent: number;
+  finalSizeMm: SizeMm | null;
+  volumeCm3: number | null;
   trackingCode: string | null;
   estimatedPriceCents: number;
   quotedPriceCents: number | null;

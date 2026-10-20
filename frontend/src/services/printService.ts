@@ -1,18 +1,20 @@
 import api from "../lib/api";
 import type {
+  MeshAnalysis,
   PrintEstimate,
   PrintMaterial,
   PrintRequest,
 } from "../types/print";
 
-export const uploadPrintFile = async (file: File): Promise<string> => {
+export const uploadPrintFile = async (
+  file: File,
+): Promise<{ fileKey: string; analysis: MeshAnalysis | null }> => {
   const body = new FormData();
   body.append("file", file);
-  const { data } = await api.post<{ data: { fileKey: string } }>(
-    "/uploads/print-file",
-    body,
-  );
-  return data.data.fileKey;
+  const { data } = await api.post<{
+    data: { fileKey: string; analysis: MeshAnalysis | null };
+  }>("/uploads/print-file", body);
+  return data.data;
 };
 
 export type EstimateInput = {
@@ -20,6 +22,10 @@ export type EstimateInput = {
   infillPercentage: number;
   layerHeightMm: number;
   quantity: number;
+  digitalModelId?: string;
+  customFileKey?: string;
+  scalePercent?: number;
+  targetHeightMm?: number;
 };
 
 export const estimatePrint = async (
@@ -44,6 +50,8 @@ export type CreatePrintPayload = {
   quantity: number;
   notes?: string;
   shippingAddress: string;
+  scalePercent?: number;
+  targetHeightMm?: number;
 };
 
 export const createPrintRequest = async (

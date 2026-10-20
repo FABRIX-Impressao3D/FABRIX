@@ -47,8 +47,8 @@ const AdminApplicationsPage = () => {
       (app) =>
         !normalized ||
         [
-          formatApplicationProtocol(app.id, app.createdAt),
-          app.storeName,
+          formatApplicationProtocol(app),
+          app.storeName ?? "",
           app.user?.name ?? "",
           app.user?.email ?? "",
         ].some((value) => value.toLowerCase().includes(normalized)),
@@ -157,7 +157,7 @@ const AdminApplicationsPage = () => {
                     return (
                       <tr key={app.id} className="border-t border-line">
                         <td className="px-4 py-4 font-semibold text-ink">
-                          {formatApplicationProtocol(app.id, app.createdAt)}
+                          {formatApplicationProtocol(app)}
                         </td>
                         <td className="px-4 py-4">
                           <p className="text-ink">{app.storeName}</p>
