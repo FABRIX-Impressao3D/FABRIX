@@ -12,6 +12,12 @@ import { PurchaseService } from "./purchaseService";
 import { expireCheckoutSession } from "./stripeHelpers";
 import { UploadService } from "./uploadService";
 import { Upload } from "../models/Upload";
+import type { AddressFields } from "../models/Address";
+import {
+  AddressService,
+  formatAddressText,
+  snapshotOf,
+} from "./addressService";
 import { env } from "../config/env";
 import type { MeshAnalysis, MeshWarning } from "../utils/mesh/meshAccumulator";
 
@@ -77,7 +83,10 @@ export interface CreatePrintRequestData {
   layerHeightMm?: number;
   quantity?: number;
   notes?: string | null;
-  shippingAddress: string;
+  // Destino: um endereço cadastrado, um endereço completo ou (legado) texto.
+  addressId?: string | null;
+  address?: AddressFields | null;
+  shippingAddress?: string | null;
   scalePercent?: number;
   targetHeightMm?: number;
 }
@@ -348,15 +357,47 @@ export class PrintRequestService extends BaseService<PrintRequest> {
     };
   }
 
+  private async resolveDestination(
+    userId: string,
+    data: CreatePrintRequestData,
+  ): Promise<{
+    text: string;
+    snapshot: AddressFields | null;
+    addressId: string | null;
+  }> {
+    if (data.addressId) {
+      const saved = await new AddressService().getOwned(userId, data.addressId);
+      const snapshot = snapshotOf(saved);
+
+      return {
+        text: formatAddressText(snapshot),
+        snapshot,
+        addressId: saved.id,
+      };
+    }
+
+    if (data.address) {
+      return {
+        text: formatAddressText(data.address),
+        snapshot: snapshotOf(data.address),
+        addressId: null,
+      };
+    }
+
+    if (!data.shippingAddress || !data.shippingAddress.trim()) {
+      throw new AppError("O endereço de entrega é obrigatório.", 400);
+    }
+
+    return { text: data.shippingAddress.trim(), snapshot: null, addressId: null };
+  }
+
   public async create(
     userId: string,
     data: CreatePrintRequestData,
   ): Promise<PrintRequest> {
     const analysis = await this.resolveSource(userId, data);
 
-    if (!data.shippingAddress || !data.shippingAddress.trim()) {
-      throw new AppError("O endereço de entrega é obrigatório.", 400);
-    }
+    const destination = await this.resolveDestination(userId, data);
 
     const scale = this.applyScale(analysis, {
       scalePercent: data.scalePercent,
@@ -385,7 +426,9 @@ export class PrintRequestService extends BaseService<PrintRequest> {
       layerHeightMm: data.layerHeightMm ?? 0.2,
       quantity: data.quantity ?? 1,
       notes: data.notes ? data.notes.trim() : null,
-      shippingAddress: data.shippingAddress.trim(),
+      shippingAddress: destination.text,
+      shippingTo: destination.snapshot,
+      addressId: destination.addressId,
       estimatedPriceCents,
       status: "requested",
     });

@@ -292,3 +292,50 @@ export const requireUuidArray = (
 
   return value.map((item) => requireUuid(item, message));
 };
+
+// CEP brasileiro: aceita "01310-100" e devolve só os 8 dígitos.
+export const requireCep = (value: unknown, message: string): string => {
+  if (typeof value !== "string") {
+    throw new AppError(message, 400);
+  }
+
+  const digits = value.replace(/\D/g, "");
+
+  if (digits.length !== 8) {
+    throw new AppError(message, 400);
+  }
+
+  return digits;
+};
+
+export const BRAZILIAN_STATES = [
+  "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS",
+  "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC",
+  "SP", "SE", "TO",
+] as const;
+
+export const requireUf = (value: unknown, message: string): string => {
+  const uf = requireTrimmedString(value, message).toUpperCase();
+
+  if (!(BRAZILIAN_STATES as readonly string[]).includes(uf)) {
+    throw new AppError(message, 400);
+  }
+
+  return uf;
+};
+
+export const optionalTrimmedString = (
+  value: unknown,
+  maxLength: number,
+  message: string,
+): string | null => {
+  if (value === undefined || value === null || value === "") {
+    return null;
+  }
+
+  if (typeof value !== "string" || value.trim().length > maxLength) {
+    throw new AppError(message, 400);
+  }
+
+  return value.trim() || null;
+};

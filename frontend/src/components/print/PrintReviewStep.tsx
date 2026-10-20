@@ -1,15 +1,17 @@
 import { Info } from "lucide-react";
 import { useState } from "react";
 import { getErrorMessage } from "../../lib/api";
-import { formatCep, formatFileSize, formatPhone } from "../../lib/format";
+import { formatCep, formatFileSize } from "../../lib/format";
 import {
   finishLabel,
-  formatShippingAddress,
   materialName,
   scalePayload,
   validateAddress,
 } from "../../lib/printOptions";
+import useAddresses from "../../hooks/useAddresses";
+import { createAddress, toAddressPayload } from "../../services/addressService";
 import { createPrintRequest } from "../../services/printService";
+import AddressFields from "../address/AddressFields";
 import type {
   PrintConfig,
   PrintRequest,
@@ -19,8 +21,8 @@ import type {
 import Button from "../ui/Button";
 import Checkbox from "../ui/Checkbox";
 import Notice from "../ui/Notice";
-import TextField from "../ui/TextField";
 
+const NEW_ADDRESS = "__new__";
 const cardClass = "rounded-xl border border-line bg-card p-6";
 
 type PrintReviewStepProps = {
@@ -40,6 +42,17 @@ const PrintReviewStep = ({
   onEditConfig,
   onCreated,
 }: PrintReviewStepProps) => {
+  const { addresses: savedAddresses } = useAddresses();
+  // Endereço escolhido: o id de um cadastrado ou NEW_ADDRESS (digitar outro).
+  // Sem escolha explícita vale o principal.
+  const [choice, setChoice] = useState<string | null>(null);
+  const [saveNew, setSaveNew] = useState(false);
+  const defaultSaved =
+    savedAddresses?.find((item) => item.isDefault) ?? savedAddresses?.[0];
+  const selectedId =
+    choice === NEW_ADDRESS
+      ? null
+      : (choice ?? defaultSaved?.id ?? null);
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,8 +76,10 @@ const PrintReviewStep = ({
   ];
 
   const handleSubmit = async () => {
-    const addressError = validateAddress(address);
-    if (addressError) return setError(addressError);
+    if (selectedId === null) {
+      const addressError = validateAddress(address);
+      if (addressError) return setError(addressError);
+    }
     if (!confirmed)
       return setError("Confirme que revisou o arquivo e as especificações.");
 
@@ -72,6 +87,17 @@ const PrintReviewStep = ({
     setBusy(true);
 
     try {
+      let addressId = selectedId;
+
+      // "Salvar este endereço": cadastra antes e já usa o cadastro.
+      if (addressId === null && saveNew) {
+        const saved = await createAddress({
+          ...toAddressPayload(address),
+          isDefault: false,
+        });
+        addressId = saved.id;
+      }
+
       const request = await createPrintRequest({
         ...(source.kind === "model"
           ? { digitalModelId: source.model.id }
@@ -83,7 +109,9 @@ const PrintReviewStep = ({
         quantity: config.quantity,
         ...scalePayload(config),
         ...(config.notes.trim() && { notes: config.notes.trim() }),
-        shippingAddress: formatShippingAddress(address),
+        ...(addressId
+          ? { addressId }
+          : { address: toAddressPayload(address) }),
       });
       onCreated(request);
     } catch (err) {
@@ -127,91 +155,59 @@ const PrintReviewStep = ({
         <legend className="sr-only">Endereço de entrega</legend>
         <h2 className="text-xl font-semibold text-ink">Endereço de entrega</h2>
 
-        <div className="grid grid-cols-2 gap-4">
-          <TextField
-            label="Quem vai receber *"
-            autoComplete="name"
-            value={address.recipient}
-            onChange={(event) =>
-              onAddressChange({ recipient: event.target.value })
-            }
-          />
-          <TextField
-            label="Telefone para contato"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            maxLength={15}
-            value={address.phone}
-            onChange={(event) =>
-              onAddressChange({ phone: formatPhone(event.target.value) })
-            }
-          />
-        </div>
+        {savedAddresses && savedAddresses.length > 0 && (
+          <div className="flex flex-col gap-3">
+            {savedAddresses.map((saved) => (
+              <label
+                key={saved.id}
+                className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-4 has-checked:border-action has-checked:bg-blue-soft"
+              >
+                <input
+                  type="radio"
+                  name="address"
+                  className="mt-1"
+                  checked={selectedId === saved.id}
+                  onChange={() => setChoice(saved.id)}
+                />
+                <span className="flex flex-col gap-0.5 text-[13px] text-ink">
+                  <span className="font-semibold">
+                    {saved.label || "Endereço"}
+                    {saved.isDefault ? " • Principal" : ""}
+                  </span>
+                  <span>{saved.recipient}</span>
+                  <span className="text-ink-muted">
+                    {saved.street}, {saved.number}
+                    {saved.complement ? ` • ${saved.complement}` : ""} •{" "}
+                    {saved.district} • {saved.city}/{saved.state} • CEP{" "}
+                    {formatCep(saved.cep)}
+                  </span>
+                </span>
+              </label>
+            ))}
+            <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-line p-4 has-checked:border-action has-checked:bg-blue-soft">
+              <input
+                type="radio"
+                name="address"
+                checked={selectedId === null}
+                onChange={() => setChoice(NEW_ADDRESS)}
+              />
+              <span className="text-[13px] font-semibold text-ink">
+                Usar outro endereço
+              </span>
+            </label>
+          </div>
+        )}
 
-        <div className="grid grid-cols-[160px_1fr_120px] gap-4">
-          <TextField
-            label="CEP *"
-            inputMode="numeric"
-            autoComplete="postal-code"
-            maxLength={9}
-            value={address.cep}
-            onChange={(event) =>
-              onAddressChange({ cep: formatCep(event.target.value) })
-            }
-          />
-          <TextField
-            label="Rua *"
-            autoComplete="address-line1"
-            value={address.street}
-            onChange={(event) =>
-              onAddressChange({ street: event.target.value })
-            }
-          />
-          <TextField
-            label="Número *"
-            value={address.number}
-            onChange={(event) =>
-              onAddressChange({ number: event.target.value })
-            }
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <TextField
-            label="Complemento"
-            autoComplete="address-line2"
-            value={address.complement}
-            onChange={(event) =>
-              onAddressChange({ complement: event.target.value })
-            }
-          />
-          <TextField
-            label="Bairro *"
-            value={address.district}
-            onChange={(event) =>
-              onAddressChange({ district: event.target.value })
-            }
-          />
-        </div>
-
-        <div className="grid grid-cols-[1fr_120px] gap-4">
-          <TextField
-            label="Cidade *"
-            autoComplete="address-level2"
-            value={address.city}
-            onChange={(event) => onAddressChange({ city: event.target.value })}
-          />
-          <TextField
-            label="UF *"
-            autoComplete="address-level1"
-            maxLength={2}
-            value={address.state}
-            onChange={(event) =>
-              onAddressChange({ state: event.target.value.toUpperCase() })
-            }
-          />
-        </div>
+        {selectedId === null && (
+          <>
+            <AddressFields address={address} onChange={onAddressChange} />
+            <Checkbox
+              label="Salvar este endereço na minha conta"
+              checked={saveNew}
+              onChange={(event) => setSaveNew(event.target.checked)}
+            />
+          </>
+        )}
       </fieldset>
 
       <Notice

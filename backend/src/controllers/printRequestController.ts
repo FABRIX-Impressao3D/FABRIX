@@ -6,6 +6,8 @@ import { PrintRequestService } from "../services/printRequestService";
 import { PrintRequest, PrintMaterial } from "../models/PrintRequest";
 import { DigitalModel } from "../models/DigitalModel";
 import { requireUuid } from "../validation/input";
+import { parseAddressInput } from "./addressController";
+import type { AddressFields } from "../models/Address";
 
 export class PrintRequestController {
   private readonly printRequestService: PrintRequestService;
@@ -80,6 +82,8 @@ export class PrintRequestController {
       quantity: request.quantity,
       notes: request.notes,
       shippingAddress: request.shippingAddress,
+      shippingTo: request.shippingTo,
+      addressId: request.addressId,
       analysis: request.analysis,
       scalePercent: Number(request.scalePercent),
       finalSizeMm: request.finalSizeMm,
@@ -164,6 +168,8 @@ export class PrintRequestController {
       quantity,
       notes,
       shippingAddress,
+      addressId,
+      address,
       scalePercent,
       targetHeightMm,
     } = req.body;
@@ -172,7 +178,14 @@ export class PrintRequestController {
       throw new AppError("O material de impressão é obrigatório.", 400);
     }
 
-    if (typeof shippingAddress !== "string" || !shippingAddress.trim()) {
+    const hasAddress =
+      (address !== undefined && address !== null) ||
+      (addressId !== undefined && addressId !== null);
+
+    if (
+      !hasAddress &&
+      (typeof shippingAddress !== "string" || !shippingAddress.trim())
+    ) {
       throw new AppError("O endereço de entrega é obrigatório.", 400);
     }
 
@@ -195,7 +208,29 @@ export class PrintRequestController {
       layerHeightMm: this.optionalNumber(layerHeightMm, "A altura de camada"),
       quantity: this.optionalNumber(quantity, "A quantidade"),
       notes: typeof notes === "string" ? notes.trim() : null,
-      shippingAddress: shippingAddress.trim(),
+      shippingAddress:
+        typeof shippingAddress === "string" ? shippingAddress.trim() : null,
+      addressId:
+        addressId === undefined || addressId === null
+          ? null
+          : requireUuid(addressId, "O identificador do endereço é inválido."),
+      address:
+        address === undefined || address === null
+          ? null
+          : (() => {
+              if (typeof address !== "object" || Array.isArray(address)) {
+                throw new AppError("O endereço de entrega é inválido.", 400);
+              }
+              const parsed = parseAddressInput(
+                address as Record<string, unknown>,
+                false,
+              ) as AddressFields;
+              return {
+                ...parsed,
+                phone: parsed.phone ?? null,
+                complement: parsed.complement ?? null,
+              };
+            })(),
       ...this.parseScale(scalePercent, targetHeightMm),
     });
 

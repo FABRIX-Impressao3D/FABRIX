@@ -259,6 +259,7 @@ export class AdminController {
       quantity: request.quantity,
       notes: request.notes,
       shippingAddress: request.shippingAddress,
+      shippingTo: request.shippingTo,
       analysis: request.analysis,
       scalePercent: Number(request.scalePercent),
       finalSizeMm: request.finalSizeMm,

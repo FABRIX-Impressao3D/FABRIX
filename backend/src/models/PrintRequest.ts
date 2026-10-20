@@ -1,5 +1,6 @@
 import { DataTypes, Model, Optional } from "sequelize";
 import { sequelize } from "../config/database";
+import type { AddressFields } from "./Address";
 import type { MeshAnalysis } from "../utils/mesh/meshAccumulator";
 
 export type PrintMaterial = "pla" | "abs" | "petg" | "resin" | "tpu";
@@ -24,6 +25,8 @@ interface PrintRequestAttributes {
   quantity: number;
   notes: string | null;
   shippingAddress: string;
+  shippingTo: AddressFields | null;
+  addressId: string | null;
   analysis: MeshAnalysis | null;
   scalePercent: number;
   finalSizeMm: { x: number; y: number; z: number } | null;
@@ -52,6 +55,8 @@ type PrintRequestCreationAttributes = Optional<
   | "layerHeightMm"
   | "quantity"
   | "notes"
+  | "shippingTo"
+  | "addressId"
   | "analysis"
   | "scalePercent"
   | "finalSizeMm"
@@ -83,6 +88,8 @@ export class PrintRequest
   declare quantity: number;
   declare notes: string | null;
   declare shippingAddress: string;
+  declare shippingTo: AddressFields | null;
+  declare addressId: string | null;
   declare analysis: MeshAnalysis | null;
   declare scalePercent: number;
   declare finalSizeMm: { x: number; y: number; z: number } | null;
@@ -167,6 +174,16 @@ PrintRequest.init(
       type: DataTypes.TEXT,
       allowNull: false,
       field: "shipping_address",
+    },
+    shippingTo: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: "shipping_to",
+    },
+    addressId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: "address_id",
     },
     analysis: {
       type: DataTypes.JSONB,

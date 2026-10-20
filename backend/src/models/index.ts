@@ -23,6 +23,7 @@ import "./Notification";
 import "./AuthRefreshToken";
 import "./PasswordResetToken";
 import "./NewsletterSubscriber";
+import "./Address";
 import "./Coupon";
 import "./CouponRedemption";
 import "./Upload";

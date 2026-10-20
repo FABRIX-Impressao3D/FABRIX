@@ -1,4 +1,5 @@
 import api from "../lib/api";
+import type { toAddressPayload } from "./addressService";
 import type {
   MeshAnalysis,
   PrintEstimate,
@@ -49,7 +50,9 @@ export type CreatePrintPayload = {
   layerHeightMm: number;
   quantity: number;
   notes?: string;
-  shippingAddress: string;
+  // Destino: um endereço cadastrado ou um endereço completo.
+  addressId?: string;
+  address?: ReturnType<typeof toAddressPayload>;
   scalePercent?: number;
   targetHeightMm?: number;
 };

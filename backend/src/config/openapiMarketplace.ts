@@ -105,6 +105,7 @@ export const marketplaceTags = [
     description: "Biblioteca e download de modelos comprados",
   },
   { name: "Print", description: "Serviço de impressão 3D" },
+  { name: "Addresses", description: "Livro de endereços e consulta de CEP" },
   { name: "Uploads", description: "Envio de arquivos" },
   {
     name: "SellerApplications",
@@ -427,6 +428,42 @@ export const marketplaceSchemas = {
     description:
       "requested: aguardando cotação. quoted: cotada, aguardando pagamento. paid: paga. in_production: sendo impressa. shipped: enviada (veja trackingCode). delivered: entregue. canceled: cancelada.",
   },
+  Address: {
+    type: "object",
+    properties: {
+      id: uuid,
+      label: nullable({ type: "string", maxLength: 30, example: "Casa" }),
+      recipient: { type: "string" },
+      phone: nullable({ type: "string", description: "Só dígitos (DDD + número)." }),
+      cep: { type: "string", example: "01310100" },
+      street: { type: "string" },
+      number: { type: "string" },
+      complement: nullable({ type: "string" }),
+      district: { type: "string" },
+      city: { type: "string" },
+      state: { type: "string", example: "SP" },
+      isDefault: { type: "boolean" },
+      createdAt: dateTime,
+      updatedAt: dateTime,
+    },
+  },
+  AddressInput: {
+    type: "object",
+    required: ["recipient", "cep", "street", "number", "district", "city", "state"],
+    properties: {
+      label: { type: "string", maxLength: 30 },
+      recipient: { type: "string", maxLength: 120 },
+      phone: { type: "string", example: "(11) 99999-8888" },
+      cep: { type: "string", example: "01310-100" },
+      street: { type: "string", maxLength: 150 },
+      number: { type: "string", maxLength: 20 },
+      complement: { type: "string", maxLength: 80 },
+      district: { type: "string", maxLength: 80 },
+      city: { type: "string", maxLength: 80 },
+      state: { type: "string", example: "SP" },
+      isDefault: { type: "boolean" },
+    },
+  },
   MeshAnalysis: {
     type: "object",
     description:
@@ -522,6 +559,8 @@ export const marketplaceSchemas = {
       quantity: { type: "integer", minimum: 1, maximum: 100 },
       notes: nullable({ type: "string" }),
       shippingAddress: { type: "string" },
+      shippingTo: nullable(ref("AddressInput")),
+      addressId: nullable(uuid),
       analysis: nullable(ref("MeshAnalysis")),
       scalePercent: { type: "number", default: 100 },
       finalSizeMm: nullable({
@@ -1246,8 +1285,12 @@ export const marketplacePaths = {
       security: bearer,
       requestBody: jsonBody({
         type: "object",
-        required: ["material", "shippingAddress"],
+        required: ["material"],
+        description:
+          "Destino: addressId (endereço cadastrado), address (endereço completo) ou, por compatibilidade, shippingAddress em texto. O pedido guarda uma cópia do destino.",
         properties: {
+          addressId: uuid,
+          address: ref("AddressInput"),
           digitalModelId: uuid,
           customFileKey: { type: "string", example: "print-files/9a0b....stl" },
           material: ref("PrintMaterial"),
@@ -1397,6 +1440,96 @@ export const marketplacePaths = {
         400: { description: "Tipo ou conteúdo do arquivo inválido" },
         422: { description: "Malha com triângulos demais para analisar" },
         401: unauthorized,
+      },
+    },
+  },
+
+  // ----- Endereços -----
+  "/api/addresses": {
+    get: {
+      tags: ["Addresses"],
+      summary: "Endereços do usuário (principal primeiro)",
+      security: bearer,
+      responses: {
+        200: ok("Endereços", dataList(ref("Address"))),
+        401: unauthorized,
+      },
+    },
+    post: {
+      tags: ["Addresses"],
+      summary: "Cadastra um endereço (até 10 por usuário)",
+      description:
+        "O primeiro endereço vira o principal. isDefault true troca o principal.",
+      security: bearer,
+      requestBody: jsonBody(ref("AddressInput")),
+      responses: {
+        201: ok("Endereço criado", data(ref("Address"))),
+        400: invalid,
+        401: unauthorized,
+      },
+    },
+  },
+  "/api/addresses/{id}": {
+    patch: {
+      tags: ["Addresses"],
+      summary: "Edita um endereço (só os campos enviados)",
+      security: bearer,
+      parameters: [pathParam("id", "Id do endereço")],
+      requestBody: jsonBody(ref("AddressInput")),
+      responses: {
+        200: ok("Endereço atualizado", data(ref("Address"))),
+        400: invalid,
+        401: unauthorized,
+        404: notFound("Endereço"),
+      },
+    },
+    delete: {
+      tags: ["Addresses"],
+      summary: "Remove um endereço (apagar o principal promove outro)",
+      description:
+        "Pedidos já feitos guardam uma cópia do destino e não mudam.",
+      security: bearer,
+      parameters: [pathParam("id", "Id do endereço")],
+      responses: {
+        204: { description: "Removido" },
+        401: unauthorized,
+        404: notFound("Endereço"),
+      },
+    },
+  },
+  "/api/addresses/cep/{cep}": {
+    get: {
+      tags: ["Addresses"],
+      summary: "Preenche rua, bairro, cidade e UF pelo CEP (ViaCEP)",
+      description:
+        "502 quando o serviço de CEP está fora do ar: o cliente deve deixar preencher à mão. Limitado por usuário (CEP_LOOKUP_RATE_LIMIT).",
+      security: bearer,
+      parameters: [
+        {
+          name: "cep",
+          in: "path",
+          required: true,
+          schema: { type: "string", example: "01310-100" },
+        },
+      ],
+      responses: {
+        200: ok(
+          "Endereço do CEP",
+          data({
+            type: "object",
+            properties: {
+              cep: { type: "string" },
+              street: { type: "string" },
+              district: { type: "string" },
+              city: { type: "string" },
+              state: { type: "string" },
+            },
+          }),
+        ),
+        400: invalid,
+        404: notFound("CEP"),
+        429: { description: "Muitas consultas" },
+        502: { description: "Serviço de CEP indisponível" },
       },
     },
   },

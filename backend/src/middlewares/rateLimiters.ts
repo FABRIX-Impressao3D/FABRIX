@@ -51,6 +51,13 @@ export const couponValidateLimiter = createLimiter({
   message: "Muitas tentativas de cupom. Tente novamente em alguns minutos.",
 });
 
+// Consulta de CEP (por usuário): protege o serviço externo e a nossa fila.
+export const cepLookupLimiter = createLimiter({
+  windowMs: env.cepLookupRateLimit.windowMinutes * MINUTE,
+  limit: env.cepLookupRateLimit.max,
+  message: "Muitas consultas de CEP. Tente novamente em alguns minutos.",
+});
+
 export const commentLimiter = createLimiter({
   windowMs: 10 * MINUTE,
   limit: 20,

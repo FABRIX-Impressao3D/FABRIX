@@ -238,6 +238,12 @@ export const env = {
     windowMinutes: getPositiveInteger("COUPON_VALIDATE_RATE_WINDOW_MINUTES", 15),
   },
 
+  // Consulta de CEP (usa um serviço externo): limite por usuário.
+  cepLookupRateLimit: {
+    max: getPositiveInteger("CEP_LOOKUP_RATE_LIMIT", 30),
+    windowMinutes: getPositiveInteger("CEP_LOOKUP_RATE_WINDOW_MINUTES", 15),
+  },
+
   // Limites por IP da newsletter: inscrição (manda e-mail) e confirmar/cancelar.
   newsletterRateLimit: {
     subscribeMax: getPositiveInteger("NEWSLETTER_SUBSCRIBE_RATE_LIMIT", 5),
