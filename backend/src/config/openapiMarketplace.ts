@@ -106,6 +106,7 @@ export const marketplaceTags = [
   },
   { name: "Print", description: "Serviço de impressão 3D" },
   { name: "Addresses", description: "Livro de endereços e consulta de CEP" },
+  { name: "Shipping", description: "Frete por região" },
   { name: "Uploads", description: "Envio de arquivos" },
   {
     name: "SellerApplications",
@@ -428,6 +429,23 @@ export const marketplaceSchemas = {
     description:
       "requested: aguardando cotação. quoted: cotada, aguardando pagamento. paid: paga. in_production: sendo impressa. shipped: enviada (veja trackingCode). delivered: entregue. canceled: cancelada.",
   },
+  ShippingQuote: {
+    type: "object",
+    properties: {
+      region: { type: "string", enum: ["N", "NE", "CO", "SE", "S"] },
+      priceCents: { type: "integer" },
+      deliveryDays: { type: "integer", description: "Dias úteis." },
+    },
+  },
+  ShippingRate: {
+    type: "object",
+    properties: {
+      region: { type: "string", enum: ["N", "NE", "CO", "SE", "S"] },
+      priceCents: { type: "integer" },
+      deliveryDays: { type: "integer" },
+      active: { type: "boolean" },
+    },
+  },
   Address: {
     type: "object",
     properties: {
@@ -561,6 +579,17 @@ export const marketplaceSchemas = {
       shippingAddress: { type: "string" },
       shippingTo: nullable(ref("AddressInput")),
       addressId: nullable(uuid),
+      shippingCents: {
+        type: "integer",
+        description:
+          "Frete da região do destino, congelado ao criar o pedido. Pedidos antigos têm 0 (a cotação já incluía o frete).",
+      },
+      shippingDays: nullable({ type: "integer" }),
+      shippingRegion: nullable({ type: "string" }),
+      totalCents: nullable({
+        type: "integer",
+        description: "Cotação da impressão + frete (valor cobrado).",
+      }),
       analysis: nullable(ref("MeshAnalysis")),
       scalePercent: { type: "number", default: 100 },
       finalSizeMm: nullable({
@@ -576,7 +605,8 @@ export const marketplaceSchemas = {
       estimatedPriceCents: { type: "integer" },
       quotedPriceCents: nullable({
         type: "integer",
-        description: "Preço final definido pela operação (inclui frete).",
+        description:
+          "Preço da impressão definido pela operação, sem o frete (somado na cobrança).",
       }),
       operatorNote: nullable({ type: "string" }),
       paidAt: nullable(dateTime),
@@ -1440,6 +1470,66 @@ export const marketplacePaths = {
         400: { description: "Tipo ou conteúdo do arquivo inválido" },
         422: { description: "Malha com triângulos demais para analisar" },
         401: unauthorized,
+      },
+    },
+  },
+
+  // ----- Frete -----
+  "/api/shipping/quote": {
+    get: {
+      tags: ["Shipping"],
+      summary: "Frete e prazo para a UF de destino",
+      security: bearer,
+      parameters: [
+        {
+          name: "state",
+          in: "query",
+          required: true,
+          schema: { type: "string", example: "SP" },
+        },
+      ],
+      responses: {
+        200: ok("Frete da região", data(ref("ShippingQuote"))),
+        400: invalid,
+        401: unauthorized,
+        422: { description: "Região sem entrega no momento" },
+      },
+    },
+  },
+  "/api/admin/shipping-rates": {
+    get: {
+      tags: ["Admin"],
+      summary: "Tarifas de frete por região",
+      security: bearer,
+      responses: {
+        200: ok("Tarifas", dataList(ref("ShippingRate"))),
+        401: unauthorized,
+        403: forbiddenAdmin,
+      },
+    },
+  },
+  "/api/admin/shipping-rates/{region}": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Altera valor, prazo ou disponibilidade de uma região",
+      security: bearer,
+      parameters: [
+        pathParam("region", "N, NE, CO, SE ou S"),
+      ],
+      requestBody: jsonBody({
+        type: "object",
+        properties: {
+          priceCents: { type: "integer", minimum: 0 },
+          deliveryDays: { type: "integer", minimum: 1, maximum: 90 },
+          active: { type: "boolean" },
+        },
+      }),
+      responses: {
+        200: ok("Tarifa atualizada", data(ref("ShippingRate"))),
+        400: invalid,
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Tarifa"),
       },
     },
   },

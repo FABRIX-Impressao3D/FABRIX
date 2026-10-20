@@ -83,6 +83,14 @@ export class PrintRequestController {
       notes: request.notes,
       shippingAddress: request.shippingAddress,
       shippingTo: request.shippingTo,
+      shippingCents: request.shippingCents,
+      shippingDays: request.shippingDays,
+      shippingRegion: request.shippingRegion,
+      // Total a pagar: impressão cotada + frete.
+      totalCents:
+        request.quotedPriceCents === null
+          ? null
+          : request.quotedPriceCents + request.shippingCents,
       addressId: request.addressId,
       analysis: request.analysis,
       scalePercent: Number(request.scalePercent),

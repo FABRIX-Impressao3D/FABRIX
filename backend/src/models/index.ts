@@ -25,6 +25,7 @@ import "./PasswordResetToken";
 import "./NewsletterSubscriber";
 import "./Address";
 import "./Coupon";
+import "./ShippingRate";
 import "./CouponRedemption";
 import "./Upload";
 import "./SellerPayoutProfile";

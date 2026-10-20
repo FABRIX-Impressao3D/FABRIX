@@ -26,6 +26,9 @@ interface PrintRequestAttributes {
   notes: string | null;
   shippingAddress: string;
   shippingTo: AddressFields | null;
+  shippingCents: number;
+  shippingDays: number | null;
+  shippingRegion: string | null;
   addressId: string | null;
   analysis: MeshAnalysis | null;
   scalePercent: number;
@@ -56,6 +59,9 @@ type PrintRequestCreationAttributes = Optional<
   | "quantity"
   | "notes"
   | "shippingTo"
+  | "shippingCents"
+  | "shippingDays"
+  | "shippingRegion"
   | "addressId"
   | "analysis"
   | "scalePercent"
@@ -89,6 +95,9 @@ export class PrintRequest
   declare notes: string | null;
   declare shippingAddress: string;
   declare shippingTo: AddressFields | null;
+  declare shippingCents: number;
+  declare shippingDays: number | null;
+  declare shippingRegion: string | null;
   declare addressId: string | null;
   declare analysis: MeshAnalysis | null;
   declare scalePercent: number;
@@ -179,6 +188,22 @@ PrintRequest.init(
       type: DataTypes.JSONB,
       allowNull: true,
       field: "shipping_to",
+    },
+    shippingCents: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+      field: "shipping_cents",
+    },
+    shippingDays: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: "shipping_days",
+    },
+    shippingRegion: {
+      type: DataTypes.STRING(2),
+      allowNull: true,
+      field: "shipping_region",
     },
     addressId: {
       type: DataTypes.UUID,

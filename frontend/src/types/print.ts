@@ -47,6 +47,12 @@ export type PrintConfig = {
   targetHeightMm: number;
 };
 
+export type ShippingQuote = {
+  region: string;
+  priceCents: number;
+  deliveryDays: number;
+};
+
 export type PrintScale = {
   scalePercent: number;
   finalSizeMm: SizeMm;
@@ -90,6 +96,12 @@ export type PrintRequest = {
   trackingCode: string | null;
   estimatedPriceCents: number;
   quotedPriceCents: number | null;
+  // Frete da região do destino (0 em pedidos antigos, cuja cotação já o incluía).
+  shippingCents: number;
+  shippingDays: number | null;
+  shippingRegion: string | null;
+  // Cotação + frete: o valor cobrado.
+  totalCents: number | null;
   operatorNote: string | null;
   paidAt: string | null;
   refundedAt: string | null;

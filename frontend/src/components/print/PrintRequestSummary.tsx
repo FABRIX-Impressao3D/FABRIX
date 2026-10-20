@@ -65,14 +65,38 @@ const PrintRequestSummary = ({ request }: { request: PrintRequest }) => {
           </dd>
         </div>
         {request.quotedPriceCents !== null && (
-          <div className="flex justify-between text-ink">
-            <dt className="font-semibold">
-              {request.paidAt ? "Total pago" : "Cotação final"}
-            </dt>
-            <dd className="text-[17px] font-bold">
-              {formatPrice(request.quotedPriceCents)}
-            </dd>
-          </div>
+          <>
+            <div className="flex justify-between">
+              <dt className="text-ink-muted">Impressão (cotação)</dt>
+              <dd className="text-ink">
+                {formatPrice(request.quotedPriceCents)}
+              </dd>
+            </div>
+            {request.shippingCents > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-ink-muted">
+                  Frete
+                  {request.shippingDays
+                    ? ` • até ${request.shippingDays} dias úteis`
+                    : ""}
+                </dt>
+                <dd className="text-ink">
+                  {formatPrice(request.shippingCents)}
+                </dd>
+              </div>
+            )}
+            <div className="flex justify-between text-ink">
+              <dt className="font-semibold">
+                {request.paidAt ? "Total pago" : "Total a pagar"}
+              </dt>
+              <dd className="text-[17px] font-bold">
+                {formatPrice(
+                  request.totalCents ??
+                    request.quotedPriceCents + request.shippingCents,
+                )}
+              </dd>
+            </div>
+          </>
         )}
       </dl>
 

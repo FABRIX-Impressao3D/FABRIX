@@ -1,5 +1,5 @@
 import { Info } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getErrorMessage } from "../../lib/api";
 import { formatCep, formatFileSize } from "../../lib/format";
 import {
@@ -10,13 +10,17 @@ import {
 } from "../../lib/printOptions";
 import useAddresses from "../../hooks/useAddresses";
 import { createAddress, toAddressPayload } from "../../services/addressService";
-import { createPrintRequest } from "../../services/printService";
+import {
+  createPrintRequest,
+  getShippingQuote,
+} from "../../services/printService";
 import AddressFields from "../address/AddressFields";
 import type {
   PrintConfig,
   PrintRequest,
   PrintSource,
   ShippingAddress,
+  ShippingQuote,
 } from "../../types/print";
 import Button from "../ui/Button";
 import Checkbox from "../ui/Checkbox";
@@ -32,6 +36,7 @@ type PrintReviewStepProps = {
   onAddressChange: (changes: Partial<ShippingAddress>) => void;
   onEditConfig: () => void;
   onCreated: (request: PrintRequest) => void;
+  onShippingChange: (shipping: ShippingQuote | null) => void;
 };
 
 const PrintReviewStep = ({
@@ -41,6 +46,7 @@ const PrintReviewStep = ({
   onAddressChange,
   onEditConfig,
   onCreated,
+  onShippingChange,
 }: PrintReviewStepProps) => {
   const { addresses: savedAddresses } = useAddresses();
   // Endereço escolhido: o id de um cadastrado ou NEW_ADDRESS (digitar outro).
@@ -53,6 +59,29 @@ const PrintReviewStep = ({
     choice === NEW_ADDRESS
       ? null
       : (choice ?? defaultSaved?.id ?? null);
+  // UF do destino: a do endereço escolhido ou a que está sendo digitada.
+  const state =
+    selectedId === null
+      ? address.state.trim().toUpperCase()
+      : (savedAddresses?.find((item) => item.id === selectedId)?.state ?? "");
+
+  useEffect(() => {
+    if (state.length !== 2) {
+      onShippingChange(null);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    getShippingQuote(state, controller.signal)
+      .then(onShippingChange)
+      .catch(() => {
+        if (!controller.signal.aborted) onShippingChange(null);
+      });
+
+    return () => controller.abort();
+  }, [state, onShippingChange]);
+
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -215,7 +244,7 @@ const PrintReviewStep = ({
         icon={<Info size={20} className="text-action" aria-hidden />}
         title="Pagamento depois da cotação"
       >
-        Ao enviar, a equipe valida o arquivo e confirma o preço e o frete. O
+        Ao enviar, a equipe valida o arquivo e confirma o preço (o frete já considera a região de entrega). O
         pagamento fica disponível em “Minhas impressões” quando a cotação
         estiver pronta. Nada é cobrado agora.
       </Notice>

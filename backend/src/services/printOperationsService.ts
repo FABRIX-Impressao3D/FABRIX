@@ -106,7 +106,8 @@ export class PrintOperationsService {
     return { printRequestId: request.id, downloadUrl };
   }
 
-  // Define o preço final (inclui frete). Sem priceCents usa a estimativa.
+  // Define o preço final da impressão (sem frete: o frete do pedido é somado
+  // na cobrança). Sem priceCents usa a estimativa.
   public async quote(
     id: string,
     adminId: string,

@@ -5,6 +5,7 @@ import type {
   PrintEstimate,
   PrintMaterial,
   PrintRequest,
+  ShippingQuote,
 } from "../types/print";
 
 export const uploadPrintFile = async (
@@ -15,6 +16,17 @@ export const uploadPrintFile = async (
   const { data } = await api.post<{
     data: { fileKey: string; analysis: MeshAnalysis | null };
   }>("/uploads/print-file", body);
+  return data.data;
+};
+
+export const getShippingQuote = async (
+  state: string,
+  signal?: AbortSignal,
+): Promise<ShippingQuote> => {
+  const { data } = await api.get<{ data: ShippingQuote }>("/shipping/quote", {
+    params: { state },
+    signal,
+  });
   return data.data;
 };
 

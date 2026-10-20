@@ -12,6 +12,7 @@ import { PurchaseService } from "./purchaseService";
 import { expireCheckoutSession } from "./stripeHelpers";
 import { UploadService } from "./uploadService";
 import { Upload } from "../models/Upload";
+import { ShippingService } from "./shippingService";
 import type { AddressFields } from "../models/Address";
 import {
   AddressService,
@@ -399,6 +400,12 @@ export class PrintRequestService extends BaseService<PrintRequest> {
 
     const destination = await this.resolveDestination(userId, data);
 
+    // Frete da região do destino, congelado no pedido. Só há UF quando o
+    // endereço veio estruturado (cadastrado ou completo).
+    const shipping = destination.snapshot
+      ? await new ShippingService().quote(destination.snapshot.state)
+      : null;
+
     const scale = this.applyScale(analysis, {
       scalePercent: data.scalePercent,
       targetHeightMm: data.targetHeightMm,
@@ -428,6 +435,9 @@ export class PrintRequestService extends BaseService<PrintRequest> {
       notes: data.notes ? data.notes.trim() : null,
       shippingAddress: destination.text,
       shippingTo: destination.snapshot,
+      shippingCents: shipping?.priceCents ?? 0,
+      shippingDays: shipping?.deliveryDays ?? null,
+      shippingRegion: shipping?.region ?? null,
       addressId: destination.addressId,
       estimatedPriceCents,
       status: "requested",

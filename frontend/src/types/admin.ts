@@ -35,6 +35,9 @@ export type AdminPrintRequest = {
   trackingCode: string | null;
   estimatedPriceCents: number;
   quotedPriceCents: number | null;
+  shippingCents: number;
+  shippingDays: number | null;
+  shippingRegion: string | null;
   operatorNote: string | null;
   paidAt: string | null;
   refundedAt: string | null;

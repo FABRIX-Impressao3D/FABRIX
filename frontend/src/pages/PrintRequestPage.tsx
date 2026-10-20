@@ -27,6 +27,7 @@ import type {
   PrintRequest,
   PrintSource,
   ShippingAddress,
+  ShippingQuote,
 } from "../types/print";
 
 const STEPS = ["Arquivo", "Configuração", "Revisão", "Acompanhamento"];
@@ -40,6 +41,7 @@ const PrintRequestPage = () => {
   const [chosen, setChosen] = useState<PrintSource | null>(null);
   const [config, setConfig] = useState<PrintConfig>(DEFAULT_PRINT_CONFIG);
   const [created, setCreated] = useState<PrintRequest | null>(null);
+  const [shipping, setShipping] = useState<ShippingQuote | null>(null);
   const [address, setAddress] = useState<ShippingAddress>(() => ({
     ...EMPTY_ADDRESS,
     recipient: user?.name ?? "",
@@ -155,6 +157,7 @@ const PrintRequestPage = () => {
               onAddressChange={updateAddress}
               onEditConfig={() => setStep(2)}
               onCreated={handleCreated}
+              onShippingChange={setShipping}
             />
           )}
 
@@ -183,6 +186,7 @@ const PrintRequestPage = () => {
             estimate={estimate}
             loading={estimating}
             error={estimateError}
+            shipping={step === 3 ? shipping : null}
           />
         )}
       </div>

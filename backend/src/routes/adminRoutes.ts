@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { AdminController } from "../controllers/adminController";
 import { CouponController } from "../controllers/couponController";
+import { ShippingController } from "../controllers/shippingController";
 import { AuthMiddleware } from "../middlewares/authMiddleware";
 
 const adminRoutes = Router();
 const adminController = new AdminController();
 const couponController = new CouponController();
+const shippingController = new ShippingController();
 const authMiddleware = new AuthMiddleware();
 
 adminRoutes.use(authMiddleware.authenticate, authMiddleware.requireAdmin);
@@ -22,6 +24,10 @@ adminRoutes.patch("/digital-models/:id/restore", adminController.restoreModel);
 adminRoutes.get("/coupons", couponController.adminList);
 adminRoutes.post("/coupons", couponController.adminCreate);
 adminRoutes.patch("/coupons/:id", couponController.adminUpdate);
+
+// Frete por região (valor fixo e prazo em dias úteis)
+adminRoutes.get("/shipping-rates", shippingController.adminList);
+adminRoutes.patch("/shipping-rates/:region", shippingController.adminUpdate);
 
 // Papel de vendedor
 adminRoutes.patch("/sellers/:userId/revoke", adminController.revokeSeller);

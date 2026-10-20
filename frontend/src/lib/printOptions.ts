@@ -160,5 +160,11 @@ export const printFileName = (request: PrintRequest): string => {
 // Preço que vale agora: a cotação, se já existir; senão a estimativa.
 export const printPrice = (request: PrintRequest) =>
   request.quotedPriceCents !== null
-    ? { cents: request.quotedPriceCents, estimated: false }
-    : { cents: request.estimatedPriceCents, estimated: true };
+    ? {
+        cents: request.quotedPriceCents + request.shippingCents,
+        estimated: false,
+      }
+    : {
+        cents: request.estimatedPriceCents + request.shippingCents,
+        estimated: true,
+      };
