@@ -6,6 +6,7 @@ import { NotificationType } from "../models/Notification";
 import { Payout } from "../models/Payout";
 import { PixKeyType, SellerPayoutProfile } from "../models/SellerPayoutProfile";
 import { User } from "../models/User";
+import { AuditLogService } from "./auditLogService";
 import { NotificationService } from "./notificationService";
 
 export const PIX_KEY_TYPES: PixKeyType[] = [
@@ -231,6 +232,23 @@ export class PayoutService {
       await OrderItem.update(
         { payoutId: created.id },
         { where: { id: items.map((item) => item.id) }, transaction },
+      );
+
+      // Sem a chave Pix: o registro guarda só valor, quantidade e vendedor.
+      await new AuditLogService().record(
+        {
+          actorId: adminId,
+          action: "payout.created",
+          targetType: "payout",
+          targetId: created.id,
+          metadata: {
+            sellerId,
+            amountCents: totalCents,
+            itemCount: items.length,
+            note,
+          },
+        },
+        transaction,
       );
 
       return created;

@@ -7,6 +7,7 @@ import { PrintRequest, PrintRequestStatus } from "../models/PrintRequest";
 import { User } from "../models/User";
 import { storageProvider } from "../providers/StorageProvider/implementations/S3StorageProvider";
 import { PaginatedResult } from "./digitalModelService";
+import { AuditLogService, type AuditAction } from "./auditLogService";
 import { NotificationService } from "./notificationService";
 import { PrintPaymentService } from "./printPaymentService";
 import { logStripeEvent, refundPaymentIntent } from "./stripeHelpers";
@@ -23,8 +24,16 @@ interface TransitionOptions {
   }>;
 }
 
+// Ação de auditoria de cada etapa de produção (cotação e cancelamento têm método próprio).
+const TRANSITION_ACTIONS: Partial<Record<PrintRequestStatus, AuditAction>> = {
+  in_production: "print_request.production_started",
+  shipped: "print_request.shipped",
+  delivered: "print_request.delivered",
+};
+
 export class PrintOperationsService {
   private readonly notificationService = new NotificationService();
+  private readonly auditLogService = new AuditLogService();
   private readonly printPaymentService = new PrintPaymentService();
 
   public async list(
@@ -145,6 +154,21 @@ export class PrintOperationsService {
         { transaction },
       );
 
+      await this.auditLogService.record(
+        {
+          actorId: adminId,
+          action: "print_request.quoted",
+          targetType: "print_request",
+          targetId: found.id,
+          metadata: {
+            quotedPriceCents: finalPrice,
+            shippingCents: found.shippingCents,
+            note,
+          },
+        },
+        transaction,
+      );
+
       return found;
     });
 
@@ -228,6 +252,17 @@ export class PrintOperationsService {
         { transaction },
       );
 
+      await this.auditLogService.record(
+        {
+          actorId: adminId,
+          action: "print_request.canceled",
+          targetType: "print_request",
+          targetId: found.id,
+          metadata: { reason, refunded: wasPaid },
+        },
+        transaction,
+      );
+
       return found;
     });
 
@@ -268,6 +303,23 @@ export class PrintOperationsService {
       await found.update(
         { status: options.to, ...options.patch },
         { transaction },
+      );
+
+      await this.auditLogService.record(
+        {
+          actorId: adminId,
+          action: TRANSITION_ACTIONS[options.to] as AuditAction,
+          targetType: "print_request",
+          targetId: found.id,
+          metadata: {
+            from: options.allowedFrom,
+            to: options.to,
+            ...(found.trackingCode && options.to === "shipped"
+              ? { trackingCode: found.trackingCode }
+              : {}),
+          },
+        },
+        transaction,
       );
 
       return found;

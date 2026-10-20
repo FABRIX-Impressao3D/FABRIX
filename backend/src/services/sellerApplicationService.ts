@@ -12,6 +12,7 @@ import {
 } from "../models/SellerApplicationEvent";
 import { User } from "../models/User";
 import { BaseService } from "./baseService";
+import { AuditLogService } from "./auditLogService";
 import { NotificationService } from "./notificationService";
 import { UploadService } from "./uploadService";
 
@@ -47,6 +48,7 @@ const fullInclude = [
 ];
 
 export class SellerApplicationService extends BaseService<SellerApplication> {
+  private readonly auditLogService = new AuditLogService();
   private readonly uploadService = new UploadService();
   private readonly notificationService = new NotificationService();
 
@@ -342,6 +344,16 @@ export class SellerApplicationService extends BaseService<SellerApplication> {
 
       if (!already) {
         await this.addEvent(id, "under_review", adminId, null, transaction);
+        await this.auditLogService.record(
+          {
+            actorId: adminId,
+            action: "seller_application.review_started",
+            targetType: "seller_application",
+            targetId: id,
+            metadata: { protocol: application.protocol },
+          },
+          transaction,
+        );
       }
     });
 
@@ -376,6 +388,16 @@ export class SellerApplicationService extends BaseService<SellerApplication> {
       await user.update({ sellerAuthorized: true }, { transaction });
 
       await this.addEvent(id, "approved", adminId, null, transaction);
+      await this.auditLogService.record(
+        {
+          actorId: adminId,
+          action: "seller_application.approved",
+          targetType: "seller_application",
+          targetId: id,
+          metadata: { protocol: application.protocol, userId: user.id },
+        },
+        transaction,
+      );
     });
 
     const application = await this.getFull(id);
@@ -423,6 +445,16 @@ export class SellerApplicationService extends BaseService<SellerApplication> {
       );
 
       await this.addEvent(id, "rejected", adminId, reason, transaction);
+      await this.auditLogService.record(
+        {
+          actorId: adminId,
+          action: "seller_application.rejected",
+          targetType: "seller_application",
+          targetId: id,
+          metadata: { protocol: application.protocol, reason },
+        },
+        transaction,
+      );
     });
 
     const application = await this.getFull(id);

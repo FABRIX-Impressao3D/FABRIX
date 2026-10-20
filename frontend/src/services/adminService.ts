@@ -2,6 +2,7 @@ import api from "../lib/api";
 import type { PagedResult } from "../hooks/usePagedResource";
 import type { User } from "../types/auth";
 import type {
+  AdminActivity,
   AdminModel,
   AdminOverviewData,
   AdminPrintRequest,
@@ -148,4 +149,26 @@ export const getAdminOverview = async (
     { signal },
   );
   return data.data;
+};
+
+export type ActivityQuery = {
+  page: number;
+  limit: number;
+  action?: string;
+  targetType?: string;
+  targetId?: string;
+  actorId?: string;
+  from?: string;
+  to?: string;
+};
+
+export const listActivity = async (
+  { page, limit, ...filters }: ActivityQuery,
+  signal?: AbortSignal,
+): Promise<PagedResult<AdminActivity>> => {
+  const { data } = await api.get<Paged<AdminActivity>>("/admin/activity", {
+    params: { page, limit, ...filters },
+    signal,
+  });
+  return toPaged(data);
 };

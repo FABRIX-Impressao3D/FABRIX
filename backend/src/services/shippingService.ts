@@ -1,6 +1,8 @@
+import { sequelize } from "../config/database";
 import { AppError } from "../errors/AppError";
 import { ShippingRate } from "../models/ShippingRate";
 import { regionOfState, ShippingRegion } from "../utils/regions";
+import { AuditLogService } from "./auditLogService";
 
 export interface ShippingQuote {
   region: ShippingRegion;
@@ -44,6 +46,7 @@ export class ShippingService {
       deliveryDays: number;
       active: boolean;
     }>,
+    adminId: string,
   ): Promise<ShippingRate> {
     const rate = await ShippingRate.findOne({ where: { region } });
 
@@ -51,7 +54,27 @@ export class ShippingService {
       throw new AppError("Tarifa de frete não encontrada.", 404);
     }
 
-    await rate.update(changes);
+    const before = rate.get({ plain: true }) as unknown as Record<string, unknown>;
+    const diff: Record<string, { from: unknown; to: unknown }> = {};
+    for (const [key, value] of Object.entries(changes)) {
+      if (value !== undefined && before[key] !== value) {
+        diff[key] = { from: before[key], to: value };
+      }
+    }
+
+    await sequelize.transaction(async (transaction) => {
+      await rate.update(changes, { transaction });
+      await new AuditLogService().record(
+        {
+          actorId: adminId,
+          action: "shipping_rate.updated",
+          targetType: "shipping_rate",
+          targetId: rate.id,
+          metadata: { region, changes: diff },
+        },
+        transaction,
+      );
+    });
 
     return rate;
   }

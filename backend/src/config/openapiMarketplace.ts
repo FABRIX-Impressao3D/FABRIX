@@ -1526,6 +1526,61 @@ export const marketplacePaths = {
       },
     },
   },
+  "/api/admin/activity": {
+    get: {
+      tags: ["Admin"],
+      summary: "Atividade recente: histórico de ações dos administradores",
+      description:
+        "Mais recentes primeiro. Cada item traz o texto pronto em pt-BR (summary), o autor, o alvo e metadata não sensível (motivo, valores, antes/depois). O histórico começa no deploy: ações anteriores não foram registradas.",
+      security: bearer,
+      parameters: [
+        { name: "page", in: "query", schema: { type: "integer", minimum: 1 } },
+        {
+          name: "limit",
+          in: "query",
+          schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+        },
+        {
+          name: "action",
+          in: "query",
+          schema: { type: "string", example: "report.reviewed" },
+        },
+        {
+          name: "targetType",
+          in: "query",
+          schema: { type: "string", example: "print_request" },
+        },
+        { name: "targetId", in: "query", schema: { type: "string", format: "uuid" } },
+        { name: "actorId", in: "query", schema: { type: "string", format: "uuid" } },
+        { name: "from", in: "query", schema: { type: "string", format: "date-time" } },
+        { name: "to", in: "query", schema: { type: "string", format: "date-time" } },
+      ],
+      responses: {
+        200: ok(
+          "Atividade",
+          paginated({
+            type: "object",
+            properties: {
+              id: uuid,
+              action: { type: "string", example: "model.approved" },
+              summary: { type: "string", example: "Modelo aprovado" },
+              actor: nullable({
+                type: "object",
+                properties: { id: uuid, name: { type: "string" } },
+              }),
+              targetType: { type: "string" },
+              targetId: nullable(uuid),
+              metadata: { type: "object" },
+              createdAt: dateTime,
+            },
+          }),
+        ),
+        400: invalid,
+        401: unauthorized,
+        403: forbiddenAdmin,
+      },
+    },
+  },
   "/api/admin/overview": {
     get: {
       tags: ["Admin"],

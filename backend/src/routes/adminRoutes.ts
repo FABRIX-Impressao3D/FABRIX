@@ -15,6 +15,9 @@ adminRoutes.use(authMiddleware.authenticate, authMiddleware.requireAdmin);
 // Painel: totais e filas mais antigas
 adminRoutes.get("/overview", adminController.overview);
 
+// Atividade recente (histórico de ações dos administradores)
+adminRoutes.get("/activity", adminController.listActivity);
+
 // Moderação de modelos
 adminRoutes.get("/digital-models", adminController.listModels);
 adminRoutes.get("/digital-models/:id/file", adminController.getModelFile);

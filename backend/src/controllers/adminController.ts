@@ -7,10 +7,12 @@ import { serializeSellerDigitalModel } from "../serializers/digitalModelSerializ
 import { ModerationService } from "../services/moderationService";
 import {
   requireEnumValue,
+  requireIsoDate,
   requireTrimmedString,
   requireUuid,
 } from "../validation/input";
 import { AdminOverviewService } from "../services/adminOverviewService";
+import { AuditLogService } from "../services/auditLogService";
 import { PayoutService } from "../services/payoutService";
 import { PrintOperationsService } from "../services/printOperationsService";
 import { PrintRequest, PrintRequestStatus } from "../models/PrintRequest";
@@ -29,6 +31,7 @@ export class AdminController {
   private readonly moderationService = new ModerationService();
   private readonly payoutService = new PayoutService();
   private readonly adminOverviewService = new AdminOverviewService();
+  private readonly auditLogService = new AuditLogService();
   private readonly printOperationsService = new PrintOperationsService();
 
   private getAdminId(req: AuthenticatedRequest): string {
@@ -85,6 +88,54 @@ export class AdminController {
     return res
       .status(200)
       .json({ data: await this.adminOverviewService.getOverview() });
+  };
+
+  // Atividade recente: histórico de ações dos administradores.
+  public listActivity = async (req: AuthenticatedRequest, res: Response) => {
+    const text = (value: unknown, label: string, max = 60) => {
+      if (value === undefined || value === "") return undefined;
+      if (typeof value !== "string" || value.length > max) {
+        throw new AppError(`${label} inválido.`, 400);
+      }
+      return value;
+    };
+    const id = (value: unknown, label: string) =>
+      value === undefined || value === ""
+        ? undefined
+        : requireUuid(value, `${label} inválido.`);
+    const date = (value: unknown, label: string) =>
+      value === undefined || value === ""
+        ? undefined
+        : requireIsoDate(value, `${label} inválida. Use o formato ISO 8601.`);
+
+    const result = await this.auditLogService.list({
+      page: this.parsePositiveInt(req.query.page, 1, 100000),
+      limit: this.parsePositiveInt(req.query.limit, 20, 100),
+      action: text(req.query.action, "Ação"),
+      targetType: text(req.query.targetType, "Tipo de alvo", 40),
+      targetId: id(req.query.targetId, "Alvo"),
+      actorId: id(req.query.actorId, "Autor"),
+      from: date(req.query.from, "Data inicial"),
+      to: date(req.query.to, "Data final"),
+    });
+
+    return res.status(200).json({
+      data: result.items.map((entry) => {
+        const actor = entry.get("actor") as User | undefined;
+
+        return {
+          id: entry.id,
+          action: entry.action,
+          summary: entry.summary,
+          actor: actor ? { id: actor.id, name: actor.name } : null,
+          targetType: entry.targetType,
+          targetId: entry.targetId,
+          metadata: entry.metadata,
+          createdAt: entry.createdAt,
+        };
+      }),
+      pagination: result.pagination,
+    });
   };
 
   public listModels = async (req: AuthenticatedRequest, res: Response) => {

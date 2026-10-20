@@ -9,6 +9,7 @@ import {
 import { DigitalModel } from "../models/DigitalModel";
 import { ModelComment } from "../models/ModelComment";
 import { User } from "../models/User";
+import { AuditLogService } from "./auditLogService";
 import { NotificationService } from "./notificationService";
 
 export type ReportTarget =
@@ -33,6 +34,7 @@ export type ReportTarget =
 
 export class ContentReportService {
   private readonly notificationService = new NotificationService();
+  private readonly auditLogService = new AuditLogService();
 
   private async ensureReportableComment(commentId: string) {
     const comment = await ModelComment.findByPk(commentId);
@@ -373,6 +375,25 @@ export class ContentReportService {
           }
         }
       }
+
+      await this.auditLogService.record(
+        {
+          actorId: reviewerId,
+          action: status === "reviewed" ? "report.reviewed" : "report.dismissed",
+          targetType: "content_report",
+          targetId: report.id,
+          metadata: {
+            reportTargetType: report.targetType,
+            reportTargetId: report.targetId,
+            reason: report.reason,
+            resolutionNote,
+            hideContent: status === "reviewed" ? hideContent : false,
+            commentHidden: Boolean(hiddenComment),
+            alsoResolved: resolvedReports.map((related) => related.id),
+          },
+        },
+        transaction,
+      );
 
       return { report, hiddenComment, resolvedReports };
     });

@@ -2,6 +2,7 @@ import { Transaction, UniqueConstraintError } from "sequelize";
 import { sequelize } from "../config/database";
 import { AppError } from "../errors/AppError";
 import { Coupon, CouponType } from "../models/Coupon";
+import { AuditLogService } from "./auditLogService";
 
 // Mínimo que o Stripe cobra (R$ 0,50): total final entre R$ 0,01 e R$ 0,49
 // não é pagável, então o cupom que o produziria é recusado.
@@ -141,18 +142,43 @@ export class CouponService {
     }));
   }
 
-  public async create(data: Required<Pick<CouponInput, "code" | "type" | "value">> & CouponInput) {
+  public async create(
+    data: Required<Pick<CouponInput, "code" | "type" | "value">> & CouponInput,
+    adminId: string,
+  ) {
     try {
-      return await Coupon.create({
-        code: data.code,
-        type: data.type,
-        value: data.value,
-        minOrderCents: data.minOrderCents ?? 0,
-        maxRedemptions: data.maxRedemptions ?? null,
-        maxPerUser: data.maxPerUser ?? 1,
-        startsAt: data.startsAt ?? null,
-        expiresAt: data.expiresAt ?? null,
-        active: data.active ?? true,
+      return await sequelize.transaction(async (transaction) => {
+        const coupon = await Coupon.create(
+          {
+            code: data.code,
+            type: data.type,
+            value: data.value,
+            minOrderCents: data.minOrderCents ?? 0,
+            maxRedemptions: data.maxRedemptions ?? null,
+            maxPerUser: data.maxPerUser ?? 1,
+            startsAt: data.startsAt ?? null,
+            expiresAt: data.expiresAt ?? null,
+            active: data.active ?? true,
+          },
+          { transaction },
+        );
+
+        await new AuditLogService().record(
+          {
+            actorId: adminId,
+            action: "coupon.created",
+            targetType: "coupon",
+            targetId: coupon.id,
+            metadata: {
+              code: coupon.code,
+              type: coupon.type,
+              value: coupon.value,
+            },
+          },
+          transaction,
+        );
+
+        return coupon;
       });
     } catch (error) {
       if (error instanceof UniqueConstraintError) {
@@ -163,7 +189,7 @@ export class CouponService {
     }
   }
 
-  public async update(id: string, data: CouponInput) {
+  public async update(id: string, data: CouponInput, adminId: string) {
     const coupon = await Coupon.findByPk(id);
 
     if (!coupon) {
@@ -184,7 +210,28 @@ export class CouponService {
       throw new AppError("A validade deve ser depois do início.", 400);
     }
 
-    await coupon.update(changes);
+    // Antes → depois só dos campos que mudaram.
+    const before = coupon.get({ plain: true }) as unknown as Record<string, unknown>;
+    const diff: Record<string, { from: unknown; to: unknown }> = {};
+    for (const [key, value] of Object.entries(changes)) {
+      if (value !== undefined && before[key] !== value) {
+        diff[key] = { from: before[key], to: value };
+      }
+    }
+
+    await sequelize.transaction(async (transaction) => {
+      await coupon.update(changes, { transaction });
+      await new AuditLogService().record(
+        {
+          actorId: adminId,
+          action: "coupon.updated",
+          targetType: "coupon",
+          targetId: coupon.id,
+          metadata: { code: coupon.code, changes: diff },
+        },
+        transaction,
+      );
+    });
 
     return coupon;
   }

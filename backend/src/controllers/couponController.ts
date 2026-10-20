@@ -171,7 +171,11 @@ export class CouponController {
     > &
       CouponInput;
 
-    const coupon = await this.couponService.create(data);
+    if (!req.userId) {
+      throw new AppError("Usuário não autenticado.", 401);
+    }
+
+    const coupon = await this.couponService.create(data, req.userId);
 
     return res.status(201).json({ data: this.serialize(coupon, 0) });
   };
@@ -189,7 +193,11 @@ export class CouponController {
       throw new AppError("Informe ao menos um campo para alterar.", 400);
     }
 
-    const coupon = await this.couponService.update(id, data);
+    if (!req.userId) {
+      throw new AppError("Usuário não autenticado.", 401);
+    }
+
+    const coupon = await this.couponService.update(id, data, req.userId);
 
     return res.status(200).json({ data: this.serialize(coupon) });
   };

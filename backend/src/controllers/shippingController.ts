@@ -1,4 +1,5 @@
-import { Request, Response } from "express";
+import { Response } from "express";
+import type { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import { AppError } from "../errors/AppError";
 import { ShippingRate } from "../models/ShippingRate";
 import { ShippingService } from "../services/shippingService";
@@ -23,19 +24,19 @@ export class ShippingController {
     };
   }
 
-  public quote = async (req: Request, res: Response) => {
+  public quote = async (req: AuthenticatedRequest, res: Response) => {
     const state = requireUf(req.query.state, "Informe uma UF válida (ex.: SP).");
 
     return res.status(200).json({ data: await this.shippingService.quote(state) });
   };
 
-  public adminList = async (_req: Request, res: Response) => {
+  public adminList = async (_req: AuthenticatedRequest, res: Response) => {
     const rates = await this.shippingService.list();
 
     return res.status(200).json({ data: rates.map((r) => this.serialize(r)) });
   };
 
-  public adminUpdate = async (req: Request, res: Response) => {
+  public adminUpdate = async (req: AuthenticatedRequest, res: Response) => {
     const region = requireEnumValue(
       String(req.params.region).toLowerCase(),
       ["n", "ne", "co", "se", "s"],
@@ -72,7 +73,11 @@ export class ShippingController {
       throw new AppError("Informe ao menos um campo para alterar.", 400);
     }
 
-    const rate = await this.shippingService.update(region, changes);
+    if (!req.userId) {
+      throw new AppError("Usuário não autenticado.", 401);
+    }
+
+    const rate = await this.shippingService.update(region, changes, req.userId);
 
     return res.status(200).json({ data: this.serialize(rate) });
   };

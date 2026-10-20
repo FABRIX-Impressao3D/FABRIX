@@ -119,3 +119,15 @@ export type AdminOverviewData = {
   };
   users: { total: number; sellers: number; admins: number };
 };
+
+// GET /api/admin/activity: histórico de ações dos administradores.
+export type AdminActivity = {
+  id: string;
+  action: string;
+  summary: string;
+  actor: { id: string; name: string } | null;
+  targetType: string;
+  targetId: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+};
