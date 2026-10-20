@@ -27,6 +27,7 @@ adminRoutes.post("/payouts", adminController.createPayout);
 
 // Impressão 3D (a operação é feita por administradores)
 adminRoutes.get("/print-requests", adminController.listPrintRequests);
+adminRoutes.get("/print-requests/:id", adminController.getPrintRequest);
 adminRoutes.get("/print-requests/:id/file", adminController.getPrintRequestFile);
 adminRoutes.patch("/print-requests/:id/quote", adminController.quotePrintRequest);
 adminRoutes.patch(

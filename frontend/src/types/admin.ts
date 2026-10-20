@@ -23,7 +23,11 @@ export type AdminPrintRequest = {
   id: string;
   status: PrintRequestStatus;
   user: { id: string; name?: string; email?: string };
-  digitalModel: { id: string; title: string } | null;
+  digitalModel: {
+    id: string;
+    title: string;
+    thumbnailUrl: string | null;
+  } | null;
   hasCustomFile: boolean;
   material: PrintMaterial;
   color: string;

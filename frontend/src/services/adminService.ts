@@ -114,3 +114,47 @@ export const rejectSellerApplication = async (
   );
   return data.data;
 };
+
+export const getAdminPrintRequest = async (
+  id: string,
+  signal?: AbortSignal,
+): Promise<AdminPrintRequest> => {
+  const { data } = await api.get<{ data: AdminPrintRequest }>(
+    `/admin/print-requests/${id}`,
+    {
+      signal,
+    },
+  );
+  return data.data;
+};
+
+export const getAdminPrintFileUrl = async (id: string): Promise<string> => {
+  const { data } = await api.get<{ data: { downloadUrl: string } }>(
+    `/admin/print-requests/${id}/file`,
+  );
+  return data.data.downloadUrl;
+};
+
+export const quotePrint = async (
+  id: string,
+  priceCents: number,
+  note: string | null,
+) => {
+  await api.patch(`/admin/print-requests/${id}/quote`, { priceCents, note });
+};
+
+export const startPrintProduction = async (id: string) => {
+  await api.patch(`/admin/print-requests/${id}/start-production`);
+};
+
+export const shipPrint = async (id: string, trackingCode: string) => {
+  await api.patch(`/admin/print-requests/${id}/ship`, { trackingCode });
+};
+
+export const deliverPrint = async (id: string) => {
+  await api.patch(`/admin/print-requests/${id}/deliver`);
+};
+
+export const adminCancelPrint = async (id: string, reason: string) => {
+  await api.patch(`/admin/print-requests/${id}/cancel`, { reason });
+};

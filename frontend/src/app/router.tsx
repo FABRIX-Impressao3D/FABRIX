@@ -37,6 +37,8 @@ import AdminLayout from "../layouts/AdminLayout";
 import AdminOverviewPage from "../pages/AdminOverviewPage";
 import AdminApplicationsPage from "../pages/AdminApplicationsPage";
 import AdminApplicationDetailPage from "../pages/AdminApplicationDetailPage";
+import AdminPrintRequestsPage from "../pages/AdminRequestsPage";
+import AdminPrintRequestDetailPage from "../pages/AdminPrintRequestDetailPage";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -206,7 +208,7 @@ export const router = createBrowserRouter([
                       ],
                     },
                   },
-                    {
+                  {
                     path: "admin/vendedores",
                     element: <AdminApplicationsPage />,
                     handle: {
@@ -222,8 +224,35 @@ export const router = createBrowserRouter([
                     handle: {
                       crumbs: () => [
                         { label: "Administração", to: "/admin" },
-                        { label: "Solicitações de vendedores", to: "/admin/vendedores" },
+                        {
+                          label: "Solicitações de vendedores",
+                          to: "/admin/vendedores",
+                        },
                         { label: "Análise" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/impressoes",
+                    element: <AdminPrintRequestsPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Pedidos de impressão" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/impressoes/:id",
+                    element: <AdminPrintRequestDetailPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        {
+                          label: "Pedidos de impressão",
+                          to: "/admin/impressoes",
+                        },
+                        { label: "Gerenciar" },
                       ],
                     },
                   },
