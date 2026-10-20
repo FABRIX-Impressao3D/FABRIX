@@ -96,6 +96,14 @@ export class AdminController {
     });
   };
 
+  public getPrintRequest = async (req: AuthenticatedRequest, res: Response) => {
+    const request = await this.printOperationsService.getById(
+      this.getId(req, "id"),
+    );
+
+    return res.status(200).json({ data: this.serializePrintRequest(request) });
+  };
+
   public getModelFile = async (req: AuthenticatedRequest, res: Response) => {
     const result = await this.moderationService.getFileUrl(
       this.getId(req, "id"),
@@ -226,7 +234,9 @@ export class AdminController {
 
   private serializePrintRequest(request: PrintRequest) {
     const user = request.get("user") as User | undefined;
-    const digitalModel = request.get("digitalModel") as DigitalModel | undefined;
+    const digitalModel = request.get("digitalModel") as
+      | DigitalModel
+      | undefined;
 
     return {
       id: request.id,
@@ -235,7 +245,11 @@ export class AdminController {
         ? { id: user.id, name: user.name, email: user.email }
         : { id: request.userId },
       digitalModel: digitalModel
-        ? { id: digitalModel.id, title: digitalModel.title }
+        ? {
+            id: digitalModel.id,
+            title: digitalModel.title,
+            thumbnailUrl: digitalModel.thumbnailUrl,
+          }
         : null,
       hasCustomFile: Boolean(request.customFileKey),
       material: request.material,
@@ -306,7 +320,9 @@ export class AdminController {
 
     if (
       priceCents !== undefined &&
-      (!Number.isInteger(priceCents) || priceCents < 0 || priceCents > 100000000)
+      (!Number.isInteger(priceCents) ||
+        priceCents < 0 ||
+        priceCents > 100000000)
     ) {
       throw new AppError(
         "priceCents deve ser um inteiro em centavos, entre 0 e 100000000.",
@@ -318,7 +334,9 @@ export class AdminController {
       this.getId(req, "id"),
       this.getAdminId(req),
       priceCents,
-      typeof note === "string" && note.trim() ? note.trim().slice(0, 1000) : null,
+      typeof note === "string" && note.trim()
+        ? note.trim().slice(0, 1000)
+        : null,
     );
 
     return res.status(200).json({ data: this.serializePrintRequest(request) });
