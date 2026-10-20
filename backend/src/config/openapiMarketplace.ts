@@ -1496,6 +1496,66 @@ export const marketplacePaths = {
       },
     },
   },
+  "/api/admin/overview": {
+    get: {
+      tags: ["Admin"],
+      summary: "Números do painel: totais e as 3 pendências mais antigas de cada fila",
+      description:
+        "Substitui várias listas: os totais vêm de COUNT no banco. prints.byStatus traz todos os status (zero incluído). Solicitações em rascunho não contam.",
+      security: bearer,
+      responses: {
+        200: ok(
+          "Painel",
+          data({
+            type: "object",
+            properties: {
+              applications: {
+                type: "object",
+                properties: {
+                  total: { type: "integer" },
+                  items: { type: "array", items: { type: "object" } },
+                },
+              },
+              reports: {
+                type: "object",
+                properties: {
+                  total: { type: "integer" },
+                  items: { type: "array", items: { type: "object" } },
+                },
+              },
+              prints: {
+                type: "object",
+                properties: {
+                  byStatus: {
+                    type: "object",
+                    additionalProperties: { type: "integer" },
+                  },
+                  items: { type: "array", items: { type: "object" } },
+                },
+              },
+              models: {
+                type: "object",
+                properties: {
+                  total: { type: "integer" },
+                  items: { type: "array", items: { type: "object" } },
+                },
+              },
+              users: {
+                type: "object",
+                properties: {
+                  total: { type: "integer" },
+                  sellers: { type: "integer" },
+                  admins: { type: "integer" },
+                },
+              },
+            },
+          }),
+        ),
+        401: unauthorized,
+        403: forbiddenAdmin,
+      },
+    },
+  },
   "/api/admin/shipping-rates": {
     get: {
       tags: ["Admin"],

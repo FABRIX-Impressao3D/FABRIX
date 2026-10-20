@@ -53,3 +53,46 @@ export type AdminModel = Omit<SellerModel, "seller"> & {
     sellerAuthorized: boolean;
   } | null;
 };
+
+// GET /api/admin/overview: totais calculados no banco e as 3 pendências mais
+// antigas de cada fila.
+export type AdminOverviewData = {
+  applications: {
+    total: number;
+    items: {
+      id: string;
+      protocol: string | null;
+      storeName: string | null;
+      createdAt: string;
+      user: { id: string; name: string } | null;
+    }[];
+  };
+  reports: {
+    total: number;
+    items: {
+      id: string;
+      targetType: ContentReport["targetType"];
+      reason: ReportReason;
+      createdAt: string;
+    }[];
+  };
+  prints: {
+    byStatus: Record<string, number>;
+    items: {
+      id: string;
+      quantity: number;
+      createdAt: string;
+      digitalModel: { id: string; title: string } | null;
+    }[];
+  };
+  models: {
+    total: number;
+    items: {
+      id: string;
+      title: string;
+      createdAt: string;
+      seller: { id: string; name: string } | null;
+    }[];
+  };
+  users: { total: number; sellers: number; admins: number };
+};

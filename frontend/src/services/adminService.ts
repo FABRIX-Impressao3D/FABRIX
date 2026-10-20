@@ -3,6 +3,7 @@ import type { PagedResult } from "../hooks/usePagedResource";
 import type { User } from "../types/auth";
 import type {
   AdminModel,
+  AdminOverviewData,
   AdminPrintRequest,
   ContentReport,
   ReportStatus,
@@ -111,6 +112,16 @@ export const rejectSellerApplication = async (
   const { data } = await api.patch<{ data: SellerApplication }>(
     `/seller-applications/${id}/reject`,
     { rejectionReason },
+  );
+  return data.data;
+};
+
+export const getAdminOverview = async (
+  signal?: AbortSignal,
+): Promise<AdminOverviewData> => {
+  const { data } = await api.get<{ data: AdminOverviewData }>(
+    "/admin/overview",
+    { signal },
   );
   return data.data;
 };

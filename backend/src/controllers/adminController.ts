@@ -10,6 +10,7 @@ import {
   requireTrimmedString,
   requireUuid,
 } from "../validation/input";
+import { AdminOverviewService } from "../services/adminOverviewService";
 import { PayoutService } from "../services/payoutService";
 import { PrintOperationsService } from "../services/printOperationsService";
 import { PrintRequest, PrintRequestStatus } from "../models/PrintRequest";
@@ -27,6 +28,7 @@ const MODEL_STATUSES: DigitalModelStatus[] = [
 export class AdminController {
   private readonly moderationService = new ModerationService();
   private readonly payoutService = new PayoutService();
+  private readonly adminOverviewService = new AdminOverviewService();
   private readonly printOperationsService = new PrintOperationsService();
 
   private getAdminId(req: AuthenticatedRequest): string {
@@ -77,6 +79,13 @@ export class AdminController {
         : null,
     };
   }
+
+  // Números agregados do painel (uma chamada no lugar de ~10 listas).
+  public overview = async (_req: AuthenticatedRequest, res: Response) => {
+    return res
+      .status(200)
+      .json({ data: await this.adminOverviewService.getOverview() });
+  };
 
   public listModels = async (req: AuthenticatedRequest, res: Response) => {
     const status =

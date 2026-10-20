@@ -78,15 +78,15 @@ const AdminOverviewPage = () => {
         (() => {
           const { applications, reports, users, prints, models } = overview;
           const printsInProgress = ["paid", "in_production", "shipped"].reduce(
-            (sum, status) => sum + prints[status].total,
+            (sum, status) => sum + prints.byStatus[status],
             0,
           );
-          const sellers = users.filter((user) => user.sellerAuthorized).length;
+          const sellers = users.sellers;
 
           const cards = [
             {
               label: "Solicitações",
-              value: applications.length,
+              value: applications.total,
               hint: "de vendedor aguardam análise",
               to: "/admin/vendedores",
             },
@@ -98,13 +98,13 @@ const AdminOverviewPage = () => {
             },
             {
               label: "Usuários",
-              value: users.length,
+              value: users.total,
               hint: `${sellers} ${sellers === 1 ? "vendedor" : "vendedores"}`,
               to: "/admin/usuarios",
             },
             {
               label: "Impressões",
-              value: prints.requested.total,
+              value: prints.byStatus.requested,
               hint: `aguardam cotação • ${printsInProgress} em andamento`,
               to: "/admin/impressoes",
             },
@@ -112,9 +112,13 @@ const AdminOverviewPage = () => {
 
           // A mais antiga primeiro: é a que espera há mais tempo.
           const queue: QueueRow[] = [
-            ...applications.slice(0, 3).map((app) => ({
+            ...applications.items.map((app) => ({
               key: `sol-${app.id}`,
-              protocol: formatApplicationProtocol(app),
+              protocol: formatApplicationProtocol({
+                id: app.id,
+                protocol: app.protocol,
+                createdAt: app.createdAt,
+              }),
               summary: `${app.storeName ?? "—"} • ${app.user?.name ?? "—"}`,
               situation: "Aguardando análise",
               action: "Analisar solicitação",
@@ -130,7 +134,7 @@ const AdminOverviewPage = () => {
               to: `/admin/denuncias/${report.id}`,
               createdAt: report.createdAt,
             })),
-            ...prints.requested.items.map((print) => ({
+            ...prints.items.map((print) => ({
               key: `imp-${print.id}`,
               protocol: formatPrintProtocol(print.id, print.createdAt),
               summary: `${print.digitalModel?.title ?? "Arquivo próprio"} • ${print.quantity} un.`,
@@ -148,8 +152,8 @@ const AdminOverviewPage = () => {
                 icon={<Info size={20} className="text-action" aria-hidden />}
                 title="Priorize o que precisa de atenção"
               >
-                {applications.length} solicitações de vendedor, {reports.total}{" "}
-                denúncias e {prints.requested.total} impressões aguardam a
+                {applications.total} solicitações de vendedor, {reports.total}{" "}
+                denúncias e {prints.byStatus.requested} impressões aguardam a
                 equipe.
               </Notice>
 
@@ -225,7 +229,7 @@ const AdminOverviewPage = () => {
                       <div key={item.status} className="flex justify-between">
                         <dt className="text-ink-muted">{item.label}</dt>
                         <dd className="font-semibold text-ink">
-                          {prints[item.status].total}
+                          {prints.byStatus[item.status]}
                         </dd>
                       </div>
                     ))}

@@ -12,6 +12,9 @@ const authMiddleware = new AuthMiddleware();
 
 adminRoutes.use(authMiddleware.authenticate, authMiddleware.requireAdmin);
 
+// Painel: totais e filas mais antigas
+adminRoutes.get("/overview", adminController.overview);
+
 // Moderação de modelos
 adminRoutes.get("/digital-models", adminController.listModels);
 adminRoutes.get("/digital-models/:id/file", adminController.getModelFile);
