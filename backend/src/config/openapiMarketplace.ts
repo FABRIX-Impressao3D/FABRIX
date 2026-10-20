@@ -883,10 +883,40 @@ export const marketplacePaths = {
   "/api/users/all": {
     get: {
       tags: ["Admin"],
-      summary: "Lista todos os usuários",
+      summary: "Lista usuários (paginada, com busca e filtros)",
+      description:
+        "Sempre paginada (padrão page=1, limit=20, máximo 100). search procura em nome e e-mail sem diferenciar maiúsculas; role filtra por perfil (customer = nem vendedor nem admin). Nunca traz o CPF.",
       security: bearer,
+      parameters: [
+        { name: "page", in: "query", schema: { type: "integer", minimum: 1 } },
+        {
+          name: "limit",
+          in: "query",
+          schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+        },
+        {
+          name: "search",
+          in: "query",
+          schema: { type: "string", maxLength: 100 },
+        },
+        {
+          name: "role",
+          in: "query",
+          schema: { type: "string", enum: ["seller", "admin", "customer"] },
+        },
+        {
+          name: "sort",
+          in: "query",
+          schema: {
+            type: "string",
+            enum: ["newest", "oldest", "name"],
+            default: "newest",
+          },
+        },
+      ],
       responses: {
-        200: ok("Usuários", dataList(ref("User"))),
+        200: ok("Usuários", paginated(ref("User"))),
+        400: invalid,
         401: unauthorized,
         403: forbiddenAdmin,
       },

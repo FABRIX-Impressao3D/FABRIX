@@ -49,9 +49,23 @@ export const listReports = async (
   return toPaged(data);
 };
 
-export const listUsers = async (signal?: AbortSignal): Promise<User[]> => {
-  const { data } = await api.get<{ data: User[] }>("/users/all", { signal });
-  return data.data;
+export type UserListQuery = {
+  page: number;
+  limit: number;
+  search?: string;
+  role?: "seller" | "admin" | "customer";
+  sort?: "newest" | "oldest" | "name";
+};
+
+export const listUsers = async (
+  { page, limit, search, role, sort }: UserListQuery,
+  signal?: AbortSignal,
+): Promise<PagedResult<User>> => {
+  const { data } = await api.get<Paged<User>>("/users/all", {
+    params: { page, limit, search: search || undefined, role, sort },
+    signal,
+  });
+  return toPaged(data);
 };
 
 export const listAdminPrintRequests = async (

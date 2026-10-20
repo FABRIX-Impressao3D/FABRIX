@@ -4,9 +4,11 @@ import { BaseController } from "./baseController";
 import { User } from "../models/User";
 import { Request, Response } from "express";
 import { AppError } from "../errors/AppError";
+import { parsePositiveInt } from "./sellerDashboardController";
 import {
   requireCpf,
   requireEmail,
+  requireEnumValue,
   requireOptionalBoolean,
   requirePassword,
   requirePhone,
@@ -43,6 +45,50 @@ export class UserController extends BaseController<User> {
   private serializeSelf(user: User) {
     return { ...this.serialize(user), cpf: user.cpf };
   }
+
+  // Lista paginada (admin): ?page&limit&search&role=seller|admin|customer&sort
+  public getAll = async (req: Request, res: Response) => {
+    const rawSearch = req.query.search;
+    let search: string | undefined;
+
+    if (rawSearch !== undefined) {
+      if (typeof rawSearch !== "string") {
+        throw new AppError("Busca inválida.", 400);
+      }
+      search = rawSearch.trim().slice(0, 100) || undefined;
+    }
+
+    const role =
+      typeof req.query.role === "string" && req.query.role !== ""
+        ? requireEnumValue(
+            req.query.role,
+            ["seller", "admin", "customer"] as const,
+            "Filtro de perfil inválido. Use seller, admin ou customer.",
+          )
+        : undefined;
+
+    const sort =
+      typeof req.query.sort === "string" && req.query.sort !== ""
+        ? requireEnumValue(
+            req.query.sort,
+            ["newest", "oldest", "name"] as const,
+            "Ordenação inválida. Use newest, oldest ou name.",
+          )
+        : "newest";
+
+    const result = await this.userService.search({
+      search,
+      role,
+      sort,
+      page: parsePositiveInt(req.query.page, 1, 100000),
+      limit: parsePositiveInt(req.query.limit, 20, 100),
+    });
+
+    return res.status(200).json({
+      data: result.items.map((user) => this.serialize(user)),
+      pagination: result.pagination,
+    });
+  };
 
   public create = async (req: Request, res: Response) => {
     const { name, email, phone, newsletter, password } = req.body;

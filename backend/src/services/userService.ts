@@ -1,4 +1,4 @@
-import { UniqueConstraintError } from "sequelize";
+import { Op, UniqueConstraintError, type Order, type WhereOptions } from "sequelize";
 import { AppError } from "../errors/AppError";
 import { User } from "../models/User";
 import { BaseService } from "./baseService";
@@ -19,11 +19,68 @@ export interface UpdateUserData {
   newsletter?: boolean;
 }
 
+export type UserRoleFilter = "seller" | "admin" | "customer";
+export type UserSort = "newest" | "oldest" | "name";
+
+export interface UserSearchParams {
+  search?: string;
+  role?: UserRoleFilter;
+  sort: UserSort;
+  page: number;
+  limit: number;
+}
+
+// "%" e "_" do termo digitado valem como letras, não como curingas do LIKE.
+const escapeLike = (term: string): string => term.replace(/[\\%_]/g, "\\$&");
+
+const USER_ORDER: Record<UserSort, Order> = {
+  newest: [["createdAt", "DESC"], ["id", "ASC"]],
+  oldest: [["createdAt", "ASC"], ["id", "ASC"]],
+  name: [["name", "ASC"], ["id", "ASC"]],
+};
+
 const cpfInUse = () => new AppError("Este CPF já está em uso.", 409);
 
 export class UserService extends BaseService<User> {
   constructor() {
     super(User);
+  }
+
+  // Listagem do admin: busca por nome/e-mail, filtro por papel e paginação.
+  public async search(params: UserSearchParams) {
+    const where: WhereOptions<User> = {};
+    const conditions: WhereOptions<User>[] = [];
+
+    if (params.search) {
+      const pattern = `%${escapeLike(params.search)}%`;
+      conditions.push({
+        [Op.or]: [{ name: { [Op.iLike]: pattern } }, { email: { [Op.iLike]: pattern } }],
+      });
+    }
+    if (params.role === "seller") {
+      conditions.push({ sellerAuthorized: true });
+    } else if (params.role === "admin") {
+      conditions.push({ isAdmin: true });
+    } else if (params.role === "customer") {
+      conditions.push({ sellerAuthorized: false, isAdmin: false });
+    }
+
+    const { count, rows } = await this.model.findAndCountAll({
+      where: conditions.length > 0 ? { [Op.and]: conditions } : where,
+      order: USER_ORDER[params.sort],
+      limit: params.limit,
+      offset: (params.page - 1) * params.limit,
+    });
+
+    return {
+      items: rows,
+      pagination: {
+        page: params.page,
+        limit: params.limit,
+        totalItems: count,
+        totalPages: Math.ceil(count / params.limit),
+      },
+    };
   }
 
   public async create(data: CreateUserData): Promise<User> {
