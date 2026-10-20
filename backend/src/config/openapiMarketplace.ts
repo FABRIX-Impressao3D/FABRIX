@@ -489,7 +489,11 @@ export const marketplaceSchemas = {
       },
       digitalModel: nullable({
         type: "object",
-        properties: { id: uuid, title: { type: "string" } },
+        properties: {
+          id: uuid,
+          title: { type: "string" },
+          thumbnailUrl: nullable({ type: "string" }),
+        },
       }),
       hasCustomFile: { type: "boolean" },
       material: ref("PrintMaterial"),
@@ -1906,6 +1910,20 @@ export const marketplacePaths = {
         200: ok("Solicitações", paginated(ref("AdminPrintRequest"))),
         401: unauthorized,
         403: forbiddenAdmin,
+      },
+    },
+  },
+  "/api/admin/print-requests/{id}": {
+    get: {
+      tags: ["Admin"],
+      summary: "Detalhe de uma solicitação de impressão",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Solicitação", data(ref("AdminPrintRequest"))),
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Solicitação"),
       },
     },
   },

@@ -81,3 +81,36 @@ export const listModerationModels = async (
   });
   return toPaged(data);
 };
+
+export const getSellerApplication = async (
+  id: string,
+  signal?: AbortSignal,
+): Promise<SellerApplication> => {
+  const { data } = await api.get<{ data: SellerApplication }>(
+    `/seller-applications/${id}`,
+    {
+      signal,
+    },
+  );
+  return data.data;
+};
+
+export const approveSellerApplication = async (
+  id: string,
+): Promise<SellerApplication> => {
+  const { data } = await api.patch<{ data: SellerApplication }>(
+    `/seller-applications/${id}/approve`,
+  );
+  return data.data;
+};
+
+export const rejectSellerApplication = async (
+  id: string,
+  rejectionReason: string,
+): Promise<SellerApplication> => {
+  const { data } = await api.patch<{ data: SellerApplication }>(
+    `/seller-applications/${id}/reject`,
+    { rejectionReason },
+  );
+  return data.data;
+};

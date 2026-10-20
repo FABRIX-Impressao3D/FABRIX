@@ -59,6 +59,25 @@ export class PrintOperationsService {
     };
   }
 
+  public async getById(id: string): Promise<PrintRequest> {
+    const request = await PrintRequest.findByPk(id, {
+      include: [
+        { model: User, as: "user", attributes: ["id", "name", "email"] },
+        {
+          model: DigitalModel,
+          as: "digitalModel",
+          attributes: ["id", "title", "thumbnailUrl"],
+        },
+      ],
+    });
+
+    if (!request) {
+      throw new AppError("Solicitação de impressão não encontrada.", 404);
+    }
+
+    return request;
+  }
+
   // Arquivo a imprimir: o do cliente ou o do modelo da plataforma.
   public async getFileUrl(id: string) {
     const request = await PrintRequest.findByPk(id, {
