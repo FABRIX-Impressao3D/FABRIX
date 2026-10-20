@@ -7,7 +7,10 @@ import {
   ContentReportStatus,
 } from "../models/ContentReport";
 import { User } from "../models/User";
-import { ContentReportService } from "../services/contentReportService";
+import {
+  ContentReportService,
+  type ReportTarget,
+} from "../services/contentReportService";
 import {
   requireEnumValue,
   requireTrimmedString,
@@ -38,7 +41,8 @@ export class ContentReportController {
     return req.userId;
   }
 
-  private serialize(report: ContentReport) {
+  // `target` só vem na lista e no detalhe (admin); criação e análise mantêm o formato.
+  private serialize(report: ContentReport, target?: ReportTarget | null) {
     const reporter = report.get("reporter") as User | undefined;
     const reviewedBy = report.get("reviewedBy") as User | undefined;
 
@@ -65,6 +69,7 @@ export class ContentReportController {
       resolutionNote: report.resolutionNote,
       createdAt: report.createdAt,
       updatedAt: report.updatedAt,
+      ...(target !== undefined && { target }),
     };
   }
 
@@ -159,9 +164,23 @@ export class ContentReportController {
     );
 
     return res.status(200).json({
-      data: result.items.map((report) => this.serialize(report)),
+      data: result.items.map((report) =>
+        this.serialize(report, result.targets.get(report.id) ?? null),
+      ),
       pagination: result.pagination,
     });
+  };
+
+  public getReport = async (req: AuthenticatedRequest, res: Response) => {
+    const reportId = requireUuid(
+      req.params.id,
+      "Identificador da denúncia inválido.",
+    );
+
+    const { report, target } =
+      await this.contentReportService.getReportById(reportId);
+
+    return res.status(200).json({ data: this.serialize(report, target) });
   };
 
   public review = async (req: AuthenticatedRequest, res: Response) => {

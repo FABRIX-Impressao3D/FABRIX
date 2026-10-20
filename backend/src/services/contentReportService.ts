@@ -11,6 +11,26 @@ import { ModelComment } from "../models/ModelComment";
 import { User } from "../models/User";
 import { NotificationService } from "./notificationService";
 
+export type ReportTarget =
+  | {
+      type: "comment";
+      id: string;
+      body: string;
+      status: ModelComment["status"];
+      createdAt: Date;
+      author: { id: string; name: string } | null;
+      model: { id: string; title: string } | null;
+    }
+  | {
+      type: "model";
+      id: string;
+      title: string;
+      status: DigitalModel["status"];
+      thumbnailUrl: string | null;
+      priceCents: number;
+      seller: { id: string; name: string } | null;
+    };
+
 export class ContentReportService {
   private readonly notificationService = new NotificationService();
 
@@ -115,6 +135,107 @@ export class ContentReportService {
     }
   }
 
+  // Resumo do conteúdo denunciado, com uma consulta por tipo (sem N+1).
+  // Alvo apagado vira null. Mensagens de chat não entram: são privadas e não
+  // há rota que gere denúncia de mensagem.
+  public async resolveTargets(
+    reports: ContentReport[],
+  ): Promise<Map<string, ReportTarget | null>> {
+    const result = new Map<string, ReportTarget | null>();
+    const commentIds = new Set<string>();
+    const modelIds = new Set<string>();
+
+    for (const report of reports) {
+      result.set(report.id, null);
+
+      if (report.targetType === "comment") commentIds.add(report.targetId);
+      if (report.targetType === "model") modelIds.add(report.targetId);
+    }
+
+    const [comments, models] = await Promise.all([
+      commentIds.size > 0
+        ? ModelComment.findAll({
+            where: { id: [...commentIds] },
+            include: [
+              { model: User, as: "author", attributes: ["id", "name"] },
+              {
+                model: DigitalModel,
+                as: "digitalModel",
+                attributes: ["id", "title"],
+              },
+            ],
+          })
+        : [],
+      modelIds.size > 0
+        ? DigitalModel.findAll({
+            where: { id: [...modelIds] },
+            attributes: ["id", "title", "status", "thumbnailUrl", "priceCents"],
+            include: [{ model: User, as: "seller", attributes: ["id", "name"] }],
+          })
+        : [],
+    ]);
+
+    const commentById = new Map(comments.map((item) => [item.id, item]));
+    const modelById = new Map(models.map((item) => [item.id, item]));
+
+    for (const report of reports) {
+      if (report.targetType === "comment") {
+        const comment = commentById.get(report.targetId);
+
+        if (comment) {
+          const author = comment.get("author") as User | undefined;
+          const model = comment.get("digitalModel") as DigitalModel | undefined;
+
+          result.set(report.id, {
+            type: "comment",
+            id: comment.id,
+            // Texto completo mesmo se já oculto: o admin precisa ver o que foi denunciado.
+            body: comment.body,
+            status: comment.status,
+            createdAt: comment.createdAt,
+            author: author ? { id: author.id, name: author.name } : null,
+            model: model ? { id: model.id, title: model.title } : null,
+          });
+        }
+      } else if (report.targetType === "model") {
+        const model = modelById.get(report.targetId);
+
+        if (model) {
+          const seller = model.get("seller") as User | undefined;
+
+          result.set(report.id, {
+            type: "model",
+            id: model.id,
+            title: model.title,
+            status: model.status,
+            thumbnailUrl: model.thumbnailUrl,
+            priceCents: model.priceCents,
+            seller: seller ? { id: seller.id, name: seller.name } : null,
+          });
+        }
+      }
+    }
+
+    return result;
+  }
+
+  public async getReportById(id: string) {
+    const report = await ContentReport.findByPk(id, {
+      include: [
+        { model: User, as: "reporter", attributes: ["id", "name"] },
+        { model: User, as: "reviewedBy", attributes: ["id", "name"] },
+      ],
+    });
+
+    if (!report) {
+      throw new AppError("Denúncia não encontrada.", 404);
+    }
+
+    const targets = await this.resolveTargets([report]);
+
+    return { report, target: targets.get(report.id) ?? null };
+  }
+
   public async getReports(
     status: ContentReportStatus | null,
     page = 1,
@@ -144,8 +265,11 @@ export class ContentReportService {
       distinct: true,
     });
 
+    const targets = await this.resolveTargets(rows);
+
     return {
       items: rows,
+      targets,
       pagination: {
         page,
         limit,

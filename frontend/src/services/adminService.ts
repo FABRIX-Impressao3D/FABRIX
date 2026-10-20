@@ -49,6 +49,16 @@ export const listReports = async (
   return toPaged(data);
 };
 
+export const getReport = async (
+  id: string,
+  signal?: AbortSignal,
+): Promise<ContentReport> => {
+  const { data } = await api.get<{ data: ContentReport }>(`/reports/${id}`, {
+    signal,
+  });
+  return data.data;
+};
+
 export type UserListQuery = {
   page: number;
   limit: number;

@@ -4,6 +4,27 @@ import type { SellerModel } from "./seller";
 
 export type ReportStatus = "pending" | "reviewed" | "dismissed";
 
+// Resumo do conteúdo denunciado (null: apagado ou mensagem de chat, que é privada).
+export type ReportTarget =
+  | {
+      type: "comment";
+      id: string;
+      body: string;
+      status: "active" | "hidden" | "deleted";
+      createdAt: string;
+      author: { id: string; name: string } | null;
+      model: { id: string; title: string } | null;
+    }
+  | {
+      type: "model";
+      id: string;
+      title: string;
+      status: string;
+      thumbnailUrl: string | null;
+      priceCents: number;
+      seller: { id: string; name: string } | null;
+    };
+
 export type ContentReport = {
   id: string;
   targetType: "comment" | "message" | "model";
@@ -15,6 +36,8 @@ export type ContentReport = {
   reviewedBy: { id: string; name: string } | null;
   reviewedAt: string | null;
   resolutionNote: string | null;
+  // Só na lista e no detalhe do admin.
+  target?: ReportTarget | null;
   createdAt: string;
   updatedAt: string;
 };

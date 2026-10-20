@@ -24,6 +24,7 @@ contentReportRoutes.post(
 contentReportRoutes.use(authMiddleware.requireAdmin);
 
 contentReportRoutes.get("/", contentReportController.getReports);
+contentReportRoutes.get("/:id", contentReportController.getReport);
 contentReportRoutes.patch("/:id/review", contentReportController.review);
 
 export { contentReportRoutes };

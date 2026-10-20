@@ -1429,8 +1429,35 @@ export const openApiSpec = {
           },
         ],
         responses: {
-          200: { description: "Denúncias encontradas" },
+          200: {
+            description:
+              "Denúncias encontradas, cada uma com `target`: resumo do conteúdo denunciado (comentário com texto completo e status, ou modelo). `null` quando o alvo não existe mais ou é uma mensagem de chat (privada).",
+          },
           403: { description: "Apenas administradores" },
+        },
+      },
+    },
+
+    "/api/reports/{id}": {
+      get: {
+        tags: ["Safety"],
+        summary: "Detalhe de uma denúncia (tela de análise)",
+        description:
+          "Mesma forma da lista, incluindo `target`. Para comentário: { type, id, body, status, createdAt, author, model }; para modelo: { type, id, title, status, thumbnailUrl, priceCents, seller }.",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Denúncia" },
+          400: { description: "Identificador inválido" },
+          403: { description: "Apenas administradores" },
+          404: { description: "Denúncia não encontrada" },
         },
       },
     },
