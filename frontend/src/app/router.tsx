@@ -31,6 +31,12 @@ import SellerApplicationPage from "../pages/SellerApplicationPage";
 import PrintRequestPage from "../pages/PrintRequestPage";
 import NewsletterConfirmPage from "../pages/NewsletterConfirmPage";
 import NewsletterUnsubscribePage from "../pages/NewsletterUnsubscribePage";
+import PrintRequestsPage from "../pages/PrintRequestsPage";
+import PrintRequestDetailPage from "../pages/PrintRequestDetailPage";
+import PrintSuccessPage from "../pages/PrintSuccessPage";
+import RequireAdmin from "../components/auth/RequireAdmin";
+import AdminLayout from "../layouts/AdminLayout";
+import AdminOverviewPage from "../pages/AdminOverviewPage";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -52,6 +58,7 @@ export const router = createBrowserRouter([
           { path: "carrinho", element: <CartPage /> },
           { path: "vender", element: <SellerApplicationPage /> },
           { path: "imprimir", element: <PrintRequestPage /> },
+          { path: "impressoes/:id/sucesso", element: <PrintSuccessPage /> },
           { path: "pedidos/:id", element: <OrderRedirect /> },
           {
             element: <AccountLayout />,
@@ -93,6 +100,27 @@ export const router = createBrowserRouter([
                   crumbs: () => [
                     { label: "Minha conta", to: "/conta" },
                     { label: "Favoritos" },
+                  ],
+                },
+              },
+              {
+                path: "impressoes",
+                element: <PrintRequestsPage />,
+                handle: {
+                  crumbs: () => [
+                    { label: "Minha conta", to: "/conta" },
+                    { label: "Minhas impressões" },
+                  ],
+                },
+              },
+              {
+                path: "impressoes/:id",
+                element: <PrintRequestDetailPage />,
+                handle: {
+                  crumbs: () => [
+                    { label: "Minha conta", to: "/conta" },
+                    { label: "Minhas impressões", to: "/impressoes" },
+                    { label: "Acompanhamento" },
                   ],
                 },
               },
@@ -157,6 +185,26 @@ export const router = createBrowserRouter([
                       crumbs: () => [
                         { label: "Painel do vendedor", to: "/vendedor" },
                         { label: "Recebimentos" },
+                      ],
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            element: <RequireAdmin />,
+            children: [
+              {
+                element: <AdminLayout />,
+                children: [
+                  {
+                    path: "admin",
+                    element: <AdminOverviewPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Visão geral" },
                       ],
                     },
                   },

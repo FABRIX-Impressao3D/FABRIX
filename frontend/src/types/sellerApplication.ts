@@ -39,6 +39,7 @@ export type SellerApplication = {
   status: ApplicationStatus;
   rejectionReason: string | null;
   submittedAt: string | null;
+  user?: { id: string; name: string; email: string; sellerAuthorized: boolean };
   reviewedAt: string | null;
   events: ApplicationEvent[];
   createdAt: string;

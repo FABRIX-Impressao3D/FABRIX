@@ -1,4 +1,4 @@
-import { Heart, Package, UserRound } from "lucide-react";
+import { Heart, Layers, Package, UserRound } from "lucide-react";
 import { Link } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
 import SideMenu, { type SideMenuItem } from "../layout/SideMenu";
@@ -8,6 +8,7 @@ const items: SideMenuItem[] = [
   { to: "/conta", label: "Perfil e endereços", icon: UserRound },
   { to: "/conta/pedidos", label: "Meus pedidos", icon: Package, end: false },
   { to: "/favoritos", label: "Favoritos", icon: Heart },
+  { to: "/impressoes", label: "Minhas impressões", icon: Layers, end: false },
 ];
 
 const AccountSidebar = () => {
@@ -20,6 +21,11 @@ const AccountSidebar = () => {
       {user.sellerAuthorized && (
         <Link to="/vendedor" className="text-action">
           Abrir painel do vendedor →
+        </Link>
+      )}
+      {user.isAdmin && (
+        <Link to="/admin" className="text-action">
+          Abrir administração →
         </Link>
       )}
       <LogoutButton />

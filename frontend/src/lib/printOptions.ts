@@ -1,6 +1,7 @@
 import type {
   PrintConfig,
   PrintMaterial,
+  PrintRequest,
   ShippingAddress,
 } from "../types/print";
 import { formatCep } from "./format";
@@ -113,3 +114,16 @@ export const validateAddress = (address: ShippingAddress): string | null => {
     return "Informe a UF com 2 letras.";
   return null;
 };
+
+// Arquivo próprio não tem nome guardado no backend: mostra o formato.
+export const printFileName = (request: PrintRequest): string => {
+  if (request.digitalModel) return request.digitalModel.title;
+  const extension = request.customFileKey?.split(".").pop()?.toUpperCase();
+  return extension ? `Arquivo próprio (${extension})` : "Arquivo próprio";
+};
+
+// Preço que vale agora: a cotação, se já existir; senão a estimativa.
+export const printPrice = (request: PrintRequest) =>
+  request.quotedPriceCents !== null
+    ? { cents: request.quotedPriceCents, estimated: false }
+    : { cents: request.estimatedPriceCents, estimated: true };

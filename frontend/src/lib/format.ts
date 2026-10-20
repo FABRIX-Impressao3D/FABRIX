@@ -171,3 +171,9 @@ export const formatEventTime = (iso: string): string =>
   new Date(iso)
     .toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
     .replace(":", "h");
+
+export const formatReportProtocol = (id: string, createdAt: string): string =>
+  `DEN-${new Date(createdAt).getFullYear()}-${id.slice(0, 4).toUpperCase()}`;
+
+export const formatLongDate = (date: Date): string =>
+  date.toLocaleDateString("pt-BR", { dateStyle: "long" });
