@@ -1,6 +1,7 @@
 import { Transaction } from "sequelize";
 import { AppError } from "../errors/AppError";
 import { Upload, UploadKind } from "../models/Upload";
+import type { MeshAnalysis } from "../utils/mesh/meshAccumulator";
 
 interface RegisterUploadData {
   ownerId: string;
@@ -9,6 +10,7 @@ interface RegisterUploadData {
   originalName: string;
   contentType: string;
   sizeBytes: number;
+  analysis?: MeshAnalysis | null;
 }
 
 export class UploadService {

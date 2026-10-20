@@ -30,6 +30,27 @@ export class PrintRequestController {
     return value;
   }
 
+  private parseSource(digitalModelId: unknown, customFileKey: unknown) {
+    return {
+      digitalModelId:
+        digitalModelId === undefined || digitalModelId === null
+          ? null
+          : requireUuid(
+              digitalModelId,
+              "O identificador do modelo digital é inválido.",
+            ),
+      customFileKey:
+        typeof customFileKey === "string" ? customFileKey.trim() : null,
+    };
+  }
+
+  private parseScale(scalePercent: unknown, targetHeightMm: unknown) {
+    return {
+      scalePercent: this.optionalNumber(scalePercent, "A escala"),
+      targetHeightMm: this.optionalNumber(targetHeightMm, "A altura final"),
+    };
+  }
+
   private getUserId(req: AuthenticatedRequest): string {
     if (!req.userId) {
       throw new AppError("Usuário não autenticado.", 401);
@@ -59,6 +80,11 @@ export class PrintRequestController {
       quantity: request.quantity,
       notes: request.notes,
       shippingAddress: request.shippingAddress,
+      analysis: request.analysis,
+      scalePercent: Number(request.scalePercent),
+      finalSizeMm: request.finalSizeMm,
+      volumeCm3:
+        request.volumeCm3 === null ? null : Number(request.volumeCm3),
       trackingCode: request.trackingCode,
       estimatedPriceCents: request.estimatedPriceCents,
       quotedPriceCents: request.quotedPriceCents,
@@ -78,12 +104,37 @@ export class PrintRequestController {
     };
   }
 
-  public estimate = async (req: Request, res: Response) => {
-    const { material, infillPercentage, layerHeightMm, quantity } = req.body;
+  public estimate = async (req: AuthenticatedRequest, res: Response) => {
+    const userId = this.getUserId(req);
+    const {
+      material,
+      infillPercentage,
+      layerHeightMm,
+      quantity,
+      digitalModelId,
+      customFileKey,
+      scalePercent,
+      targetHeightMm,
+    } = req.body;
 
     if (typeof material !== "string") {
       throw new AppError("O material de impressão é obrigatório.", 400);
     }
+
+    const hasSource =
+      (digitalModelId !== undefined && digitalModelId !== null) ||
+      (typeof customFileKey === "string" && customFileKey.trim() !== "");
+
+    // Com arquivo ou modelo, o preço usa o volume (já escalado) da análise.
+    const scale = hasSource
+      ? this.printRequestService.applyScale(
+          await this.printRequestService.resolveSource(
+            userId,
+            this.parseSource(digitalModelId, customFileKey),
+          ),
+          this.parseScale(scalePercent, targetHeightMm),
+        )
+      : null;
 
     const estimate = this.printRequestService.calculateEstimatedPrice({
       material: material as PrintMaterial,
@@ -93,10 +144,11 @@ export class PrintRequestController {
       ),
       layerHeightMm: this.optionalNumber(layerHeightMm, "A altura de camada"),
       quantity: this.optionalNumber(quantity, "A quantidade"),
+      volumeCm3: scale?.volumeCm3,
     });
 
     return res.status(200).json({
-      data: estimate,
+      data: { ...estimate, scale },
     });
   };
 
@@ -112,6 +164,8 @@ export class PrintRequestController {
       quantity,
       notes,
       shippingAddress,
+      scalePercent,
+      targetHeightMm,
     } = req.body;
 
     if (typeof material !== "string") {
@@ -142,6 +196,7 @@ export class PrintRequestController {
       quantity: this.optionalNumber(quantity, "A quantidade"),
       notes: typeof notes === "string" ? notes.trim() : null,
       shippingAddress: shippingAddress.trim(),
+      ...this.parseScale(scalePercent, targetHeightMm),
     });
 
     return res.status(201).json({

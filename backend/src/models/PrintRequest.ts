@@ -1,5 +1,6 @@
 import { DataTypes, Model, Optional } from "sequelize";
 import { sequelize } from "../config/database";
+import type { MeshAnalysis } from "../utils/mesh/meshAccumulator";
 
 export type PrintMaterial = "pla" | "abs" | "petg" | "resin" | "tpu";
 export type PrintRequestStatus =
@@ -23,6 +24,10 @@ interface PrintRequestAttributes {
   quantity: number;
   notes: string | null;
   shippingAddress: string;
+  analysis: MeshAnalysis | null;
+  scalePercent: number;
+  finalSizeMm: { x: number; y: number; z: number } | null;
+  volumeCm3: number | null;
   trackingCode: string | null;
   estimatedPriceCents: number;
   quotedPriceCents: number | null;
@@ -47,6 +52,10 @@ type PrintRequestCreationAttributes = Optional<
   | "layerHeightMm"
   | "quantity"
   | "notes"
+  | "analysis"
+  | "scalePercent"
+  | "finalSizeMm"
+  | "volumeCm3"
   | "trackingCode"
   | "quotedPriceCents"
   | "operatorNote"
@@ -74,6 +83,10 @@ export class PrintRequest
   declare quantity: number;
   declare notes: string | null;
   declare shippingAddress: string;
+  declare analysis: MeshAnalysis | null;
+  declare scalePercent: number;
+  declare finalSizeMm: { x: number; y: number; z: number } | null;
+  declare volumeCm3: number | null;
   declare trackingCode: string | null;
   declare estimatedPriceCents: number;
   declare quotedPriceCents: number | null;
@@ -154,6 +167,26 @@ PrintRequest.init(
       type: DataTypes.TEXT,
       allowNull: false,
       field: "shipping_address",
+    },
+    analysis: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    scalePercent: {
+      type: DataTypes.DECIMAL(7, 2),
+      allowNull: false,
+      defaultValue: 100,
+      field: "scale_percent",
+    },
+    finalSizeMm: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: "final_size_mm",
+    },
+    volumeCm3: {
+      type: DataTypes.DECIMAL(12, 3),
+      allowNull: true,
+      field: "volume_cm3",
     },
     trackingCode: {
       type: DataTypes.STRING,

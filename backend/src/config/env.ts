@@ -271,6 +271,13 @@ export const env = {
     installmentsEnabled: getBoolean("STRIPE_INSTALLMENTS_ENABLED", false),
   },
 
+  // Área útil da impressora (mm): o modelo, já escalado, precisa caber nela.
+  print: {
+    bedXMm: getPositiveInteger("PRINT_BED_X_MM", 220),
+    bedYMm: getPositiveInteger("PRINT_BED_Y_MM", 220),
+    bedZMm: getPositiveInteger("PRINT_BED_Z_MM", 250),
+  },
+
   database: {
     host: getRequiredEnv("DB_HOST"),
     port: getPort("DB_PORT", 5432),

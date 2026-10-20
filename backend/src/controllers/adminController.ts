@@ -259,6 +259,11 @@ export class AdminController {
       quantity: request.quantity,
       notes: request.notes,
       shippingAddress: request.shippingAddress,
+      analysis: request.analysis,
+      scalePercent: Number(request.scalePercent),
+      finalSizeMm: request.finalSizeMm,
+      volumeCm3:
+        request.volumeCm3 === null ? null : Number(request.volumeCm3),
       trackingCode: request.trackingCode,
       estimatedPriceCents: request.estimatedPriceCents,
       quotedPriceCents: request.quotedPriceCents,
