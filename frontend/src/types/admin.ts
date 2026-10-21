@@ -1,6 +1,6 @@
 import type { ReportReason } from "./social";
 import type { PrintMaterial, PrintRequestStatus } from "./print";
-import type { ModelStatus, SellerModel } from "./seller";
+import type { ModelStatus, Payout, PixKeyType, SellerModel } from "./seller";
 import type { ApplicationStatus } from "./sellerApplication";
 
 export type ReportStatus = "pending" | "reviewed" | "dismissed";
@@ -140,4 +140,19 @@ export type AdminUserDetail = AdminUser & {
     hiddenComments: number;
   };
   moderationHistory: ModerationEvent[];
+};
+
+export type PayoutSummaryRow = {
+  sellerId: string;
+  name: string;
+  email: string;
+  pixKeyType: PixKeyType | null;
+  pixKey: string | null;
+  availableCents: number;
+  pendingCents: number;
+};
+
+export type AdminPayout = Payout & {
+  sellerId: string;
+  seller: { id: string; name: string; email: string } | null;
 };

@@ -43,6 +43,8 @@ import AdminReportsPage from "../pages/AdminReportsPage";
 import AdminReportDetailPage from "../pages/AdminReportDetailPage";
 import AdminUsersPage from "../pages/AdminUsersPage";
 import AdminUserDetailPage from "../pages/AdminUserDetailPage";
+import AdminModelsPage from "../pages/AdminModelsPage";
+import AdminPayoutsPage from "../pages/AdminPayoutsPage";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -299,6 +301,26 @@ export const router = createBrowserRouter([
                         { label: "Administração", to: "/admin" },
                         { label: "Usuários", to: "/admin/usuarios" },
                         { label: "Detalhe" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/modelos",
+                    element: <AdminModelsPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Moderação de modelos" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/repasses",
+                    element: <AdminPayoutsPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Repasses" },
                       ],
                     },
                   },

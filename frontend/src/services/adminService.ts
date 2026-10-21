@@ -3,12 +3,14 @@ import type { PagedResult } from "../hooks/usePagedResource";
 import type { User } from "../types/auth";
 import type {
   AdminModel,
+  AdminPayout,
   AdminPrintRequest,
   AdminUser,
   AdminUserDetail,
   AdminUserRole,
   ContentReport,
   ContentReportDetail,
+  PayoutSummaryRow,
   ReportReviewResult,
   ReportStatus,
 } from "../types/admin";
@@ -227,4 +229,54 @@ export const revokeSeller = async (userId: string, reason: string) => {
 
 export const restoreSeller = async (userId: string) => {
   await api.patch(`/admin/sellers/${userId}/restore`);
+};
+
+export const getModelFileUrl = async (id: string): Promise<string> => {
+  const { data } = await api.get<{ data: { downloadUrl: string } }>(
+    `/admin/digital-models/${id}/file`,
+  );
+  return data.data.downloadUrl;
+};
+
+export const approveModel = async (id: string) => {
+  await api.patch(`/admin/digital-models/${id}/approve`);
+};
+
+export const rejectModel = async (id: string, reason: string) => {
+  await api.patch(`/admin/digital-models/${id}/reject`, { reason });
+};
+
+export const restoreModel = async (id: string) => {
+  await api.patch(`/admin/digital-models/${id}/restore`);
+};
+
+export const getPayoutSummary = async (
+  signal?: AbortSignal,
+): Promise<PayoutSummaryRow[]> => {
+  const { data } = await api.get<{ data: PayoutSummaryRow[] }>(
+    "/admin/payouts/summary",
+    { signal },
+  );
+  return data.data;
+};
+
+export const listAdminPayouts = async (
+  sellerId: string | undefined,
+  page: number,
+  limit: number,
+  signal?: AbortSignal,
+): Promise<PagedResult<AdminPayout>> => {
+  const { data } = await api.get<Paged<AdminPayout>>("/admin/payouts", {
+    params: { sellerId, page, limit },
+    signal,
+  });
+  return toPaged(data);
+};
+
+export const createPayout = async (body: {
+  sellerId: string;
+  expectedAmountCents: number;
+  note: string | null;
+}) => {
+  await api.post("/admin/payouts", body);
 };

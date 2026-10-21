@@ -306,7 +306,15 @@ export class AdminController {
     );
 
     return res.status(200).json({
-      data: result.items.map((payout) => serializePayout(payout)),
+      data: result.items.map((payout) => {
+        const seller = payout.get("seller") as User | undefined;
+        return {
+          ...serializePayout(payout),
+          seller: seller
+            ? { id: seller.id, name: seller.name, email: seller.email }
+            : null,
+        };
+      }),
       pagination: result.pagination,
     });
   };
