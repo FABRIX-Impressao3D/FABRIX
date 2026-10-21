@@ -177,3 +177,7 @@ export const formatReportProtocol = (id: string, createdAt: string): string =>
 
 export const formatLongDate = (date: Date): string =>
   date.toLocaleDateString("pt-BR", { dateStyle: "long" });
+
+// 7490 -> "74,90" (para preencher campos de preço)
+export const centsToInput = (cents: number): string =>
+  (cents / 100).toFixed(2).replace(".", ",");

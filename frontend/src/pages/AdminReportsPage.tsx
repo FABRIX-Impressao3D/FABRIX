@@ -1,0 +1,210 @@
+import { Info } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
+import Badge from "../components/ui/Badge";
+import Notice from "../components/ui/Notice";
+import Pagination from "../components/ui/Pagination";
+import useResource from "../hooks/useResource";
+import { formatDate, formatReportProtocol } from "../lib/format";
+import {
+  REPORT_TARGET_LABELS,
+  reportPriority,
+  reportStatusInfo,
+} from "../lib/reportStatus";
+import { listReports } from "../services/adminService";
+import type { ReportStatus } from "../types/admin";
+import { REPORT_REASON_LABELS } from "../types/social";
+
+const PAGE_SIZE = 10;
+
+type Tab = ReportStatus | "all";
+
+const TABS: { value: Tab; label: string }[] = [
+  { value: "pending", label: "Pendentes" },
+  { value: "reviewed", label: "Procedentes" },
+  { value: "dismissed", label: "Não procedentes" },
+  { value: "all", label: "Todas" },
+];
+
+const toStatus = (tab: Tab) => (tab === "all" ? undefined : tab);
+
+const loadCounts = async (_: null, signal: AbortSignal) => {
+  const pages = await Promise.all(
+    TABS.map(({ value }) => listReports(toStatus(value), 1, 1, signal)),
+  );
+  return Object.fromEntries(
+    TABS.map(({ value }, index) => [value, pages[index].pagination.totalItems]),
+  ) as Record<Tab, number>;
+};
+
+const loadPage = (arg: { tab: Tab; page: number }, signal: AbortSignal) =>
+  listReports(toStatus(arg.tab), arg.page, PAGE_SIZE, signal);
+
+const parseTab = (value: string | null): Tab =>
+  TABS.find((tab) => tab.value === value)?.value ?? "pending";
+
+const AdminReportsPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = parseTab(searchParams.get("status"));
+  const page = Math.max(1, Number(searchParams.get("pagina")) || 1);
+
+  const { data: counts } = useResource(loadCounts, null, "");
+  const { data, loading, error } = useResource(
+    loadPage,
+    { tab, page },
+    "Não foi possível carregar as denúncias.",
+  );
+
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        <h1 className="text-[40px] leading-[1.2] font-bold text-ink">
+          Fila de denúncias
+        </h1>
+        <p className="text-[15px] text-ink-muted">
+          Analise conteúdo reportado com contexto, privacidade e decisões
+          fundamentadas.
+        </p>
+      </div>
+
+      <div
+        role="group"
+        aria-label="Filtrar por situação"
+        className="flex flex-wrap gap-x-6 border-b border-line"
+      >
+        {TABS.map(({ value, label }) => {
+          const active = value === tab;
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setSearchParams({ status: value })}
+              className={`-mb-px border-b-2 pb-3 text-[15px] ${
+                active
+                  ? "border-action font-semibold text-action"
+                  : "border-transparent text-ink-muted hover:text-ink"
+              }`}
+            >
+              {label}
+              {counts && ` (${counts[value]})`}
+            </button>
+          );
+        })}
+      </div>
+
+      {error && (
+        <p
+          role="alert"
+          className="rounded-lg bg-warning-soft px-4 py-3 text-[13px] font-semibold text-warning"
+        >
+          {error}
+        </p>
+      )}
+
+      <section
+        className="rounded-xl border border-line bg-card"
+        aria-busy={loading}
+      >
+        {!data ? (
+          <p role="status" className="p-6 text-sm text-ink-muted">
+            Carregando denúncias...
+          </p>
+        ) : data.items.length === 0 ? (
+          <p className="p-6 text-[15px] text-ink-muted">
+            Nenhuma denúncia nesta situação.
+          </p>
+        ) : (
+          <table
+            className={`w-full text-left text-sm ${loading ? "opacity-60" : ""}`}
+          >
+            <thead className="bg-page text-xs text-ink-muted">
+              <tr>
+                <th className="px-4 py-3 font-semibold">Protocolo</th>
+                <th className="px-4 py-3 font-semibold">Tipo / motivo</th>
+                <th className="px-4 py-3 font-semibold">Situação</th>
+                <th className="px-4 py-3 font-semibold">Prioridade</th>
+                <th className="px-4 py-3 font-semibold">Ação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.items.map((report) => {
+                const status = reportStatusInfo[report.status];
+                const priority = reportPriority(report.reason);
+                return (
+                  <tr key={report.id} className="border-t border-line">
+                    <td className="px-4 py-4">
+                      <p className="font-semibold text-ink">
+                        {formatReportProtocol(report.id, report.createdAt)}
+                      </p>
+                      <p className="text-xs text-ink-muted">
+                        {formatDate(report.createdAt)}
+                      </p>
+                    </td>
+                    <td className="px-4 py-4">
+                      <p className="text-ink">
+                        {REPORT_TARGET_LABELS[report.targetType]}
+                      </p>
+                      <p className="text-xs text-ink-muted">
+                        {REPORT_REASON_LABELS[report.reason]}
+                      </p>
+                    </td>
+                    <td className="px-4 py-4">
+                      <Badge tone={status.tone}>{status.label}</Badge>
+                    </td>
+                    <td className="px-4 py-4">
+                      <Badge tone={priority.tone}>{priority.label}</Badge>
+                    </td>
+                    <td className="px-4 py-4">
+                      <Link
+                        to={`/admin/denuncias/${report.id}`}
+                        className="font-semibold text-action"
+                      >
+                        {report.status === "pending"
+                          ? "Abrir análise"
+                          : "Ver decisão"}
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+
+        {data && data.pagination.totalPages > 1 && (
+          <div className="flex justify-end border-t border-line px-4 py-3">
+            <Pagination
+              page={page}
+              totalPages={data.pagination.totalPages}
+              onChange={(next) =>
+                setSearchParams({ status: tab, pagina: String(next) })
+              }
+            />
+          </div>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-xl border border-line bg-card p-6">
+        <h2 className="text-xl font-semibold text-ink">
+          Critérios de prioridade
+        </h2>
+        <p className="text-[15px] text-ink-muted">
+          Alta: conteúdo ofensivo, discurso de ódio ou conteúdo sexual. Normal:
+          spam ou propriedade intelectual. Baixa: outros motivos. A prioridade
+          orienta a fila, mas não determina a decisão.
+        </p>
+      </section>
+
+      <Notice
+        compact
+        icon={<Info size={20} className="text-action" aria-hidden />}
+        title="Proteja a identidade de quem denuncia"
+      >
+        Não copie dados do denunciante para mensagens ao autor. A justificativa
+        fica registrada só para a equipe.
+      </Notice>
+    </>
+  );
+};
+
+export default AdminReportsPage;

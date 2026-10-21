@@ -1,29 +1,9 @@
 import type { ReportReason } from "./social";
 import type { PrintMaterial, PrintRequestStatus } from "./print";
-import type { SellerModel } from "./seller";
+import type { ModelStatus, Payout, PixKeyType, SellerModel } from "./seller";
+import type { ApplicationStatus } from "./sellerApplication";
 
 export type ReportStatus = "pending" | "reviewed" | "dismissed";
-
-// Resumo do conteúdo denunciado (null: apagado ou mensagem de chat, que é privada).
-export type ReportTarget =
-  | {
-      type: "comment";
-      id: string;
-      body: string;
-      status: "active" | "hidden" | "deleted";
-      createdAt: string;
-      author: { id: string; name: string } | null;
-      model: { id: string; title: string } | null;
-    }
-  | {
-      type: "model";
-      id: string;
-      title: string;
-      status: string;
-      thumbnailUrl: string | null;
-      priceCents: number;
-      seller: { id: string; name: string } | null;
-    };
 
 export type ContentReport = {
   id: string;
@@ -32,12 +12,12 @@ export type ContentReport = {
   reason: ReportReason;
   details: string | null;
   status: ReportStatus;
-  reporter?: { id: string; name: string };
+  reporter?: { id: string; name: string   // Só na lista (GET /api/reports): resumo do conteúdo denunciado.
+  target?: ReportTarget | null;
+};
   reviewedBy: { id: string; name: string } | null;
   reviewedAt: string | null;
   resolutionNote: string | null;
-  // Só na lista e no detalhe do admin.
-  target?: ReportTarget | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -46,7 +26,11 @@ export type AdminPrintRequest = {
   id: string;
   status: PrintRequestStatus;
   user: { id: string; name?: string; email?: string };
-  digitalModel: { id: string; title: string } | null;
+  digitalModel: {
+    id: string;
+    title: string;
+    thumbnailUrl: string | null;
+  } | null;
   hasCustomFile: boolean;
   material: PrintMaterial;
   color: string;
@@ -77,6 +61,106 @@ export type AdminModel = Omit<SellerModel, "seller"> & {
   } | null;
 };
 
+export type ReportCommentStatus = "active" | "hidden" | "deleted";
+
+export type ReportTargetModel = {
+  id: string;
+  title: string;
+  status: ModelStatus;
+  thumbnailUrl: string | null;
+  seller: { id: string; name: string } | null;
+};
+
+export type ReportTarget =
+  | {
+      type: "comment";
+      id: string;
+      body: string;
+      status: ReportCommentStatus;
+      createdAt: string;
+      author: { id: string; name: string } | null;
+      digitalModel: ReportTargetModel | null;
+    }
+  | ({ type: "model" } & ReportTargetModel);
+
+export type ContentReportDetail = ContentReport & {
+  target: ReportTarget | null;
+};
+
+export type ReportReviewResult = ContentReport & {
+  contentHidden: boolean;
+  relatedReportsResolved: number;
+};
+
+export type AdminUserRole = "buyer" | "applicant" | "seller" | "admin";
+
+export type AdminUser = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  sellerAuthorized: boolean;
+  isAdmin: boolean;
+  createdAt: string;
+  hasPendingApplication: boolean;
+  hasApprovedApplication: boolean;
+};
+
+export type ModerationEventType =
+  | "seller_revoked"
+  | "seller_restored"
+  | "model_approved"
+  | "model_rejected"
+  | "model_suspended"
+  | "model_restored"
+  | "comment_hidden";
+
+export type ModerationEvent = {
+  id: string;
+  type: ModerationEventType;
+  data: { title?: string; reason?: string | null };
+  actor: { id: string; name: string } | null;
+  createdAt: string;
+};
+
+export type AdminUserDetail = AdminUser & {
+  sellerApplication: {
+    id: string;
+    storeName: string;
+    status: ApplicationStatus;
+    createdAt: string;
+  } | null;
+  recentModels: {
+    id: string;
+    title: string;
+    status: ModelStatus;
+    createdAt: string;
+  }[];
+  modelCounts: Partial<Record<ModelStatus, number>>;
+  activity: {
+    paidOrders: number;
+    printRequests: number;
+    reportsMade: number;
+    reportsReceived: number;
+    hiddenComments: number;
+  };
+  moderationHistory: ModerationEvent[];
+};
+
+export type PayoutSummaryRow = {
+  sellerId: string;
+  name: string;
+  email: string;
+  pixKeyType: PixKeyType | null;
+  pixKey: string | null;
+  availableCents: number;
+  pendingCents: number;
+};
+
+export type AdminPayout = Payout & {
+  sellerId: string;
+  seller: { id: string; name: string; email: string } | null;
+};
 // GET /api/admin/overview: totais calculados no banco e as 3 pendências mais
 // antigas de cada fila.
 export type AdminOverviewData = {

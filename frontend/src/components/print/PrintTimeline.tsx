@@ -4,7 +4,9 @@ import { PRINT_FLOW } from "../../lib/printStatus";
 import type { PrintRequest } from "../../types/print";
 import Badge from "../ui/Badge";
 
-const PrintTimeline = ({ request }: { request: PrintRequest }) => {
+type TimelineRequest = Pick<PrintRequest, "status" | "createdAt" | "paidAt">;
+
+const PrintTimeline = ({ request }: { request: TimelineRequest }) => {
   const currentIndex = PRINT_FLOW.findIndex(
     (step) => step.status === request.status,
   );

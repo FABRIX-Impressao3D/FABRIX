@@ -39,6 +39,14 @@ import AdminLayout from "../layouts/AdminLayout";
 import AdminOverviewPage from "../pages/AdminOverviewPage";
 import AdminApplicationsPage from "../pages/AdminApplicationsPage";
 import AdminApplicationDetailPage from "../pages/AdminApplicationDetailPage";
+import AdminPrintRequestsPage from "../pages/AdminPrintRequestsPage";
+import AdminPrintRequestDetailPage from "../pages/AdminPrintRequestDetailPage";
+import AdminReportsPage from "../pages/AdminReportsPage";
+import AdminReportDetailPage from "../pages/AdminReportDetailPage";
+import AdminUsersPage from "../pages/AdminUsersPage";
+import AdminUserDetailPage from "../pages/AdminUserDetailPage";
+import AdminModelsPage from "../pages/AdminModelsPage";
+import AdminPayoutsPage from "../pages/AdminPayoutsPage";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -210,7 +218,7 @@ export const router = createBrowserRouter([
                       ],
                     },
                   },
-                    {
+                  {
                     path: "admin/vendedores",
                     element: <AdminApplicationsPage />,
                     handle: {
@@ -226,8 +234,97 @@ export const router = createBrowserRouter([
                     handle: {
                       crumbs: () => [
                         { label: "Administração", to: "/admin" },
-                        { label: "Solicitações de vendedores", to: "/admin/vendedores" },
+                        {
+                          label: "Solicitações de vendedores",
+                          to: "/admin/vendedores",
+                        },
                         { label: "Análise" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/impressoes",
+                    element: <AdminPrintRequestsPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Pedidos de impressão" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/impressoes/:id",
+                    element: <AdminPrintRequestDetailPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        {
+                          label: "Pedidos de impressão",
+                          to: "/admin/impressoes",
+                        },
+                        { label: "Gerenciar" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/denuncias",
+                    element: <AdminReportsPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Denúncias" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/denuncias/:id",
+                    element: <AdminReportDetailPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Denúncias", to: "/admin/denuncias" },
+                        { label: "Análise" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/usuarios",
+                    element: <AdminUsersPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Usuários" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/usuarios/:id",
+                    element: <AdminUserDetailPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Usuários", to: "/admin/usuarios" },
+                        { label: "Detalhe" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/modelos",
+                    element: <AdminModelsPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Moderação de modelos" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/repasses",
+                    element: <AdminPayoutsPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Repasses" },
                       ],
                     },
                   },

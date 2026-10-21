@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router";
 import useCategories from "../../hooks/useCategories";
 import { getErrorMessage } from "../../lib/api";
-import { formatPrice, parsePriceToCents } from "../../lib/format";
+import { centsToInput, formatPrice, parsePriceToCents } from "../../lib/format";
 import { modelStatusInfo } from "../../lib/modelStatus";
 import {
   createModel,
@@ -28,9 +28,6 @@ const EDITABLE = ["draft", "rejected", "published"];
 
 const cardClass = "rounded-xl border border-line bg-card p-6";
 
-const priceToInput = (cents: number): string =>
-  (cents / 100).toFixed(2).replace(".", ",");
-
 type Intent = "draft" | "review";
 
 const ModelForm = ({ model }: { model?: SellerModel }) => {
@@ -40,7 +37,7 @@ const ModelForm = ({ model }: { model?: SellerModel }) => {
   const [title, setTitle] = useState(model?.title ?? "");
   const [description, setDescription] = useState(model?.description ?? "");
   const [price, setPrice] = useState(
-    model ? priceToInput(model.priceCents) : "",
+    model ? centsToInput(model.priceCents) : "",
   );
   const [categoryIds, setCategoryIds] = useState<string[]>(
     model?.categories.map((category) => category.id) ?? [],

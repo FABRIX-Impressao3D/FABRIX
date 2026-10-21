@@ -17,6 +17,8 @@ import { PayoutService } from "../services/payoutService";
 import { PrintOperationsService } from "../services/printOperationsService";
 import { PrintRequest, PrintRequestStatus } from "../models/PrintRequest";
 import { parsePositiveInt, serializePayout } from "./sellerDashboardController";
+import { AdminUserRole, AdminUserService } from "../services/adminUserService";
+import { Notification } from "../models/Notification";
 
 const MODEL_STATUSES: DigitalModelStatus[] = [
   "draft",
@@ -27,12 +29,15 @@ const MODEL_STATUSES: DigitalModelStatus[] = [
   "archived",
 ];
 
+const USER_ROLES: AdminUserRole[] = ["buyer", "applicant", "seller", "admin"];
+
 export class AdminController {
   private readonly moderationService = new ModerationService();
   private readonly payoutService = new PayoutService();
   private readonly adminOverviewService = new AdminOverviewService();
   private readonly auditLogService = new AuditLogService();
   private readonly printOperationsService = new PrintOperationsService();
+  private readonly adminUserService = new AdminUserService();
 
   private getAdminId(req: AuthenticatedRequest): string {
     if (!req.userId) {
@@ -233,6 +238,82 @@ export class AdminController {
     });
   };
 
+  private serializeAdminUser(user: User) {
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      sellerAuthorized: user.sellerAuthorized,
+      isAdmin: user.isAdmin,
+      createdAt: user.createdAt,
+      hasPendingApplication: Boolean(user.get("hasPendingApplication")),
+      hasApprovedApplication: Boolean(user.get("hasApprovedApplication")),
+    };
+  }
+
+  public listUsers = async (req: AuthenticatedRequest, res: Response) => {
+    const q =
+      typeof req.query.q === "string" && req.query.q.trim()
+        ? req.query.q.trim().slice(0, 100)
+        : null;
+
+    const role =
+      typeof req.query.role === "string"
+        ? requireEnumValue(req.query.role, USER_ROLES, "Papel inválido.")
+        : null;
+
+    const result = await this.adminUserService.list({
+      q,
+      role,
+      page: this.parsePositiveInt(req.query.page, 1, 100000),
+      limit: this.parsePositiveInt(req.query.limit, 20, 100),
+    });
+
+    return res.status(200).json({
+      data: result.items.map((user) => this.serializeAdminUser(user)),
+      pagination: result.pagination,
+    });
+  };
+
+  public getUser = async (req: AuthenticatedRequest, res: Response) => {
+    const detail = await this.adminUserService.getById(
+      this.getId(req, "userId"),
+    );
+
+    return res.status(200).json({
+      data: {
+        ...this.serializeAdminUser(detail.user),
+        sellerApplication: detail.application
+          ? {
+              id: detail.application.id,
+              storeName: detail.application.storeName,
+              status: detail.application.status,
+              createdAt: detail.application.createdAt,
+            }
+          : null,
+        recentModels: detail.recentModels.map((model) => ({
+          id: model.id,
+          title: model.title,
+          status: model.status,
+          createdAt: model.createdAt,
+        })),
+        modelCounts: detail.modelCounts,
+        activity: detail.activity,
+        moderationHistory: detail.history.map((event: Notification) => {
+          const actor = event.get("actor") as User | undefined;
+          return {
+            id: event.id,
+            type: event.type,
+            data: event.data,
+            actor: actor ? { id: actor.id, name: actor.name } : null,
+            createdAt: event.createdAt,
+          };
+        }),
+      },
+    });
+  };
+
   public getPayoutSummary = async (
     _req: AuthenticatedRequest,
     res: Response,
@@ -285,7 +366,15 @@ export class AdminController {
     );
 
     return res.status(200).json({
-      data: result.items.map((payout) => serializePayout(payout)),
+      data: result.items.map((payout) => {
+        const seller = payout.get("seller") as User | undefined;
+        return {
+          ...serializePayout(payout),
+          seller: seller
+            ? { id: seller.id, name: seller.name, email: seller.email }
+            : null,
+        };
+      }),
       pagination: result.pagination,
     });
   };

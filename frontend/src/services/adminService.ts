@@ -3,10 +3,17 @@ import type { PagedResult } from "../hooks/usePagedResource";
 import type { User } from "../types/auth";
 import type {
   AdminActivity,
-  AdminModel,
   AdminOverviewData,
+  AdminModel,
+  AdminPayout,
   AdminPrintRequest,
+  AdminUser,
+  AdminUserDetail,
+  AdminUserRole,
   ContentReport,
+  ContentReportDetail,
+  PayoutSummaryRow,
+  ReportReviewResult,
   ReportStatus,
 } from "../types/admin";
 import type { PrintRequestStatus } from "../types/print";
@@ -48,16 +55,6 @@ export const listReports = async (
     signal,
   });
   return toPaged(data);
-};
-
-export const getReport = async (
-  id: string,
-  signal?: AbortSignal,
-): Promise<ContentReport> => {
-  const { data } = await api.get<{ data: ContentReport }>(`/reports/${id}`, {
-    signal,
-  });
-  return data.data;
 };
 
 export type UserListQuery = {
@@ -139,6 +136,165 @@ export const rejectSellerApplication = async (
     { rejectionReason },
   );
   return data.data;
+};
+
+export const getAdminPrintRequest = async (
+  id: string,
+  signal?: AbortSignal,
+): Promise<AdminPrintRequest> => {
+  const { data } = await api.get<{ data: AdminPrintRequest }>(
+    `/admin/print-requests/${id}`,
+    {
+      signal,
+    },
+  );
+  return data.data;
+};
+
+export const getAdminPrintFileUrl = async (id: string): Promise<string> => {
+  const { data } = await api.get<{ data: { downloadUrl: string } }>(
+    `/admin/print-requests/${id}/file`,
+  );
+  return data.data.downloadUrl;
+};
+
+export const quotePrint = async (
+  id: string,
+  priceCents: number,
+  note: string | null,
+) => {
+  await api.patch(`/admin/print-requests/${id}/quote`, { priceCents, note });
+};
+
+export const startPrintProduction = async (id: string) => {
+  await api.patch(`/admin/print-requests/${id}/start-production`);
+};
+
+export const shipPrint = async (id: string, trackingCode: string) => {
+  await api.patch(`/admin/print-requests/${id}/ship`, { trackingCode });
+};
+
+export const deliverPrint = async (id: string) => {
+  await api.patch(`/admin/print-requests/${id}/deliver`);
+};
+
+export const adminCancelPrint = async (id: string, reason: string) => {
+  await api.patch(`/admin/print-requests/${id}/cancel`, { reason });
+};
+
+export const getReport = async (
+  id: string,
+  signal?: AbortSignal,
+): Promise<ContentReportDetail> => {
+  const { data } = await api.get<{ data: ContentReportDetail }>(
+    `/reports/${id}`,
+    { signal },
+  );
+  return data.data;
+};
+
+export const reviewReport = async (
+  id: string,
+  body: {
+    status: Exclude<ReportStatus, "pending">;
+    resolutionNote: string;
+    hideContent: boolean;
+  },
+): Promise<ReportReviewResult> => {
+  const { data } = await api.patch<{ data: ReportReviewResult }>(
+    `/reports/${id}/review`,
+    body,
+  );
+  return data.data;
+};
+
+export const suspendModel = async (id: string, reason: string) => {
+  await api.patch(`/admin/digital-models/${id}/suspend`, { reason });
+};
+
+export const listAdminUsers = async (
+  filters: {
+    q: string;
+    role: AdminUserRole | undefined;
+    page: number;
+    limit: number;
+  },
+  signal?: AbortSignal,
+): Promise<PagedResult<AdminUser>> => {
+  const { data } = await api.get<Paged<AdminUser>>("/admin/users", {
+    params: { ...filters, q: filters.q || undefined },
+    signal,
+  });
+  return toPaged(data);
+};
+
+export const getAdminUser = async (
+  id: string,
+  signal?: AbortSignal,
+): Promise<AdminUserDetail> => {
+  const { data } = await api.get<{ data: AdminUserDetail }>(
+    `/admin/users/${id}`,
+    { signal },
+  );
+  return data.data;
+};
+
+export const revokeSeller = async (userId: string, reason: string) => {
+  await api.patch(`/admin/sellers/${userId}/revoke`, { reason });
+};
+
+export const restoreSeller = async (userId: string) => {
+  await api.patch(`/admin/sellers/${userId}/restore`);
+};
+
+export const getModelFileUrl = async (id: string): Promise<string> => {
+  const { data } = await api.get<{ data: { downloadUrl: string } }>(
+    `/admin/digital-models/${id}/file`,
+  );
+  return data.data.downloadUrl;
+};
+
+export const approveModel = async (id: string) => {
+  await api.patch(`/admin/digital-models/${id}/approve`);
+};
+
+export const rejectModel = async (id: string, reason: string) => {
+  await api.patch(`/admin/digital-models/${id}/reject`, { reason });
+};
+
+export const restoreModel = async (id: string) => {
+  await api.patch(`/admin/digital-models/${id}/restore`);
+};
+
+export const getPayoutSummary = async (
+  signal?: AbortSignal,
+): Promise<PayoutSummaryRow[]> => {
+  const { data } = await api.get<{ data: PayoutSummaryRow[] }>(
+    "/admin/payouts/summary",
+    { signal },
+  );
+  return data.data;
+};
+
+export const listAdminPayouts = async (
+  sellerId: string | undefined,
+  page: number,
+  limit: number,
+  signal?: AbortSignal,
+): Promise<PagedResult<AdminPayout>> => {
+  const { data } = await api.get<Paged<AdminPayout>>("/admin/payouts", {
+    params: { sellerId, page, limit },
+    signal,
+  });
+  return toPaged(data);
+};
+
+export const createPayout = async (body: {
+  sellerId: string;
+  expectedAmountCents: number;
+  note: string | null;
+}) => {
+  await api.post("/admin/payouts", body);
 };
 
 export const getAdminOverview = async (

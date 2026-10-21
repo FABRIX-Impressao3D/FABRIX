@@ -178,9 +178,11 @@ export class ContentReportController {
     );
 
     const { report, target } =
-      await this.contentReportService.getReportById(reportId);
+      await this.contentReportService.getById(reportId);
 
-    return res.status(200).json({ data: this.serialize(report, target) });
+    return res.status(200).json({
+      data: { ...this.serialize(report), target },
+    });
   };
 
   public review = async (req: AuthenticatedRequest, res: Response) => {

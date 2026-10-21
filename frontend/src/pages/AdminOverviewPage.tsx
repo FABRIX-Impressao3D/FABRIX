@@ -10,14 +10,9 @@ import {
   formatReportProtocol,
 } from "../lib/format";
 import { REPORT_REASON_LABELS } from "../types/social";
+import { REPORT_TARGET_LABELS } from "../lib/reportStatus";
 
 const cardClass = "rounded-xl border border-line bg-card p-6";
-
-const TARGET_LABELS = {
-  comment: "Comentário",
-  message: "Mensagem",
-  model: "Modelo",
-} as const;
 
 const PRINT_DISTRIBUTION = [
   { status: "requested", label: "Aguardando cotação" },
@@ -128,7 +123,7 @@ const AdminOverviewPage = () => {
             ...reports.items.map((report) => ({
               key: `den-${report.id}`,
               protocol: formatReportProtocol(report.id, report.createdAt),
-              summary: `${TARGET_LABELS[report.targetType]} • ${REPORT_REASON_LABELS[report.reason]}`,
+              summary: `${REPORT_TARGET_LABELS[report.targetType]} • ${REPORT_REASON_LABELS[report.reason]}`,
               situation: "Pendente",
               action: "Analisar denúncia",
               to: `/admin/denuncias/${report.id}`,
