@@ -1,4 +1,5 @@
 import { col, fn, FindOptions } from "sequelize";
+import { sequelize } from "../config/database";
 import { AppError } from "../errors/AppError";
 import { DigitalModel } from "../models/DigitalModel";
 import { ModelFavorite } from "../models/ModelFavorite";
@@ -194,7 +195,19 @@ export class ModelInteractionService {
           through: { attributes: [] },
         },
       ],
-      order: [["createdAt", "DESC"]],
+      // Do favoritado mais recentemente para o mais antigo (data da tabela de
+      // favoritos, não a do modelo); empate pelos modelos mais novos.
+      order: [
+        [
+          sequelize.literal(
+            '(SELECT mf.created_at FROM model_favorites mf WHERE mf.digital_model_id = "DigitalModel"."id" AND mf.user_id = ' +
+              sequelize.escape(userId) +
+              ")",
+          ),
+          "DESC",
+        ],
+        ["createdAt", "DESC"],
+      ],
       limit,
       offset,
       distinct: true,

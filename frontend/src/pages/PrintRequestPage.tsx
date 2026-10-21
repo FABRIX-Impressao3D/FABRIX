@@ -19,12 +19,15 @@ import {
   DEFAULT_PRINT_CONFIG,
   EMPTY_ADDRESS,
   isValidQuantity,
+  isValidScale,
+  scalePayload,
 } from "../lib/printOptions";
 import type {
   PrintConfig,
   PrintRequest,
   PrintSource,
   ShippingAddress,
+  ShippingQuote,
 } from "../types/print";
 
 const STEPS = ["Arquivo", "Configuração", "Revisão", "Acompanhamento"];
@@ -38,6 +41,7 @@ const PrintRequestPage = () => {
   const [chosen, setChosen] = useState<PrintSource | null>(null);
   const [config, setConfig] = useState<PrintConfig>(DEFAULT_PRINT_CONFIG);
   const [created, setCreated] = useState<PrintRequest | null>(null);
+  const [shipping, setShipping] = useState<ShippingQuote | null>(null);
   const [address, setAddress] = useState<ShippingAddress>(() => ({
     ...EMPTY_ADDRESS,
     recipient: user?.name ?? "",
@@ -56,13 +60,18 @@ const PrintRequestPage = () => {
     estimate,
     loading: estimating,
     error: estimateError,
+    scaleAvailable,
   } = usePrintEstimate(
-    step >= 2 && isValidQuantity(config.quantity)
+    step >= 2 && source && isValidQuantity(config.quantity) && isValidScale(config)
       ? {
           material: config.material,
           infillPercentage: config.infillPercentage,
           layerHeightMm: config.layerHeightMm,
           quantity: config.quantity,
+          ...(source.kind === "model"
+            ? { digitalModelId: source.model.id }
+            : { customFileKey: source.fileKey }),
+          ...scalePayload(config),
         }
       : null,
   );
@@ -134,6 +143,9 @@ const PrintRequestPage = () => {
               onChange={updateConfig}
               onBack={() => setStep(1)}
               onContinue={() => setStep(3)}
+              estimate={estimate}
+              estimateError={estimateError}
+              scaleAvailable={scaleAvailable}
             />
           )}
 
@@ -145,6 +157,7 @@ const PrintRequestPage = () => {
               onAddressChange={updateAddress}
               onEditConfig={() => setStep(2)}
               onCreated={handleCreated}
+              onShippingChange={setShipping}
             />
           )}
 
@@ -173,6 +186,7 @@ const PrintRequestPage = () => {
             estimate={estimate}
             loading={estimating}
             error={estimateError}
+            shipping={step === 3 ? shipping : null}
           />
         )}
       </div>

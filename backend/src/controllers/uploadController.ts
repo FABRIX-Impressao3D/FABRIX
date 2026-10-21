@@ -5,18 +5,22 @@ import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import { UploadKind } from "../models/Upload";
 import { storageProvider } from "../providers/StorageProvider/implementations/S3StorageProvider";
+import { MeshAnalysisService } from "../services/meshAnalysisService";
 import { UploadService } from "../services/uploadService";
+import type { MeshAnalysis } from "../utils/mesh/meshAccumulator";
 import { getContentType, hasValidSignature } from "../validation/fileSignature";
 
 export class UploadController {
   private readonly uploadService = new UploadService();
+  private readonly meshAnalysisService = new MeshAnalysisService();
 
   private async store(
     req: AuthenticatedRequest,
-    folder: "models" | "thumbnails" | "print-files",
+    folder: "models" | "thumbnails" | "print-files" | "portfolio",
     kind: UploadKind,
     missingMessage: string,
-  ): Promise<string> {
+    analyze = false,
+  ): Promise<{ fileKey: string; analysis: MeshAnalysis | null }> {
     const file = req.file;
 
     if (!file || !req.userId) {
@@ -34,6 +38,11 @@ export class UploadController {
       }
 
       const contentType = getContentType(extension);
+
+      // Dimensões e volume saem do arquivo no servidor: o cliente não é confiável.
+      const analysis = analyze
+        ? await this.meshAnalysisService.analyze(file.path, extension)
+        : null;
 
       const fileKey = await storageProvider.uploadFile(
         {
@@ -53,6 +62,7 @@ export class UploadController {
           originalName: file.originalname.slice(0, 255),
           contentType,
           sizeBytes: file.size,
+          analysis,
         });
       } catch (error) {
         // Sem registro de dono o arquivo ficaria órfão no bucket.
@@ -60,36 +70,56 @@ export class UploadController {
         throw error;
       }
 
-      return fileKey;
+      return { fileKey, analysis };
     } finally {
       await unlink(file.path).catch(() => undefined);
     }
   }
 
   public uploadModel = async (req: AuthenticatedRequest, res: Response) => {
-    const fileKey = await this.store(
+    const { fileKey, analysis } = await this.store(
       req,
       "models",
       "model",
       "O arquivo do modelo é obrigatório.",
+      true,
     );
 
-    return res.status(201).json({ data: { fileKey } });
+    return res.status(201).json({ data: { fileKey, analysis } });
   };
 
   public uploadPrintFile = async (req: AuthenticatedRequest, res: Response) => {
-    const fileKey = await this.store(
+    const { fileKey, analysis } = await this.store(
       req,
       "print-files",
       "model",
       "O arquivo para impressão é obrigatório.",
+      true,
     );
 
-    return res.status(201).json({ data: { fileKey } });
+    return res.status(201).json({ data: { fileKey, analysis } });
+  };
+
+  // Anexo do portfólio da solicitação de venda (qualquer usuário logado).
+  public uploadPortfolio = async (req: AuthenticatedRequest, res: Response) => {
+    const { fileKey } = await this.store(
+      req,
+      "portfolio",
+      "portfolio",
+      "O arquivo do portfólio é obrigatório.",
+    );
+
+    return res.status(201).json({
+      data: {
+        fileKey,
+        originalName: req.file?.originalname.slice(0, 255) ?? "",
+        sizeBytes: req.file?.size ?? 0,
+      },
+    });
   };
 
   public uploadThumbnail = async (req: AuthenticatedRequest, res: Response) => {
-    const fileKey = await this.store(
+    const { fileKey } = await this.store(
       req,
       "thumbnails",
       "thumbnail",

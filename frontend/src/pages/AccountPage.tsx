@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from "react";
 import { Store } from "lucide-react";
 import { Link } from "react-router";
+import AddressBook from "../components/account/AddressBook";
 import Button from "../components/ui/Button";
 import Checkbox from "../components/ui/Checkbox";
 import Notice from "../components/ui/Notice";
@@ -168,6 +169,8 @@ const AccountPage = () => {
       </div>
 
       <PersonalDataForm user={user} />
+
+      <AddressBook />
 
       {user.sellerAuthorized && (
         <Notice

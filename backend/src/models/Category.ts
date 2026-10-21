@@ -5,13 +5,14 @@ interface CategoryAttributes {
   id: string;
   name: string;
   slug: string;
+  sortOrder: number;
   createdAt: Date;
   updatedAt: Date;
 }
 
 type CategoryCreationAttributes = Optional<
   CategoryAttributes,
-  "id" | "createdAt" | "updatedAt"
+  "id" | "sortOrder" | "createdAt" | "updatedAt"
 >;
 
 export class Category
@@ -21,6 +22,7 @@ export class Category
   declare id: string;
   declare name: string;
   declare slug: string;
+  declare sortOrder: number;
   declare createdAt: Date;
   declare updatedAt: Date;
 }
@@ -42,6 +44,12 @@ Category.init(
       type: DataTypes.STRING(100),
       allowNull: false,
       unique: true,
+    },
+    sortOrder: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+      field: "sort_order",
     },
     createdAt: {
       type: DataTypes.DATE,

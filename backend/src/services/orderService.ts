@@ -10,13 +10,19 @@ import { User } from "../models/User";
 import { BaseService } from "./baseService";
 import { PurchaseService } from "./purchaseService";
 import { expireCheckoutSessionsForOrders } from "./checkoutSessionCleanup";
+import { Coupon } from "../models/Coupon";
+import { CouponRedemption } from "../models/CouponRedemption";
+import { CouponService } from "./couponService";
 
 export class OrderService extends BaseService<Order> {
   constructor() {
     super(Order);
   }
 
-  public async createFromCart(buyerId: string): Promise<Order> {
+  public async createFromCart(
+    buyerId: string,
+    couponCode?: string,
+  ): Promise<Order> {
     let replacedOrderIds: string[] = [];
 
     const createdOrder = await sequelize.transaction(async (transaction) => {
@@ -126,14 +132,42 @@ export class OrderService extends BaseService<Order> {
         { where: { buyerId, status: "pending_payment" }, transaction },
       );
 
+      // O cupom é validado aqui, depois de cancelar o pedido pendente anterior
+      // (que devolve o uso dele) e com a linha do cupom travada.
+      const application = couponCode
+        ? await new CouponService().apply(buyerId, couponCode, totalPriceCents, {
+            transaction,
+            lock: true,
+          })
+        : null;
+
+      const discountCents = application?.discountCents ?? 0;
+
       const order = await this.model.create(
         {
           buyerId,
-          totalPriceCents,
+          subtotalCents: totalPriceCents,
+          discountCents,
+          couponId: application?.coupon.id ?? null,
+          // Valor cobrado. Os itens e os ganhos dos vendedores seguem no
+          // preço cheio: o desconto sai da margem da plataforma.
+          totalPriceCents: totalPriceCents - discountCents,
           status: "pending_payment",
         },
         { transaction },
       );
+
+      if (application) {
+        await CouponRedemption.create(
+          {
+            couponId: application.coupon.id,
+            userId: buyerId,
+            orderId: order.id,
+            discountCents,
+          },
+          { transaction },
+        );
+      }
 
       await OrderItem.bulkCreate(
         orderItemsToCreate.map((item) => ({
@@ -152,6 +186,7 @@ export class OrderService extends BaseService<Order> {
 
       await order.reload({
         include: [
+          { model: Coupon, as: "coupon", attributes: ["code"], required: false },
           {
             model: OrderItem,
             as: "items",
@@ -266,6 +301,7 @@ export class OrderService extends BaseService<Order> {
     return this.model.findAll({
       where: { buyerId },
       include: [
+        { model: Coupon, as: "coupon", attributes: ["code"], required: false },
         {
           model: OrderItem,
           as: "items",
@@ -290,6 +326,7 @@ export class OrderService extends BaseService<Order> {
   public async getByIdAndBuyer(id: string, buyerId: string): Promise<Order> {
     const order = await this.model.findByPk(id, {
       include: [
+        { model: Coupon, as: "coupon", attributes: ["code"], required: false },
         {
           model: OrderItem,
           as: "items",

@@ -29,6 +29,8 @@ import SellerSalesPage from "../pages/SellerSalesPage";
 import SellerPayoutsPage from "../pages/SellerPayoutsPage";
 import SellerApplicationPage from "../pages/SellerApplicationPage";
 import PrintRequestPage from "../pages/PrintRequestPage";
+import NewsletterConfirmPage from "../pages/NewsletterConfirmPage";
+import NewsletterUnsubscribePage from "../pages/NewsletterUnsubscribePage";
 import PrintRequestsPage from "../pages/PrintRequestsPage";
 import PrintRequestDetailPage from "../pages/PrintRequestDetailPage";
 import PrintSuccessPage from "../pages/PrintSuccessPage";
@@ -58,6 +60,8 @@ export const router = createBrowserRouter([
       { path: "cadastro", element: <RegisterPage /> },
       { path: "recuperar-senha", element: <ForgotPasswordPage /> },
       { path: "redefinir-senha", element: <ResetPasswordPage /> },
+      { path: "newsletter/confirmar", element: <NewsletterConfirmPage /> },
+      { path: "newsletter/cancelar", element: <NewsletterUnsubscribePage /> },
       {
         element: <RequireAuth />,
         children: [

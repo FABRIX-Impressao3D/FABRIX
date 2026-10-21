@@ -43,6 +43,21 @@ export const profileUpdateLimiter = createLimiter({
   message: "Muitas alterações de perfil. Tente novamente mais tarde.",
 });
 
+// Validação de cupom (por usuário, depois do authenticate): evita testar
+// códigos em massa. Configurável por env.
+export const couponValidateLimiter = createLimiter({
+  windowMs: env.couponValidateRateLimit.windowMinutes * MINUTE,
+  limit: env.couponValidateRateLimit.max,
+  message: "Muitas tentativas de cupom. Tente novamente em alguns minutos.",
+});
+
+// Consulta de CEP (por usuário): protege o serviço externo e a nossa fila.
+export const cepLookupLimiter = createLimiter({
+  windowMs: env.cepLookupRateLimit.windowMinutes * MINUTE,
+  limit: env.cepLookupRateLimit.max,
+  message: "Muitas consultas de CEP. Tente novamente em alguns minutos.",
+});
+
 export const commentLimiter = createLimiter({
   windowMs: 10 * MINUTE,
   limit: 20,

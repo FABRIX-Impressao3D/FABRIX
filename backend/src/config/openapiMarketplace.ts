@@ -105,6 +105,8 @@ export const marketplaceTags = [
     description: "Biblioteca e download de modelos comprados",
   },
   { name: "Print", description: "Serviço de impressão 3D" },
+  { name: "Addresses", description: "Livro de endereços e consulta de CEP" },
+  { name: "Shipping", description: "Frete por região" },
   { name: "Uploads", description: "Envio de arquivos" },
   {
     name: "SellerApplications",
@@ -258,12 +260,45 @@ export const marketplaceSchemas = {
     type: "string",
     enum: ["pending_payment", "paid", "canceled"],
   },
+  Coupon: {
+    type: "object",
+    properties: {
+      id: uuid,
+      code: { type: "string" },
+      type: { type: "string", enum: ["percent", "fixed"] },
+      value: { type: "integer" },
+      minOrderCents: { type: "integer" },
+      maxRedemptions: { type: "integer", nullable: true },
+      maxPerUser: { type: "integer" },
+      startsAt: nullable(dateTime),
+      expiresAt: nullable(dateTime),
+      active: { type: "boolean" },
+      used: {
+        type: "integer",
+        description: "Pedidos pendentes ou pagos que usam o cupom (só na listagem).",
+      },
+      createdAt: dateTime,
+      updatedAt: dateTime,
+    },
+  },
   Order: {
     type: "object",
     properties: {
       id: uuid,
       buyerId: uuid,
-      totalPriceCents: { type: "integer" },
+      subtotalCents: {
+        type: "integer",
+        description: "Soma dos itens, antes do cupom.",
+      },
+      discountCents: { type: "integer", description: "Desconto do cupom." },
+      coupon: nullable({
+        type: "object",
+        properties: { code: { type: "string", example: "BEMVINDO10" } },
+      }),
+      totalPriceCents: {
+        type: "integer",
+        description: "Valor cobrado (subtotal - desconto).",
+      },
       status: ref("OrderStatus"),
       items: {
         type: "array",
@@ -394,12 +429,135 @@ export const marketplaceSchemas = {
     description:
       "requested: aguardando cotação. quoted: cotada, aguardando pagamento. paid: paga. in_production: sendo impressa. shipped: enviada (veja trackingCode). delivered: entregue. canceled: cancelada.",
   },
+  ShippingQuote: {
+    type: "object",
+    properties: {
+      region: { type: "string", enum: ["N", "NE", "CO", "SE", "S"] },
+      priceCents: { type: "integer" },
+      deliveryDays: { type: "integer", description: "Dias úteis." },
+    },
+  },
+  ShippingRate: {
+    type: "object",
+    properties: {
+      region: { type: "string", enum: ["N", "NE", "CO", "SE", "S"] },
+      priceCents: { type: "integer" },
+      deliveryDays: { type: "integer" },
+      active: { type: "boolean" },
+    },
+  },
+  Address: {
+    type: "object",
+    properties: {
+      id: uuid,
+      label: nullable({ type: "string", maxLength: 30, example: "Casa" }),
+      recipient: { type: "string" },
+      phone: nullable({ type: "string", description: "Só dígitos (DDD + número)." }),
+      cep: { type: "string", example: "01310100" },
+      street: { type: "string" },
+      number: { type: "string" },
+      complement: nullable({ type: "string" }),
+      district: { type: "string" },
+      city: { type: "string" },
+      state: { type: "string", example: "SP" },
+      isDefault: { type: "boolean" },
+      createdAt: dateTime,
+      updatedAt: dateTime,
+    },
+  },
+  AddressInput: {
+    type: "object",
+    required: ["recipient", "cep", "street", "number", "district", "city", "state"],
+    properties: {
+      label: { type: "string", maxLength: 30 },
+      recipient: { type: "string", maxLength: 120 },
+      phone: { type: "string", example: "(11) 99999-8888" },
+      cep: { type: "string", example: "01310-100" },
+      street: { type: "string", maxLength: 150 },
+      number: { type: "string", maxLength: 20 },
+      complement: { type: "string", maxLength: 80 },
+      district: { type: "string", maxLength: 80 },
+      city: { type: "string", maxLength: 80 },
+      state: { type: "string", example: "SP" },
+      isDefault: { type: "boolean" },
+    },
+  },
+  MeshAnalysis: {
+    type: "object",
+    description:
+      "Análise da malha feita no servidor no upload. Os formatos não guardam unidade: assume-se milímetro.",
+    properties: {
+      format: { type: "string", enum: ["stl", "obj", "3mf"] },
+      triangleCount: { type: "integer" },
+      boundingBoxMm: {
+        type: "object",
+        properties: {
+          x: { type: "number" },
+          y: { type: "number" },
+          z: { type: "number" },
+        },
+      },
+      volumeCm3: { type: "number" },
+      watertight: nullable({
+        type: "boolean",
+        description:
+          "Malha fechada (cada aresta em exatamente 2 faces, orientação consistente). null se a verificação foi ignorada por tamanho.",
+      }),
+      objectCount: nullable({
+        type: "integer",
+        description: "Partes separadas no arquivo.",
+      }),
+      degenerateFaces: { type: "integer" },
+      invertedNormals: nullable({ type: "boolean" }),
+      warnings: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            code: {
+              type: "string",
+              enum: [
+                "not_watertight",
+                "inverted_normals",
+                "degenerate_faces",
+                "multiple_objects",
+                "tiny",
+                "huge",
+                "topology_skipped",
+              ],
+            },
+            message: { type: "string" },
+          },
+        },
+      },
+    },
+  },
+  PrintScale: {
+    type: "object",
+    properties: {
+      scalePercent: { type: "number" },
+      finalSizeMm: {
+        type: "object",
+        properties: {
+          x: { type: "number" },
+          y: { type: "number" },
+          z: { type: "number" },
+        },
+      },
+      volumeCm3: {
+        type: "number",
+        description: "Volume de uma peça, já com a escala (cresce ao cubo).",
+      },
+      warnings: { type: "array", items: { type: "object" } },
+    },
+  },
   PrintEstimate: {
     type: "object",
     properties: {
       estimatedPriceCents: { type: "integer" },
       unitPriceCents: { type: "integer" },
       setupFeeCents: { type: "integer" },
+      scale: nullable(ref("PrintScale")),
     },
   },
   PrintRequest: {
@@ -419,11 +577,36 @@ export const marketplaceSchemas = {
       quantity: { type: "integer", minimum: 1, maximum: 100 },
       notes: nullable({ type: "string" }),
       shippingAddress: { type: "string" },
+      shippingTo: nullable(ref("AddressInput")),
+      addressId: nullable(uuid),
+      shippingCents: {
+        type: "integer",
+        description:
+          "Frete da região do destino, congelado ao criar o pedido. Pedidos antigos têm 0 (a cotação já incluía o frete).",
+      },
+      shippingDays: nullable({ type: "integer" }),
+      shippingRegion: nullable({ type: "string" }),
+      totalCents: nullable({
+        type: "integer",
+        description: "Cotação da impressão + frete (valor cobrado).",
+      }),
+      analysis: nullable(ref("MeshAnalysis")),
+      scalePercent: { type: "number", default: 100 },
+      finalSizeMm: nullable({
+        type: "object",
+        properties: {
+          x: { type: "number" },
+          y: { type: "number" },
+          z: { type: "number" },
+        },
+      }),
+      volumeCm3: nullable({ type: "number" }),
       trackingCode: nullable({ type: "string" }),
       estimatedPriceCents: { type: "integer" },
       quotedPriceCents: nullable({
         type: "integer",
-        description: "Preço final definido pela operação (inclui frete).",
+        description:
+          "Preço da impressão definido pela operação, sem o frete (somado na cobrança).",
       }),
       operatorNote: nullable({ type: "string" }),
       paidAt: nullable(dateTime),
@@ -480,17 +663,107 @@ export const marketplaceSchemas = {
       updatedAt: dateTime,
     },
   },
+  SellerApplicationInput: {
+    type: "object",
+    description:
+      "Todos os campos são opcionais no rascunho; null limpa o campo. Ao enviar são obrigatórios: storeName, bio, document e city.",
+    properties: {
+      storeName: { type: "string", maxLength: 100 },
+      bio: { type: "string", maxLength: 2000 },
+      portfolioUrl: { type: "string", format: "uri" },
+      document: {
+        type: "string",
+        example: "529.982.247-25",
+        description: "CPF ou CNPJ válidos (aceita máscara; guardado só com dígitos).",
+      },
+      city: { type: "string", maxLength: 100 },
+      experience: { type: "string", maxLength: 2000 },
+      materials: {
+        type: "array",
+        maxItems: 10,
+        items: { type: "string", maxLength: 40 },
+      },
+      capacity: { type: "string", maxLength: 200 },
+      portfolioFileKeys: {
+        type: "array",
+        maxItems: 5,
+        items: { type: "string" },
+        description:
+          "Chaves devolvidas por POST /api/uploads/portfolio (arquivos do próprio usuário).",
+      },
+    },
+  },
+  SellerApplicationEvent: {
+    type: "object",
+    properties: {
+      id: uuid,
+      type: {
+        type: "string",
+        enum: ["submitted", "under_review", "approved", "rejected", "resubmitted"],
+      },
+      note: nullable({ type: "string" }),
+      createdAt: {
+        ...dateTime,
+        description: "Horário do evento (ex.: Em análise às 13h30).",
+      },
+    },
+  },
   SellerApplication: {
     type: "object",
     properties: {
       id: uuid,
       userId: uuid,
-      storeName: { type: "string", maxLength: 100 },
-      bio: { type: "string", maxLength: 2000 },
+      protocol: nullable({
+        type: "string",
+        example: "SV-2026-000123",
+        description: "Gerado ao enviar; nulo no rascunho.",
+      }),
+      storeName: nullable({ type: "string", maxLength: 100 }),
+      bio: nullable({ type: "string", maxLength: 2000 }),
       portfolioUrl: nullable({ type: "string", format: "uri" }),
-      status: { type: "string", enum: ["pending", "approved", "rejected"] },
+      document: nullable({
+        type: "string",
+        example: "52998224725",
+        description:
+          "CPF (11 dígitos) ou CNPJ (14), só dígitos. Visível só ao dono e ao admin.",
+      }),
+      city: nullable({ type: "string", maxLength: 100 }),
+      experience: nullable({ type: "string", maxLength: 2000 }),
+      materials: { type: "array", items: { type: "string" }, maxItems: 10 },
+      capacity: nullable({ type: "string", maxLength: 200 }),
+      portfolioFiles: {
+        type: "array",
+        maxItems: 5,
+        items: {
+          type: "object",
+          properties: {
+            fileKey: { type: "string" },
+            originalName: { type: "string" },
+            contentType: { type: "string" },
+            sizeBytes: { type: "integer" },
+            downloadUrl: {
+              type: "string",
+              format: "uri",
+              description:
+                "URL assinada (15 min). Só vem nas respostas de uma solicitação (dono/admin), não na lista do admin.",
+            },
+          },
+        },
+      },
+      status: {
+        type: "string",
+        enum: ["draft", "pending", "approved", "rejected"],
+        description:
+          "draft: rascunho (um por usuário). pending: enviada, em análise. approved / rejected: decidida.",
+      },
       rejectionReason: nullable({ type: "string" }),
+      submittedAt: nullable(dateTime),
       reviewedAt: nullable(dateTime),
+      events: {
+        type: "array",
+        description: "Linha do tempo, do mais antigo para o mais recente.",
+        items: ref("SellerApplicationEvent"),
+      },
       user: {
         type: "object",
         properties: {
@@ -610,10 +883,40 @@ export const marketplacePaths = {
   "/api/users/all": {
     get: {
       tags: ["Admin"],
-      summary: "Lista todos os usuários",
+      summary: "Lista usuários (paginada, com busca e filtros)",
+      description:
+        "Sempre paginada (padrão page=1, limit=20, máximo 100). search procura em nome e e-mail sem diferenciar maiúsculas; role filtra por perfil (customer = nem vendedor nem admin). Nunca traz o CPF.",
       security: bearer,
+      parameters: [
+        { name: "page", in: "query", schema: { type: "integer", minimum: 1 } },
+        {
+          name: "limit",
+          in: "query",
+          schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+        },
+        {
+          name: "search",
+          in: "query",
+          schema: { type: "string", maxLength: 100 },
+        },
+        {
+          name: "role",
+          in: "query",
+          schema: { type: "string", enum: ["seller", "admin", "customer"] },
+        },
+        {
+          name: "sort",
+          in: "query",
+          schema: {
+            type: "string",
+            enum: ["newest", "oldest", "name"],
+            default: "newest",
+          },
+        },
+      ],
       responses: {
-        200: ok("Usuários", dataList(ref("User"))),
+        200: ok("Usuários", paginated(ref("User"))),
+        400: invalid,
         401: unauthorized,
         403: forbiddenAdmin,
       },
@@ -625,6 +928,7 @@ export const marketplacePaths = {
     get: {
       tags: ["Catalog"],
       summary: "Lista as categorias",
+      description: "Já vem na ordem de exibição (Header e Home usam as primeiras).",
       responses: { 200: ok("Categorias", dataList(ref("Category"))) },
     },
   },
@@ -665,9 +969,11 @@ export const marketplacePaths = {
           in: "query",
           schema: {
             type: "string",
-            enum: ["newest", "oldest", "price_asc", "price_desc"],
+            enum: ["newest", "oldest", "price_asc", "price_desc", "popular"],
             default: "newest",
           },
+          description:
+            "popular = mais curtidos (desempate pelos mais recentes); usado na Home.",
         },
         ...pageParams,
       ],
@@ -844,13 +1150,35 @@ export const marketplacePaths = {
       tags: ["Orders"],
       summary: "Cria um pedido a partir do carrinho",
       description:
-        "Cancela automaticamente o pedido pendente anterior do usuário: só existe um pedido pendente por vez.",
+        "Cancela automaticamente o pedido pendente anterior do usuário: só existe um pedido pendente por vez. " +
+        "Com couponCode, o cupom é validado de novo (e travado) na criação; o desconto sai da margem da plataforma e os ganhos dos vendedores seguem no preço cheio.",
       security: bearer,
+      requestBody: {
+        required: false,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              properties: {
+                couponCode: {
+                  type: "string",
+                  nullable: true,
+                  example: "BEMVINDO10",
+                  description: "Opcional; não diferencia maiúsculas de minúsculas.",
+                },
+              },
+            },
+          },
+        },
+      },
       responses: {
         201: ok("Pedido criado", data(ref("Order"))),
-        400: { description: "Carrinho vazio ou item indisponível" },
+        400: {
+          description:
+            "Carrinho vazio, item indisponível ou cupom inválido/expirado/abaixo do mínimo",
+        },
+        409: conflict("Você já possui um dos modelos, ou o cupom esgotou / já foi usado por você"),
         401: unauthorized,
-        409: conflict("Você já possui um dos modelos"),
       },
     },
   },
@@ -969,12 +1297,22 @@ export const marketplacePaths = {
   "/api/print-requests/estimate": {
     post: {
       tags: ["Print"],
-      summary: "Estimativa automática de preço (pública)",
+      summary: "Estimativa automática de preço",
+      description:
+        "Com digitalModelId ou customFileKey, o preço usa o volume da análise do arquivo, já com a escala (scalePercent ou targetHeightMm, não os dois). Sem arquivo, vale a fórmula por material.",
+      security: bearer,
       requestBody: jsonBody({
         type: "object",
         required: ["material"],
         properties: {
           material: ref("PrintMaterial"),
+          digitalModelId: uuid,
+          customFileKey: { type: "string", example: "print-files/9a0b....stl" },
+          scalePercent: { type: "number", minimum: 10, maximum: 1000 },
+          targetHeightMm: {
+            type: "number",
+            description: "Altura final (eixo Z) desejada, em mm.",
+          },
           infillPercentage: {
             type: "integer",
             minimum: 10,
@@ -994,6 +1332,7 @@ export const marketplacePaths = {
       responses: {
         200: ok("Estimativa", data(ref("PrintEstimate"))),
         400: invalid,
+        401: unauthorized,
       },
     },
   },
@@ -1006,8 +1345,12 @@ export const marketplacePaths = {
       security: bearer,
       requestBody: jsonBody({
         type: "object",
-        required: ["material", "shippingAddress"],
+        required: ["material"],
+        description:
+          "Destino: addressId (endereço cadastrado), address (endereço completo) ou, por compatibilidade, shippingAddress em texto. O pedido guarda uma cópia do destino.",
         properties: {
+          addressId: uuid,
+          address: ref("AddressInput"),
           digitalModelId: uuid,
           customFileKey: { type: "string", example: "print-files/9a0b....stl" },
           material: ref("PrintMaterial"),
@@ -1017,6 +1360,8 @@ export const marketplacePaths = {
           quantity: { type: "integer", minimum: 1, maximum: 100 },
           notes: { type: "string" },
           shippingAddress: { type: "string" },
+          scalePercent: { type: "number", minimum: 10, maximum: 1000 },
+          targetHeightMm: { type: "number" },
         },
       }),
       responses: {
@@ -1135,6 +1480,8 @@ export const marketplacePaths = {
     post: {
       tags: ["Uploads"],
       summary: "Envia um arquivo para impressão (qualquer usuário logado)",
+      description:
+        "STL, OBJ e 3MF são analisados no servidor (dimensões, volume, malha, partes); ZIP ou arquivo ilegível voltam com analysis null.",
       security: bearer,
       requestBody: multipartFile(
         "Arquivo para imprimir (STL, OBJ, 3MF ou ZIP)",
@@ -1144,11 +1491,311 @@ export const marketplacePaths = {
           "Arquivo enviado",
           data({
             type: "object",
-            properties: { fileKey: { type: "string" } },
+            properties: {
+              fileKey: { type: "string" },
+              analysis: nullable(ref("MeshAnalysis")),
+            },
           }),
         ),
         400: { description: "Tipo ou conteúdo do arquivo inválido" },
+        422: { description: "Malha com triângulos demais para analisar" },
         401: unauthorized,
+      },
+    },
+  },
+
+  // ----- Frete -----
+  "/api/shipping/quote": {
+    get: {
+      tags: ["Shipping"],
+      summary: "Frete e prazo para a UF de destino",
+      security: bearer,
+      parameters: [
+        {
+          name: "state",
+          in: "query",
+          required: true,
+          schema: { type: "string", example: "SP" },
+        },
+      ],
+      responses: {
+        200: ok("Frete da região", data(ref("ShippingQuote"))),
+        400: invalid,
+        401: unauthorized,
+        422: { description: "Região sem entrega no momento" },
+      },
+    },
+  },
+  "/api/admin/activity": {
+    get: {
+      tags: ["Admin"],
+      summary: "Atividade recente: histórico de ações dos administradores",
+      description:
+        "Mais recentes primeiro. Cada item traz o texto pronto em pt-BR (summary), o autor, o alvo e metadata não sensível (motivo, valores, antes/depois). O histórico começa no deploy: ações anteriores não foram registradas.",
+      security: bearer,
+      parameters: [
+        { name: "page", in: "query", schema: { type: "integer", minimum: 1 } },
+        {
+          name: "limit",
+          in: "query",
+          schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+        },
+        {
+          name: "action",
+          in: "query",
+          schema: { type: "string", example: "report.reviewed" },
+        },
+        {
+          name: "targetType",
+          in: "query",
+          schema: { type: "string", example: "print_request" },
+        },
+        { name: "targetId", in: "query", schema: { type: "string", format: "uuid" } },
+        { name: "actorId", in: "query", schema: { type: "string", format: "uuid" } },
+        { name: "from", in: "query", schema: { type: "string", format: "date-time" } },
+        { name: "to", in: "query", schema: { type: "string", format: "date-time" } },
+      ],
+      responses: {
+        200: ok(
+          "Atividade",
+          paginated({
+            type: "object",
+            properties: {
+              id: uuid,
+              action: { type: "string", example: "model.approved" },
+              summary: { type: "string", example: "Modelo aprovado" },
+              actor: nullable({
+                type: "object",
+                properties: { id: uuid, name: { type: "string" } },
+              }),
+              targetType: { type: "string" },
+              targetId: nullable(uuid),
+              metadata: { type: "object" },
+              createdAt: dateTime,
+            },
+          }),
+        ),
+        400: invalid,
+        401: unauthorized,
+        403: forbiddenAdmin,
+      },
+    },
+  },
+  "/api/admin/queue-assignments/{targetType}/{targetId}": {
+    put: {
+      tags: ["Admin"],
+      summary: "Atribui, reatribui ou libera um item das filas do admin",
+      description:
+        "assigneeId: id de um administrador, \"me\" (assumir) ou null (liberar). Só itens ainda na fila (solicitação e denúncia pendentes, impressão aguardando cotação). Cada ação entra na atividade recente.",
+      security: bearer,
+      parameters: [
+        pathParam("targetType", "seller_application, content_report ou print_request"),
+        pathParam("targetId", "Id do item"),
+      ],
+      requestBody: jsonBody({
+        type: "object",
+        required: ["assigneeId"],
+        properties: {
+          assigneeId: {
+            oneOf: [{ type: "string", format: "uuid" }, { type: "string", enum: ["me"] }],
+            nullable: true,
+          },
+        },
+      }),
+      responses: {
+        200: ok("Responsável atualizado"),
+        400: invalid,
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: { description: "Item ou responsável não encontrado" },
+        409: { description: "O item já foi resolvido" },
+      },
+    },
+  },
+  "/api/admin/overview": {
+    get: {
+      tags: ["Admin"],
+      summary: "Números do painel: totais e as 3 pendências mais antigas de cada fila",
+      description:
+        "Substitui várias listas: os totais vêm de COUNT no banco. prints.byStatus traz todos os status (zero incluído). Solicitações em rascunho não contam. Os itens das filas (solicitações, denúncias e impressões) vêm ordenados por prioridade (high, deadline, normal) e depois pelo mais antigo, com `priority`, `dueAt` e `assignee`. Prioridade: alta = vencido (idade >= SLA da fila) ou, em denúncias, motivo grave (sexual, hate, abusive) ou 3+ denúncias pendentes no mesmo alvo; deadline = idade >= 75% do SLA; normal = o resto. SLAs: QUEUE_SLA_*_HOURS.",
+      security: bearer,
+      responses: {
+        200: ok(
+          "Painel",
+          data({
+            type: "object",
+            properties: {
+              applications: {
+                type: "object",
+                properties: {
+                  total: { type: "integer" },
+                  items: { type: "array", items: { type: "object" } },
+                },
+              },
+              reports: {
+                type: "object",
+                properties: {
+                  total: { type: "integer" },
+                  items: { type: "array", items: { type: "object" } },
+                },
+              },
+              prints: {
+                type: "object",
+                properties: {
+                  byStatus: {
+                    type: "object",
+                    additionalProperties: { type: "integer" },
+                  },
+                  items: { type: "array", items: { type: "object" } },
+                },
+              },
+              models: {
+                type: "object",
+                properties: {
+                  total: { type: "integer" },
+                  items: { type: "array", items: { type: "object" } },
+                },
+              },
+              users: {
+                type: "object",
+                properties: {
+                  total: { type: "integer" },
+                  sellers: { type: "integer" },
+                  admins: { type: "integer" },
+                },
+              },
+            },
+          }),
+        ),
+        401: unauthorized,
+        403: forbiddenAdmin,
+      },
+    },
+  },
+  "/api/admin/shipping-rates": {
+    get: {
+      tags: ["Admin"],
+      summary: "Tarifas de frete por região",
+      security: bearer,
+      responses: {
+        200: ok("Tarifas", dataList(ref("ShippingRate"))),
+        401: unauthorized,
+        403: forbiddenAdmin,
+      },
+    },
+  },
+  "/api/admin/shipping-rates/{region}": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Altera valor, prazo ou disponibilidade de uma região",
+      security: bearer,
+      parameters: [
+        pathParam("region", "N, NE, CO, SE ou S"),
+      ],
+      requestBody: jsonBody({
+        type: "object",
+        properties: {
+          priceCents: { type: "integer", minimum: 0 },
+          deliveryDays: { type: "integer", minimum: 1, maximum: 90 },
+          active: { type: "boolean" },
+        },
+      }),
+      responses: {
+        200: ok("Tarifa atualizada", data(ref("ShippingRate"))),
+        400: invalid,
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Tarifa"),
+      },
+    },
+  },
+
+  // ----- Endereços -----
+  "/api/addresses": {
+    get: {
+      tags: ["Addresses"],
+      summary: "Endereços do usuário (principal primeiro)",
+      security: bearer,
+      responses: {
+        200: ok("Endereços", dataList(ref("Address"))),
+        401: unauthorized,
+      },
+    },
+    post: {
+      tags: ["Addresses"],
+      summary: "Cadastra um endereço (até 10 por usuário)",
+      description:
+        "O primeiro endereço vira o principal. isDefault true troca o principal.",
+      security: bearer,
+      requestBody: jsonBody(ref("AddressInput")),
+      responses: {
+        201: ok("Endereço criado", data(ref("Address"))),
+        400: invalid,
+        401: unauthorized,
+      },
+    },
+  },
+  "/api/addresses/{id}": {
+    patch: {
+      tags: ["Addresses"],
+      summary: "Edita um endereço (só os campos enviados)",
+      security: bearer,
+      parameters: [pathParam("id", "Id do endereço")],
+      requestBody: jsonBody(ref("AddressInput")),
+      responses: {
+        200: ok("Endereço atualizado", data(ref("Address"))),
+        400: invalid,
+        401: unauthorized,
+        404: notFound("Endereço"),
+      },
+    },
+    delete: {
+      tags: ["Addresses"],
+      summary: "Remove um endereço (apagar o principal promove outro)",
+      description:
+        "Pedidos já feitos guardam uma cópia do destino e não mudam.",
+      security: bearer,
+      parameters: [pathParam("id", "Id do endereço")],
+      responses: {
+        204: { description: "Removido" },
+        401: unauthorized,
+        404: notFound("Endereço"),
+      },
+    },
+  },
+  "/api/addresses/cep/{cep}": {
+    get: {
+      tags: ["Addresses"],
+      summary: "Preenche rua, bairro, cidade e UF pelo CEP (ViaCEP)",
+      description:
+        "502 quando o serviço de CEP está fora do ar: o cliente deve deixar preencher à mão. Limitado por usuário (CEP_LOOKUP_RATE_LIMIT).",
+      security: bearer,
+      parameters: [
+        {
+          name: "cep",
+          in: "path",
+          required: true,
+          schema: { type: "string", example: "01310-100" },
+        },
+      ],
+      responses: {
+        200: ok(
+          "Endereço do CEP",
+          data({
+            type: "object",
+            properties: {
+              cep: { type: "string" },
+              street: { type: "string" },
+              district: { type: "string" },
+              city: { type: "string" },
+              state: { type: "string" },
+            },
+          }),
+        ),
+        400: invalid,
+        404: notFound("CEP"),
+        429: { description: "Muitas consultas" },
+        502: { description: "Serviço de CEP indisponível" },
       },
     },
   },
@@ -1157,17 +1804,11 @@ export const marketplacePaths = {
   "/api/seller-applications": {
     post: {
       tags: ["SellerApplications"],
-      summary: "Solicita autorização para vender",
+      summary: "Solicita autorização para vender (salva e envia de uma vez)",
+      description:
+        "Equivale a PUT /draft + POST /{id}/submit. Exige nome da loja, apresentação, CPF/CNPJ e cidade.",
       security: bearer,
-      requestBody: jsonBody({
-        type: "object",
-        required: ["storeName", "bio"],
-        properties: {
-          storeName: { type: "string", maxLength: 100 },
-          bio: { type: "string", maxLength: 2000 },
-          portfolioUrl: { type: "string", format: "uri" },
-        },
-      }),
+      requestBody: jsonBody(ref("SellerApplicationInput")),
       responses: {
         201: ok("Solicitação criada", data(ref("SellerApplication"))),
         400: {
@@ -1186,12 +1827,89 @@ export const marketplacePaths = {
           name: "status",
           in: "query",
           schema: { type: "string", enum: ["pending", "approved", "rejected"] },
+          description: "Rascunhos nunca aparecem na fila do admin.",
         },
       ],
       responses: {
         200: ok("Solicitações", dataList(ref("SellerApplication"))),
         401: unauthorized,
         403: forbiddenAdmin,
+      },
+    },
+  },
+  "/api/seller-applications/draft": {
+    put: {
+      tags: ["SellerApplications"],
+      summary: "Salva o rascunho (\"salvar e continuar depois\")",
+      description:
+        "Cria o rascunho do usuário ou atualiza o que já existe, só nos campos enviados. Um rascunho por usuário.",
+      security: bearer,
+      requestBody: jsonBody(ref("SellerApplicationInput")),
+      responses: {
+        200: ok("Rascunho salvo", data(ref("SellerApplication"))),
+        400: {
+          description:
+            "Campo inválido, arquivo que não é do usuário, mais de 5 anexos, já é vendedor ou já há solicitação pendente",
+        },
+        401: unauthorized,
+      },
+    },
+  },
+  "/api/seller-applications/{id}/submit": {
+    post: {
+      tags: ["SellerApplications"],
+      summary: "Envia o rascunho para análise",
+      description:
+        "Valida os campos obrigatórios (nome da loja, apresentação, CPF/CNPJ e cidade), gera o protocolo sequencial e registra o evento \"submitted\" (ou \"resubmitted\", se houve reprovação antes).",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Solicitação enviada", data(ref("SellerApplication"))),
+        400: { description: "Faltam campos obrigatórios ou já há solicitação pendente" },
+        401: unauthorized,
+        404: notFound("Rascunho"),
+      },
+    },
+  },
+  "/api/seller-applications/{id}/start-review": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Marca a solicitação como \"Em análise\"",
+      description:
+        "Registra o evento com horário para a linha do tempo; a solicitação continua pending. Idempotente.",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Em análise", data(ref("SellerApplication"))),
+        400: { description: "A solicitação não está pendente" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Solicitação"),
+      },
+    },
+  },
+  "/api/uploads/portfolio": {
+    post: {
+      tags: ["Uploads"],
+      summary: "Envia um anexo do portfólio da solicitação de venda",
+      description:
+        "Qualquer usuário logado. Imagem (PNG, JPG, WEBP) ou PDF de até 10 MB; o conteúdo é conferido. Use a fileKey em portfolioFileKeys.",
+      security: bearer,
+      requestBody: multipartFile("Imagem ou PDF do portfólio"),
+      responses: {
+        201: ok(
+          "Arquivo enviado",
+          data({
+            type: "object",
+            properties: {
+              fileKey: { type: "string" },
+              originalName: { type: "string" },
+              sizeBytes: { type: "integer" },
+            },
+          }),
+        ),
+        400: { description: "Tipo, tamanho ou conteúdo do arquivo inválido" },
+        401: unauthorized,
       },
     },
   },
@@ -1329,6 +2047,138 @@ export const marketplacePaths = {
   },
 
   // ----- Admin: moderação de modelos -----
+  "/api/coupons/validate": {
+    post: {
+      tags: ["Orders"],
+      summary: "Simula o desconto de um cupom sobre o carrinho atual",
+      description:
+        "Não grava nada. O cupom é validado de novo na criação do pedido. Limite por usuário configurável (COUPON_VALIDATE_RATE_LIMIT).",
+      security: bearer,
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              required: ["code"],
+              properties: { code: { type: "string", example: "BEMVINDO10" } },
+            },
+          },
+        },
+      },
+      responses: {
+        200: ok(
+          "Desconto calculado",
+          data({
+            type: "object",
+            properties: {
+              code: { type: "string" },
+              type: { type: "string", enum: ["percent", "fixed"] },
+              subtotalCents: { type: "integer" },
+              discountCents: { type: "integer" },
+              totalCents: { type: "integer" },
+            },
+          }),
+        ),
+        400: {
+          description:
+            "Carrinho vazio; cupom inexistente, inativo, expirado ou ainda não iniciado; abaixo do pedido mínimo; ou total final abaixo de R$ 0,50",
+        },
+        401: unauthorized,
+        409: conflict("Cupom esgotado ou já usado por você"),
+        429: { description: "Muitas tentativas de cupom" },
+      },
+    },
+  },
+  "/api/payments/options": {
+    get: {
+      tags: ["Payments"],
+      summary: "O que o checkout pode prometer ao comprador",
+      description:
+        "installmentsEnabled = parcelamento do cartão ativo (STRIPE_INSTALLMENTS_ENABLED e cartão entre os métodos). As parcelas são escolhidas na página do Stripe.",
+      security: bearer,
+      responses: {
+        200: ok(
+          "Opções",
+          data({
+            type: "object",
+            properties: { installmentsEnabled: { type: "boolean" } },
+          }),
+        ),
+        401: unauthorized,
+      },
+    },
+  },
+  "/api/admin/coupons": {
+    get: {
+      tags: ["Admin"],
+      summary: "Lista os cupons (com o número de usos ativos)",
+      security: bearer,
+      responses: {
+        200: ok("Cupons", dataList(ref("Coupon"))),
+        401: unauthorized,
+        403: { description: "Apenas administradores" },
+      },
+    },
+    post: {
+      tags: ["Admin"],
+      summary: "Cria um cupom",
+      security: bearer,
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              required: ["code", "type", "value"],
+              properties: {
+                code: { type: "string", example: "BEMVINDO10" },
+                type: { type: "string", enum: ["percent", "fixed"] },
+                value: {
+                  type: "integer",
+                  description: "percent: 1 a 100. fixed: centavos.",
+                },
+                minOrderCents: { type: "integer", default: 0 },
+                maxRedemptions: { type: "integer", nullable: true },
+                maxPerUser: { type: "integer", default: 1 },
+                startsAt: { type: "string", format: "date-time", nullable: true },
+                expiresAt: { type: "string", format: "date-time", nullable: true },
+                active: { type: "boolean", default: true },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        201: ok("Cupom criado", data(ref("Coupon"))),
+        400: { description: "Dados inválidos" },
+        401: unauthorized,
+        403: { description: "Apenas administradores" },
+        409: conflict("Já existe um cupom com este código"),
+      },
+    },
+  },
+  "/api/admin/coupons/{id}": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Altera ou desativa um cupom",
+      description:
+        "Parcial. O código não muda. Para parar de usar um cupom, envie active=false: ele não é apagado porque pode estar em pedidos.",
+      security: bearer,
+      parameters: idPath,
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: { type: "object" } } },
+      },
+      responses: {
+        200: ok("Cupom atualizado", data(ref("Coupon"))),
+        400: { description: "Dados inválidos ou corpo vazio" },
+        401: unauthorized,
+        403: { description: "Apenas administradores" },
+        404: notFound("Cupom"),
+      },
+    },
+  },
   "/api/admin/digital-models": {
     get: {
       tags: ["Admin"],

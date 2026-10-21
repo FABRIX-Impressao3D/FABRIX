@@ -97,6 +97,58 @@ export const requireCpf = (value: unknown, message: string): string => {
   return digits;
 };
 
+// CNPJ com dígitos verificadores. Aceita máscara ("11.222.333/0001-81") e
+// devolve só os 14 dígitos. Rejeita sequências repetidas.
+export const requireCnpj = (value: unknown, message: string): string => {
+  if (typeof value !== "string") {
+    throw new AppError(message, 400);
+  }
+
+  const digits = value.replace(/\D/g, "");
+
+  if (digits.length !== 14 || /^(\d)\1{13}$/.test(digits)) {
+    throw new AppError(message, 400);
+  }
+
+  const checkDigit = (length: number) => {
+    const weights =
+      length === 12
+        ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+        : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    let sum = 0;
+
+    for (let index = 0; index < length; index += 1) {
+      sum += Number(digits[index]) * weights[index];
+    }
+
+    const rest = sum % 11;
+
+    return rest < 2 ? 0 : 11 - rest;
+  };
+
+  if (
+    checkDigit(12) !== Number(digits[12]) ||
+    checkDigit(13) !== Number(digits[13])
+  ) {
+    throw new AppError(message, 400);
+  }
+
+  return digits;
+};
+
+// CPF (11 dígitos) ou CNPJ (14), só dígitos na saída.
+export const requireDocument = (value: unknown, message: string): string => {
+  if (typeof value !== "string") {
+    throw new AppError(message, 400);
+  }
+
+  const digits = value.replace(/\D/g, "");
+
+  return digits.length === 14
+    ? requireCnpj(digits, message)
+    : requireCpf(digits, message);
+};
+
 // Ausente (undefined/null) vale `fallback`; qualquer outra coisa além de
 // true/false é erro, para "false" (string) não virar verdadeiro sem querer.
 export const requireOptionalBoolean = (
@@ -113,6 +165,51 @@ export const requireOptionalBoolean = (
   }
 
   return value;
+};
+
+// Código de cupom: letras, números, "_" e "-", sempre devolvido em maiúsculas.
+export const requireCouponCode = (value: unknown, message: string): string => {
+  const code = requireTrimmedString(value, message).toUpperCase();
+
+  if (!/^[A-Z0-9_-]{3,32}$/.test(code)) {
+    throw new AppError(message, 400);
+  }
+
+  return code;
+};
+
+// Inteiro dentro de [min, max]; outros tipos (inclusive string) são erro.
+export const requireIntegerInRange = (
+  value: unknown,
+  min: number,
+  max: number,
+  message: string,
+): number => {
+  if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < min ||
+    value > max
+  ) {
+    throw new AppError(message, 400);
+  }
+
+  return value;
+};
+
+// Data ISO 8601 (ex.: "2026-12-31T23:59:59-03:00").
+export const requireIsoDate = (value: unknown, message: string): Date => {
+  if (typeof value !== "string") {
+    throw new AppError(message, 400);
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    throw new AppError(message, 400);
+  }
+
+  return date;
 };
 
 export const requirePassword = (value: unknown, message: string): string => {
@@ -194,4 +291,51 @@ export const requireUuidArray = (
   }
 
   return value.map((item) => requireUuid(item, message));
+};
+
+// CEP brasileiro: aceita "01310-100" e devolve só os 8 dígitos.
+export const requireCep = (value: unknown, message: string): string => {
+  if (typeof value !== "string") {
+    throw new AppError(message, 400);
+  }
+
+  const digits = value.replace(/\D/g, "");
+
+  if (digits.length !== 8) {
+    throw new AppError(message, 400);
+  }
+
+  return digits;
+};
+
+export const BRAZILIAN_STATES = [
+  "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS",
+  "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC",
+  "SP", "SE", "TO",
+] as const;
+
+export const requireUf = (value: unknown, message: string): string => {
+  const uf = requireTrimmedString(value, message).toUpperCase();
+
+  if (!(BRAZILIAN_STATES as readonly string[]).includes(uf)) {
+    throw new AppError(message, 400);
+  }
+
+  return uf;
+};
+
+export const optionalTrimmedString = (
+  value: unknown,
+  maxLength: number,
+  message: string,
+): string | null => {
+  if (value === undefined || value === null || value === "") {
+    return null;
+  }
+
+  if (typeof value !== "string" || value.trim().length > maxLength) {
+    throw new AppError(message, 400);
+  }
+
+  return value.trim() || null;
 };

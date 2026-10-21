@@ -126,7 +126,8 @@ const PrintRequestDetailPage = () => {
           icon={<Info size={20} className="text-action" aria-hidden />}
           title="Pague para iniciar a produção"
         >
-          Cotação final: {formatPrice(request.quotedPriceCents)}. A produção
+          Total: {formatPrice(request.quotedPriceCents + request.shippingCents)}
+          {request.shippingCents > 0 ? " (impressão + frete)" : ""}. A produção
           começa depois da confirmação do pagamento.
         </Notice>
       )}
@@ -198,7 +199,7 @@ const PrintRequestDetailPage = () => {
                 <Button fullWidth disabled={busy} onClick={handlePay}>
                   {busy
                     ? "Aguarde..."
-                    : `Pagar ${formatPrice(request.quotedPriceCents)}`}
+                    : `Pagar ${formatPrice(request.quotedPriceCents + request.shippingCents)}`}
                 </Button>
               )}
             {request.status === "delivered" && (

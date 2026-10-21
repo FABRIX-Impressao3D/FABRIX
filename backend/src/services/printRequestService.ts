@@ -11,20 +11,68 @@ import { User } from "../models/User";
 import { PurchaseService } from "./purchaseService";
 import { expireCheckoutSession } from "./stripeHelpers";
 import { UploadService } from "./uploadService";
+import { Upload } from "../models/Upload";
+import { ShippingService } from "./shippingService";
+import type { AddressFields } from "../models/Address";
+import {
+  AddressService,
+  formatAddressText,
+  snapshotOf,
+} from "./addressService";
+import { env } from "../config/env";
+import type { MeshAnalysis, MeshWarning } from "../utils/mesh/meshAccumulator";
 
 export const MAX_PRINT_QUANTITY = 100;
+
+export const MIN_SCALE_PERCENT = 10;
+export const MAX_SCALE_PERCENT = 1000;
+
+// Centavos por cm³ (preenchimento de 20% e camada de 0,20 mm), já com o
+// tempo de máquina. Peça pequena paga no mínimo o valor abaixo por unidade.
+const VOLUME_RATE_CENTS: Record<PrintMaterial, number> = {
+  pla: 60,
+  petg: 75,
+  abs: 75,
+  tpu: 105,
+  resin: 135,
+};
+const MIN_UNIT_PRICE_CENTS = 500;
 
 export interface EstimatePriceInput {
   material: PrintMaterial;
   infillPercentage?: number;
   layerHeightMm?: number;
   quantity?: number;
+  // Volume de UMA peça, já escalado. Sem ele vale a fórmula por material.
+  volumeCm3?: number | null;
 }
 
 export interface EstimatePriceResult {
   estimatedPriceCents: number;
   unitPriceCents: number;
   setupFeeCents: number;
+}
+
+export interface ScaleInput {
+  scalePercent?: number;
+  targetHeightMm?: number;
+}
+
+export interface ScaleResult {
+  scalePercent: number;
+  finalSizeMm: { x: number; y: number; z: number };
+  volumeCm3: number;
+  warnings: MeshWarning[];
+}
+
+const round = (value: number, digits: number): number => {
+  const factor = 10 ** digits;
+  return Math.round(value * factor) / factor;
+};
+
+export interface SourceInput {
+  digitalModelId?: string | null;
+  customFileKey?: string | null;
 }
 
 export interface CreatePrintRequestData {
@@ -36,7 +84,12 @@ export interface CreatePrintRequestData {
   layerHeightMm?: number;
   quantity?: number;
   notes?: string | null;
-  shippingAddress: string;
+  // Destino: um endereço cadastrado, um endereço completo ou (legado) texto.
+  addressId?: string | null;
+  address?: AddressFields | null;
+  shippingAddress?: string | null;
+  scalePercent?: number;
+  targetHeightMm?: number;
 }
 
 export const isDigitalModelAvailableForPrint = (
@@ -114,9 +167,20 @@ export class PrintRequestService extends BaseService<PrintRequest> {
     // Taxa de setup da impressora: R$ 15,00 fixos
     const setupFeeCents = 1500;
 
-    const unitPriceCents = Math.round(
-      materialBasePrice * infillFactor * layerFactor,
-    );
+    const hasVolume =
+      typeof input.volumeCm3 === "number" && input.volumeCm3 > 0;
+
+    const unitPriceCents = hasVolume
+      ? Math.max(
+          MIN_UNIT_PRICE_CENTS,
+          Math.round(
+            (input.volumeCm3 as number) *
+              VOLUME_RATE_CENTS[input.material] *
+              infillFactor *
+              layerFactor,
+          ),
+        )
+      : Math.round(materialBasePrice * infillFactor * layerFactor);
     const estimatedPriceCents = setupFeeCents + unitPriceCents * quantity;
 
     return {
@@ -126,10 +190,12 @@ export class PrintRequestService extends BaseService<PrintRequest> {
     };
   }
 
-  public async create(
+  // Confere a origem do arquivo (posse, disponibilidade e licença) e devolve
+  // a análise da malha, quando existir.
+  public async resolveSource(
     userId: string,
-    data: CreatePrintRequestData,
-  ): Promise<PrintRequest> {
+    data: SourceInput,
+  ): Promise<MeshAnalysis | null> {
     if (!data.digitalModelId && !data.customFileKey) {
       throw new AppError(
         "É necessário informar um modelo da plataforma (digitalModelId) ou um arquivo próprio (customFileKey).",
@@ -137,16 +203,19 @@ export class PrintRequestService extends BaseService<PrintRequest> {
       );
     }
 
+    let analysis: MeshAnalysis | null = null;
+
     if (data.customFileKey) {
       if (!data.customFileKey.startsWith("print-files/")) {
         throw new AppError("A chave do arquivo de impressão é inválida.", 400);
       }
 
-      await new UploadService().assertOwned(
+      const upload = await new UploadService().assertOwned(
         userId,
         data.customFileKey,
         "model",
       );
+      analysis = upload.analysis;
     }
 
     if (data.digitalModelId) {
@@ -190,20 +259,171 @@ export class PrintRequestService extends BaseService<PrintRequest> {
           );
         }
       }
+
+      // A análise do arquivo do modelo foi feita quando o vendedor o enviou.
+      const modelUpload = await Upload.findOne({
+        where: { fileKey: model.fileKey },
+        attributes: ["analysis"],
+      });
+      analysis = modelUpload?.analysis ?? null;
+    }
+
+    return analysis;
+  }
+
+  // Aplica a escala (percentual ou altura final desejada) sobre a análise e
+  // confere se a peça cabe na impressora. O volume cresce ao cubo da escala.
+  public applyScale(
+    analysis: MeshAnalysis | null,
+    input: ScaleInput,
+  ): ScaleResult | null {
+    const { scalePercent, targetHeightMm } = input;
+
+    if (scalePercent !== undefined && targetHeightMm !== undefined) {
+      throw new AppError(
+        "Informe a escala em percentual ou a altura final, não os dois.",
+        400,
+      );
+    }
+
+    if (!analysis) {
+      if (scalePercent !== undefined && scalePercent !== 100) {
+        throw new AppError(
+          "Este arquivo não tem dimensões conhecidas, então a escala não pode ser alterada.",
+          400,
+        );
+      }
+      if (targetHeightMm !== undefined) {
+        throw new AppError(
+          "Este arquivo não tem dimensões conhecidas, então a altura final não pode ser definida.",
+          400,
+        );
+      }
+      return null;
+    }
+
+    let percent = scalePercent ?? 100;
+
+    if (targetHeightMm !== undefined) {
+      if (!Number.isFinite(targetHeightMm) || targetHeightMm <= 0) {
+        throw new AppError("A altura final deve ser maior que zero.", 400);
+      }
+      if (analysis.boundingBoxMm.z <= 0) {
+        throw new AppError(
+          "O modelo não tem altura para calcular a escala.",
+          400,
+        );
+      }
+      percent = round((targetHeightMm / analysis.boundingBoxMm.z) * 100, 2);
+    }
+
+    if (
+      !Number.isFinite(percent) ||
+      percent < MIN_SCALE_PERCENT ||
+      percent > MAX_SCALE_PERCENT
+    ) {
+      throw new AppError(
+        `A escala deve ficar entre ${MIN_SCALE_PERCENT}% e ${MAX_SCALE_PERCENT}%.`,
+        400,
+      );
+    }
+
+    if (round(percent, 2) !== percent) {
+      throw new AppError("A escala aceita até 2 casas decimais.", 400);
+    }
+
+    const factor = percent / 100;
+    const finalSizeMm = {
+      x: round(analysis.boundingBoxMm.x * factor, 2),
+      y: round(analysis.boundingBoxMm.y * factor, 2),
+      z: round(analysis.boundingBoxMm.z * factor, 2),
+    };
+
+    const { bedXMm, bedYMm, bedZMm } = env.print;
+    const [low, high] = [finalSizeMm.x, finalSizeMm.y].sort((a, b) => a - b);
+    const [bedLow, bedHigh] = [bedXMm, bedYMm].sort((a, b) => a - b);
+
+    if (low > bedLow || high > bedHigh || finalSizeMm.z > bedZMm) {
+      throw new AppError(
+        `O modelo (${finalSizeMm.x} × ${finalSizeMm.y} × ${finalSizeMm.z} mm) não cabe na área de impressão de ${bedXMm} × ${bedYMm} × ${bedZMm} mm. Reduza a escala.`,
+        400,
+      );
+    }
+
+    return {
+      scalePercent: percent,
+      finalSizeMm,
+      volumeCm3: round(analysis.volumeCm3 * factor ** 3, 3),
+      warnings: analysis.warnings,
+    };
+  }
+
+  private async resolveDestination(
+    userId: string,
+    data: CreatePrintRequestData,
+  ): Promise<{
+    text: string;
+    snapshot: AddressFields | null;
+    addressId: string | null;
+  }> {
+    if (data.addressId) {
+      const saved = await new AddressService().getOwned(userId, data.addressId);
+      const snapshot = snapshotOf(saved);
+
+      return {
+        text: formatAddressText(snapshot),
+        snapshot,
+        addressId: saved.id,
+      };
+    }
+
+    if (data.address) {
+      return {
+        text: formatAddressText(data.address),
+        snapshot: snapshotOf(data.address),
+        addressId: null,
+      };
     }
 
     if (!data.shippingAddress || !data.shippingAddress.trim()) {
       throw new AppError("O endereço de entrega é obrigatório.", 400);
     }
 
+    return { text: data.shippingAddress.trim(), snapshot: null, addressId: null };
+  }
+
+  public async create(
+    userId: string,
+    data: CreatePrintRequestData,
+  ): Promise<PrintRequest> {
+    const analysis = await this.resolveSource(userId, data);
+
+    const destination = await this.resolveDestination(userId, data);
+
+    // Frete da região do destino, congelado no pedido. Só há UF quando o
+    // endereço veio estruturado (cadastrado ou completo).
+    const shipping = destination.snapshot
+      ? await new ShippingService().quote(destination.snapshot.state)
+      : null;
+
+    const scale = this.applyScale(analysis, {
+      scalePercent: data.scalePercent,
+      targetHeightMm: data.targetHeightMm,
+    });
+
     const { estimatedPriceCents } = this.calculateEstimatedPrice({
       material: data.material,
       infillPercentage: data.infillPercentage,
       layerHeightMm: data.layerHeightMm,
       quantity: data.quantity,
+      volumeCm3: scale?.volumeCm3,
     });
 
     const printRequest = await this.model.create({
+      analysis,
+      scalePercent: scale?.scalePercent ?? 100,
+      finalSizeMm: scale?.finalSizeMm ?? null,
+      volumeCm3: scale?.volumeCm3 ?? null,
       userId,
       digitalModelId: data.digitalModelId ?? null,
       customFileKey: data.customFileKey ? data.customFileKey.trim() : null,
@@ -213,7 +433,12 @@ export class PrintRequestService extends BaseService<PrintRequest> {
       layerHeightMm: data.layerHeightMm ?? 0.2,
       quantity: data.quantity ?? 1,
       notes: data.notes ? data.notes.trim() : null,
-      shippingAddress: data.shippingAddress.trim(),
+      shippingAddress: destination.text,
+      shippingTo: destination.snapshot,
+      shippingCents: shipping?.priceCents ?? 0,
+      shippingDays: shipping?.deliveryDays ?? null,
+      shippingRegion: shipping?.region ?? null,
+      addressId: destination.addressId,
       estimatedPriceCents,
       status: "requested",
     });

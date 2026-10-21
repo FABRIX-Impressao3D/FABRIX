@@ -18,6 +18,10 @@ export const openApiSpec = {
     { name: "Auth", description: "Autenticação" },
     { name: "Users", description: "Usuários" },
     {
+      name: "Newsletter",
+      description: "Inscrição por e-mail (com confirmação) e cancelamento",
+    },
+    {
       name: "Conversations",
       description: "Chat direto entre usuário e criador",
     },
@@ -262,6 +266,105 @@ export const openApiSpec = {
             description:
               "Muitas tentativas por IP (PASSWORD_RESET_RATE_LIMIT por PASSWORD_RESET_RATE_WINDOW_MINUTES; padrão 10 a cada 15 minutos)",
           },
+        },
+      },
+    },
+    "/api/newsletter/subscribe": {
+      post: {
+        tags: ["Newsletter"],
+        summary: "Pede a inscrição na newsletter (double opt-in)",
+        description:
+          "Responde 202 para qualquer e-mail válido, esteja ele inscrito ou não, para não revelar quem já está na lista. " +
+          "Um e-mail novo (ou que tenha cancelado) recebe um link de confirmação válido por 48 horas; só o mais recente vale. " +
+          "A inscrição só fica ativa depois do clique no link.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["email"],
+                properties: { email: { type: "string", format: "email" } },
+              },
+            },
+          },
+        },
+        responses: {
+          202: { description: "Pedido aceito" },
+          400: {
+            description: "E-mail inválido",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+          429: {
+            description:
+              "Muitas inscrições por IP (NEWSLETTER_SUBSCRIBE_RATE_LIMIT por NEWSLETTER_SUBSCRIBE_RATE_WINDOW_MINUTES; padrão 5 por hora)",
+          },
+        },
+      },
+    },
+    "/api/newsletter/confirm": {
+      post: {
+        tags: ["Newsletter"],
+        summary: "Confirma a inscrição com o token recebido por e-mail",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["token"],
+                properties: { token: { type: "string" } },
+              },
+            },
+          },
+        },
+        responses: {
+          204: { description: "Inscrição ativa" },
+          400: {
+            description: "Link inválido, já usado ou expirado",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+          429: { description: "Muitas tentativas por IP" },
+        },
+      },
+    },
+    "/api/newsletter/unsubscribe": {
+      post: {
+        tags: ["Newsletter"],
+        summary: "Cancela a inscrição com o token de cancelamento",
+        description:
+          "Idempotente: cancelar uma inscrição já cancelada também responde 204.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["token"],
+                properties: { token: { type: "string" } },
+              },
+            },
+          },
+        },
+        responses: {
+          204: { description: "Inscrição cancelada" },
+          400: {
+            description: "Token inválido",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+          429: { description: "Muitas tentativas por IP" },
         },
       },
     },
@@ -961,6 +1064,8 @@ export const openApiSpec = {
       get: {
         tags: ["Interactions"],
         summary: "Lista os modelos favoritos do usuário autenticado",
+        description:
+          "Ordenados do favoritado mais recentemente para o mais antigo.",
         security: [{ bearerAuth: [] }],
         parameters: [
           {
@@ -1328,7 +1433,10 @@ export const openApiSpec = {
           },
         ],
         responses: {
-          200: { description: "Denúncias encontradas" },
+          200: {
+            description:
+              "Denúncias encontradas, cada uma com `target`: resumo do conteúdo denunciado (comentário com texto completo e status, ou modelo). `null` quando o alvo não existe mais ou é uma mensagem de chat (privada).",
+          },
           403: { description: "Apenas administradores" },
         },
       },

@@ -6,6 +6,7 @@ const CONTENT_TYPES: Record<string, string> = {
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
   ".zip": "application/zip",
+  ".pdf": "application/pdf",
 };
 
 // Tipo definido pelo servidor, nunca o que o cliente declarou.
@@ -116,6 +117,8 @@ export const hasValidSignature = async (
         head.toString("ascii", 0, 4) === "RIFF" &&
         head.toString("ascii", 8, 12) === "WEBP"
       );
+    case ".pdf":
+      return startsWith(head, [0x25, 0x50, 0x44, 0x46, 0x2d]); // "%PDF-"
     case ".zip":
     case ".3mf":
       return startsWith(head, [0x50, 0x4b, 0x03, 0x04]);

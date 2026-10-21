@@ -186,8 +186,14 @@ const OrderPage = () => {
               </div>
               <div className="flex items-center justify-between text-[13px] text-ink-muted">
                 <span>Modelos digitais</span>
-                <span>{formatPrice(order.totalPriceCents)}</span>
+                <span>{formatPrice(order.subtotalCents)}</span>
               </div>
+              {order.discountCents > 0 && (
+                <div className="flex items-center justify-between text-[13px] text-success">
+                  <span>Cupom {order.coupon?.code}</span>
+                  <span>− {formatPrice(order.discountCents)}</span>
+                </div>
+              )}
               <div className="h-px bg-line" />
               <div className="flex items-center justify-between text-ink">
                 <span className="text-[15px] font-semibold">Total</span>

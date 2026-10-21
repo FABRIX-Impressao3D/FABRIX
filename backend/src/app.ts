@@ -23,6 +23,10 @@ import { orderRoutes } from "./routes/orderRoutes";
 import { adminRoutes } from "./routes/adminRoutes";
 import { userRoutes } from "./routes/userRoutes";
 import { authRoutes } from "./routes/authRoutes";
+import { addressRoutes } from "./routes/addressRoutes";
+import { shippingRoutes } from "./routes/shippingRoutes";
+import { couponRoutes } from "./routes/couponRoutes";
+import { newsletterRoutes } from "./routes/newsletterRoutes";
 import { cartRoutes } from "./routes/cartRoutes";
 import { requestId } from "./middlewares/requestId";
 import { AppError } from "./errors/AppError";
@@ -89,6 +93,28 @@ const resetPasswordRateLimiter = rateLimit({
   },
 });
 
+// Inscrever manda e-mail para terceiros: limite baixo. Confirmar e cancelar
+// são mais folgados, mas também limitados contra adivinhação de tokens.
+const newsletterSubscribeRateLimiter = rateLimit({
+  windowMs: env.newsletterRateLimit.subscribeWindowMinutes * 60 * 1000,
+  limit: env.newsletterRateLimit.subscribeMax,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    error: "Muitas inscrições a partir deste endereço. Tente novamente mais tarde.",
+  },
+});
+
+const newsletterActionRateLimiter = rateLimit({
+  windowMs: env.newsletterRateLimit.actionWindowMinutes * 60 * 1000,
+  limit: env.newsletterRateLimit.actionMax,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    error: "Muitas tentativas. Tente novamente em alguns minutos.",
+  },
+});
+
 app.disable("x-powered-by");
 
 // Só confie em X-Forwarded-For se houver proxy reverso na frente da API.
@@ -144,9 +170,16 @@ app.use("/api/auth/refresh", refreshRateLimiter);
 app.use("/api/auth/forgot-password", forgotPasswordRateLimiter);
 app.use("/api/auth/reset-password", resetPasswordRateLimiter);
 app.use("/api/auth", authRoutes);
+app.use("/api/newsletter/subscribe", newsletterSubscribeRateLimiter);
+app.use("/api/newsletter/confirm", newsletterActionRateLimiter);
+app.use("/api/newsletter/unsubscribe", newsletterActionRateLimiter);
+app.use("/api/newsletter", newsletterRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/digital-models", digitalModelRoutes);
 app.use("/api/cart", cartRoutes);
+app.use("/api/coupons", couponRoutes);
+app.use("/api/addresses", addressRoutes);
+app.use("/api/shipping", shippingRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/purchases", purchaseRoutes);

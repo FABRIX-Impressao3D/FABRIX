@@ -49,7 +49,8 @@ export type ModelsQuery = {
   category?: string;
   minPrice?: number;
   maxPrice?: number;
-  sort?: SortOption;
+  // "popular" só é usado pela Home; o seletor do catálogo usa SortOption.
+  sort?: SortOption | "popular";
   page?: number;
   limit?: number;
 };

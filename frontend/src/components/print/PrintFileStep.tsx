@@ -7,6 +7,7 @@ import type { PrintModel, PrintSource } from "../../types/print";
 import Button from "../ui/Button";
 import Checkbox from "../ui/Checkbox";
 import FileField from "../ui/FileField";
+import MeshAnalysisCard from "./MeshAnalysisCard";
 
 const MAX_BYTES = 250 * 1024 * 1024;
 const EXTENSIONS = [".stl", ".obj", ".3mf", ".zip"];
@@ -49,12 +50,13 @@ const PrintFileStep = ({
     setUploading(true);
 
     try {
-      const fileKey = await uploadPrintFile(file);
+      const { fileKey, analysis } = await uploadPrintFile(file);
       onChange({
         kind: "upload",
         fileKey,
         fileName: file.name,
         sizeBytes: file.size,
+        analysis,
       });
     } catch (err) {
       setError(getErrorMessage(err, "Não foi possível enviar o arquivo."));
@@ -145,8 +147,11 @@ const PrintFileStep = ({
       />
       {uploading && (
         <p role="status" className="text-sm text-ink-muted">
-          Enviando o arquivo...
+          Enviando e analisando o arquivo...
         </p>
+      )}
+      {source?.kind === "upload" && source.analysis && (
+        <MeshAnalysisCard analysis={source.analysis} />
       )}
 
       <Checkbox

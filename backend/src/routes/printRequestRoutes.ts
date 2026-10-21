@@ -7,9 +7,10 @@ const printRequestRoutes = Router();
 const printRequestController = new PrintRequestController();
 const authMiddleware = new AuthMiddleware();
 
-printRequestRoutes.post("/estimate", printRequestController.estimate);
-
 printRequestRoutes.use(authMiddleware.authenticate);
+
+// Autenticada: com arquivo ou modelo, a estimativa usa a análise da malha.
+printRequestRoutes.post("/estimate", printRequestController.estimate);
 
 printRequestRoutes.post(
   "/",

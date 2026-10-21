@@ -1,12 +1,31 @@
 import api from "../lib/api";
 import type {
     CheckoutSession,
+    CouponPreview,
     DownloadAuthorization,
     Order,
+    PaymentOptions,
 } from "../types/order";
 
-export const createOrder = async (): Promise<Order> => {
-  const { data } = await api.post<{ data: Order }>("/orders");
+export const createOrder = async (couponCode?: string): Promise<Order> => {
+  const { data } = await api.post<{ data: Order }>(
+    "/orders",
+    couponCode ? { couponCode } : {},
+  );
+  return data.data;
+};
+
+// Simula o desconto sobre o carrinho atual (não grava nada).
+export const validateCoupon = async (code: string): Promise<CouponPreview> => {
+  const { data } = await api.post<{ data: CouponPreview }>(
+    "/coupons/validate",
+    { code: code.trim() },
+  );
+  return data.data;
+};
+
+export const getPaymentOptions = async (): Promise<PaymentOptions> => {
+  const { data } = await api.get<{ data: PaymentOptions }>("/payments/options");
   return data.data;
 };
 

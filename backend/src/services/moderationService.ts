@@ -8,6 +8,7 @@ import { SellerApplication } from "../models/SellerApplication";
 import { User } from "../models/User";
 import { storageProvider } from "../providers/StorageProvider/implementations/S3StorageProvider";
 import { PaginatedResult } from "./digitalModelService";
+import { AuditLogService, type AuditAction } from "./auditLogService";
 import { NotificationService } from "./notificationService";
 
 const logAudit = (event: string, details: Record<string, unknown>) => {
@@ -21,8 +22,17 @@ const logAudit = (event: string, details: Record<string, unknown>) => {
   );
 };
 
+// Ação de auditoria de cada decisão sobre modelo (a chave é o tipo da notificação).
+const MODEL_ACTIONS: Partial<Record<NotificationType, AuditAction>> = {
+  model_approved: "model.approved",
+  model_rejected: "model.rejected",
+  model_suspended: "model.suspended",
+  model_restored: "model.restored",
+};
+
 export class ModerationService {
   private readonly notificationService = new NotificationService();
+  private readonly auditLogService = new AuditLogService();
 
   public async listModels(
     status: DigitalModelStatus,
@@ -144,7 +154,19 @@ export class ModerationService {
 
     // Os modelos não são alterados: catálogo, carrinho, checkout e pagamento
     // já ignoram modelos de vendedores sem autorização.
-    await user.update({ sellerAuthorized: false });
+    await sequelize.transaction(async (transaction) => {
+      await user.update({ sellerAuthorized: false }, { transaction });
+      await this.auditLogService.record(
+        {
+          actorId: adminId,
+          action: "seller.revoked",
+          targetType: "user",
+          targetId: user.id,
+          metadata: { reason },
+        },
+        transaction,
+      );
+    });
 
     logAudit("seller_revoked", { adminId, userId, reason });
     await this.notify(user.id, adminId, "seller_revoked", user.id, { reason });
@@ -174,7 +196,18 @@ export class ModerationService {
       );
     }
 
-    await user.update({ sellerAuthorized: true });
+    await sequelize.transaction(async (transaction) => {
+      await user.update({ sellerAuthorized: true }, { transaction });
+      await this.auditLogService.record(
+        {
+          actorId: adminId,
+          action: "seller.restored",
+          targetType: "user",
+          targetId: user.id,
+        },
+        transaction,
+      );
+    });
 
     logAudit("seller_restored", { adminId, userId });
     await this.notify(user.id, adminId, "seller_restored", user.id, {});
@@ -208,6 +241,8 @@ export class ModerationService {
         );
       }
 
+      const previousStatus = found.status;
+
       await found.update(
         {
           status: to,
@@ -216,6 +251,17 @@ export class ModerationService {
           reviewedAt: new Date(),
         },
         { transaction },
+      );
+
+      await this.auditLogService.record(
+        {
+          actorId: adminId,
+          action: MODEL_ACTIONS[notificationType] as AuditAction,
+          targetType: "digital_model",
+          targetId: found.id,
+          metadata: { from: previousStatus, to, note },
+        },
+        transaction,
       );
 
       return found;

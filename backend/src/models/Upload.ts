@@ -1,7 +1,8 @@
 import { DataTypes, Model, Optional } from "sequelize";
 import { sequelize } from "../config/database";
+import type { MeshAnalysis } from "../utils/mesh/meshAccumulator";
 
-export type UploadKind = "model" | "thumbnail";
+export type UploadKind = "model" | "thumbnail" | "portfolio";
 
 interface UploadAttributes {
   id: string;
@@ -11,13 +12,14 @@ interface UploadAttributes {
   originalName: string;
   contentType: string;
   sizeBytes: number;
+  analysis: MeshAnalysis | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
 type UploadCreationAttributes = Optional<
   UploadAttributes,
-  "id" | "createdAt" | "updatedAt"
+  "id" | "analysis" | "createdAt" | "updatedAt"
 >;
 
 export class Upload
@@ -31,6 +33,7 @@ export class Upload
   declare originalName: string;
   declare contentType: string;
   declare sizeBytes: number;
+  declare analysis: MeshAnalysis | null;
   declare createdAt: Date;
   declare updatedAt: Date;
 }
@@ -55,7 +58,7 @@ Upload.init(
       field: "file_key",
     },
     kind: {
-      type: DataTypes.ENUM("model", "thumbnail"),
+      type: DataTypes.ENUM("model", "thumbnail", "portfolio"),
       allowNull: false,
     },
     originalName: {
@@ -72,6 +75,10 @@ Upload.init(
       type: DataTypes.BIGINT,
       allowNull: false,
       field: "size_bytes",
+    },
+    analysis: {
+      type: DataTypes.JSONB,
+      allowNull: true,
     },
     createdAt: {
       type: DataTypes.DATE,

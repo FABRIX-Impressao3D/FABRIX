@@ -1,10 +1,16 @@
 import { Info } from "lucide-react";
 import { formatPrice } from "../../lib/format";
-import { finishLabel, MATERIALS, materialName } from "../../lib/printOptions";
+import {
+  finishLabel,
+  formatSizeMm,
+  MATERIALS,
+  materialName,
+} from "../../lib/printOptions";
 import type {
   PrintConfig,
   PrintEstimate,
   PrintSource,
+  ShippingQuote,
 } from "../../types/print";
 import Notice from "../ui/Notice";
 
@@ -16,6 +22,7 @@ type PrintSummaryProps = {
   estimate?: PrintEstimate;
   loading: boolean;
   error?: string;
+  shipping?: ShippingQuote | null;
 };
 
 const PrintSummary = ({
@@ -24,6 +31,7 @@ const PrintSummary = ({
   estimate,
   loading,
   error,
+  shipping,
 }: PrintSummaryProps) => {
   const name = source?.kind === "model" ? source.model.title : source?.fileName;
 
@@ -34,6 +42,14 @@ const PrintSummary = ({
     },
     { label: "Acabamento", value: finishLabel(config.layerHeightMm) },
     { label: "Preenchimento", value: `${config.infillPercentage}%` },
+    ...(estimate?.scale
+      ? [
+          {
+            label: "Tamanho final",
+            value: `${formatSizeMm(estimate.scale.finalSizeMm)} (${estimate.scale.scalePercent.toLocaleString("pt-BR")}%)`,
+          },
+        ]
+      : []),
     {
       label: "Quantidade",
       value: `${config.quantity} ${config.quantity === 1 ? "unidade" : "unidades"}`,
@@ -82,11 +98,21 @@ const PrintSummary = ({
                 {formatPrice(estimate.setupFeeCents)}
               </dd>
             </div>
+            {shipping && (
+              <div className="flex justify-between">
+                <dt className="text-ink-muted">
+                  Frete • até {shipping.deliveryDays} dias úteis
+                </dt>
+                <dd className="text-ink">{formatPrice(shipping.priceCents)}</dd>
+              </div>
+            )}
             <div className="h-px bg-line" />
             <div className="flex justify-between text-ink">
               <dt className="font-semibold">Total estimado</dt>
               <dd className="text-[17px] font-bold">
-                {formatPrice(estimate.estimatedPriceCents)}
+                {formatPrice(
+                  estimate.estimatedPriceCents + (shipping?.priceCents ?? 0),
+                )}
               </dd>
             </div>
           </dl>
@@ -107,7 +133,7 @@ const PrintSummary = ({
         title="Orçamento estimado"
       >
         O valor final é confirmado pela equipe na cotação, depois da validação
-        técnica do arquivo. Frete e prazo são informados nessa etapa.
+        técnica do arquivo. O frete é calculado pela região de entrega.
       </Notice>
 
       <section className={`${cardClass} flex flex-col gap-3`}>

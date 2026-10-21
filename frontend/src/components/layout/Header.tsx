@@ -1,21 +1,18 @@
 import { Heart, ShoppingBag, Store, UserRound } from "lucide-react";
 import Container from "../ui/Container";
 import Logo from "../ui/Logo";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import Badge from "../ui/Badge";
 import SearchField from "../ui/SearchField";
 import { useAuth } from "../../contexts/AuthContext";
 import type { SubmitEvent } from "react";
 import { useCart } from "../../contexts/CartContext";
+import useCategories from "../../hooks/useCategories";
 
-// TODO: pegar da API
-const categories = [
-  "Decoração",
-  "Organização",
-  "Iluminação",
-  "Colecionáveis",
-  "Novidades",
-];
+const MAX_NAV_CATEGORIES = 5;
+
+const navLinkClass = (active: boolean) =>
+  active ? "font-semibold text-action" : "hover:text-action";
 
 const Header = () => {
   const { user } = useAuth();
@@ -23,6 +20,14 @@ const Header = () => {
   const navigate = useNavigate();
   const firstName = user?.name.split(" ")[0];
   const { itemCount } = useCart();
+  const { pathname } = useLocation();
+  const categories = useCategories();
+
+  // Item ativo da barra: só no catálogo, pelos filtros da URL.
+  const onCatalog = pathname === "/catalogo";
+  const activeCategory = onCatalog ? searchParams.get("categoria") : null;
+  const newestActive =
+    onCatalog && !activeCategory && searchParams.get("ordem") === "newest";
 
   const handleSearch = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -82,21 +87,46 @@ const Header = () => {
 
       <nav aria-label="Categorias" className="border-b border-line">
         <Container className="flex h-11 items-center justify-between text-[13px] text-ink">
-          <ul className="flex items-center gap-7.5">
+          <ul className="flex min-w-0 items-center gap-7.5 overflow-x-auto whitespace-nowrap">
             <li>
               <Link to="/catalogo" className="font-semibold">
                 Todas as categorias
               </Link>
             </li>
-            {categories.map((name) => (
-              <li key={name}>
-                <Link to="/catalogo">{name}</Link>
+            {categories.slice(0, MAX_NAV_CATEGORIES).map((category) => {
+              const active = activeCategory === category.slug;
+              return (
+                <li key={category.id}>
+                  <Link
+                    to={`/catalogo?categoria=${category.slug}`}
+                    aria-current={active ? "page" : undefined}
+                    className={navLinkClass(active)}
+                  >
+                    {category.name}
+                  </Link>
+                </li>
+              );
+            })}
+            <li>
+              <Link
+                to="/catalogo?ordem=newest"
+                aria-current={newestActive ? "page" : undefined}
+                className={navLinkClass(newestActive)}
+              >
+                Novidades
+              </Link>
+            </li>
+            {categories.length > MAX_NAV_CATEGORIES && (
+              <li>
+                <Link to="/catalogo" className="font-semibold text-action">
+                  Ver todas
+                </Link>
               </li>
-            ))}
+            )}
           </ul>
           <Link
             to="/vender"
-            className="flex items-center gap-2 font-semibold text-action"
+            className="flex shrink-0 items-center gap-2 pl-7.5 font-semibold text-action"
           >
             <Store size={16} aria-hidden />
             Venda na Fabrix

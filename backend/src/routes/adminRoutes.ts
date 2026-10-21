@@ -1,12 +1,28 @@
 import { Router } from "express";
 import { AdminController } from "../controllers/adminController";
+import { CouponController } from "../controllers/couponController";
+import { ShippingController } from "../controllers/shippingController";
 import { AuthMiddleware } from "../middlewares/authMiddleware";
 
 const adminRoutes = Router();
 const adminController = new AdminController();
+const couponController = new CouponController();
+const shippingController = new ShippingController();
 const authMiddleware = new AuthMiddleware();
 
 adminRoutes.use(authMiddleware.authenticate, authMiddleware.requireAdmin);
+
+// Painel: totais e filas mais antigas
+adminRoutes.get("/overview", adminController.overview);
+
+// Atividade recente (histórico de ações dos administradores)
+adminRoutes.get("/activity", adminController.listActivity);
+
+// Responsável pelos itens das filas (atribuir, reatribuir, liberar)
+adminRoutes.put(
+  "/queue-assignments/:targetType/:targetId",
+  adminController.assignQueueItem,
+);
 
 // Moderação de modelos
 adminRoutes.get("/digital-models", adminController.listModels);
@@ -19,6 +35,15 @@ adminRoutes.patch("/digital-models/:id/restore", adminController.restoreModel);
 // Usuários
 adminRoutes.get("/users", adminController.listUsers);
 adminRoutes.get("/users/:userId", adminController.getUser);
+
+// Cupons de desconto (o código não muda; para parar de usar, desative)
+adminRoutes.get("/coupons", couponController.adminList);
+adminRoutes.post("/coupons", couponController.adminCreate);
+adminRoutes.patch("/coupons/:id", couponController.adminUpdate);
+
+// Frete por região (valor fixo e prazo em dias úteis)
+adminRoutes.get("/shipping-rates", shippingController.adminList);
+adminRoutes.patch("/shipping-rates/:region", shippingController.adminUpdate);
 
 // Papel de vendedor
 adminRoutes.patch("/sellers/:userId/revoke", adminController.revokeSeller);

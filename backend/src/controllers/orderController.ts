@@ -1,12 +1,13 @@
 import { Response } from "express";
 import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
+import { Coupon } from "../models/Coupon";
 import { DigitalModel } from "../models/DigitalModel";
 import { OrderItem } from "../models/OrdemItem";
 import { Order } from "../models/Order";
 import { User } from "../models/User";
 import { OrderService } from "../services/orderService";
-import { requireUuid } from "../validation/input";
+import { requireCouponCode, requireUuid } from "../validation/input";
 
 export class OrderController {
   private readonly orderService: OrderService;
@@ -33,6 +34,11 @@ export class OrderController {
     return {
       id: order.id,
       buyerId: order.buyerId,
+      subtotalCents: order.subtotalCents,
+      discountCents: order.discountCents,
+      coupon: (order.get("coupon") as Coupon | null | undefined)
+        ? { code: (order.get("coupon") as Coupon).code }
+        : null,
       totalPriceCents: order.totalPriceCents,
       status: order.status,
       items:
@@ -66,7 +72,13 @@ export class OrderController {
 
   public createFromCart = async (req: AuthenticatedRequest, res: Response) => {
     const buyerId = this.getUserId(req);
-    const order = await this.orderService.createFromCart(buyerId);
+    // Cupom opcional; ausente ou null = sem cupom.
+    const couponCode =
+      req.body?.couponCode === undefined || req.body.couponCode === null
+        ? undefined
+        : requireCouponCode(req.body.couponCode, "Cupom inválido.");
+
+    const order = await this.orderService.createFromCart(buyerId, couponCode);
 
     return res.status(201).json({
       data: this.serialize(order),

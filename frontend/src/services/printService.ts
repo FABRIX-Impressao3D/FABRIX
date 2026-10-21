@@ -1,18 +1,33 @@
 import api from "../lib/api";
+import type { toAddressPayload } from "./addressService";
 import type {
+  MeshAnalysis,
   PrintEstimate,
   PrintMaterial,
   PrintRequest,
+  ShippingQuote,
 } from "../types/print";
 
-export const uploadPrintFile = async (file: File): Promise<string> => {
+export const uploadPrintFile = async (
+  file: File,
+): Promise<{ fileKey: string; analysis: MeshAnalysis | null }> => {
   const body = new FormData();
   body.append("file", file);
-  const { data } = await api.post<{ data: { fileKey: string } }>(
-    "/uploads/print-file",
-    body,
-  );
-  return data.data.fileKey;
+  const { data } = await api.post<{
+    data: { fileKey: string; analysis: MeshAnalysis | null };
+  }>("/uploads/print-file", body);
+  return data.data;
+};
+
+export const getShippingQuote = async (
+  state: string,
+  signal?: AbortSignal,
+): Promise<ShippingQuote> => {
+  const { data } = await api.get<{ data: ShippingQuote }>("/shipping/quote", {
+    params: { state },
+    signal,
+  });
+  return data.data;
 };
 
 export type EstimateInput = {
@@ -20,6 +35,10 @@ export type EstimateInput = {
   infillPercentage: number;
   layerHeightMm: number;
   quantity: number;
+  digitalModelId?: string;
+  customFileKey?: string;
+  scalePercent?: number;
+  targetHeightMm?: number;
 };
 
 export const estimatePrint = async (
@@ -43,7 +62,11 @@ export type CreatePrintPayload = {
   layerHeightMm: number;
   quantity: number;
   notes?: string;
-  shippingAddress: string;
+  // Destino: um endereço cadastrado ou um endereço completo.
+  addressId?: string;
+  address?: ReturnType<typeof toAddressPayload>;
+  scalePercent?: number;
+  targetHeightMm?: number;
 };
 
 export const createPrintRequest = async (

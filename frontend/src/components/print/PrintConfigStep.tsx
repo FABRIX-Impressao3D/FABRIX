@@ -3,13 +3,19 @@ import { useState } from "react";
 import {
   COLORS,
   FINISHES,
+  formatSizeMm,
+  formatVolumeCm3,
   INFILLS,
   isValidQuantity,
+  isValidScale,
   MATERIAL_OPTIONS,
   MATERIALS,
+  MAX_SCALE_PERCENT,
+  MIN_SCALE_PERCENT,
 } from "../../lib/printOptions";
 import type {
   PrintConfig,
+  PrintEstimate,
   PrintMaterial,
   PrintSource,
 } from "../../types/print";
@@ -27,6 +33,9 @@ type PrintConfigStepProps = {
   onChange: (changes: Partial<PrintConfig>) => void;
   onBack: () => void;
   onContinue: () => void;
+  estimate?: PrintEstimate;
+  estimateError?: string;
+  scaleAvailable: boolean;
 };
 
 const PrintConfigStep = ({
@@ -35,6 +44,9 @@ const PrintConfigStep = ({
   onChange,
   onBack,
   onContinue,
+  estimate,
+  estimateError,
+  scaleAvailable,
 }: PrintConfigStepProps) => {
   const [error, setError] = useState<string | null>(null);
   const thumbnail = source?.kind === "model" ? source.model.thumbnailUrl : null;
@@ -42,6 +54,18 @@ const PrintConfigStep = ({
   const handleContinue = () => {
     if (!isValidQuantity(config.quantity)) {
       setError("A quantidade deve ser um número inteiro entre 1 e 100.");
+      return;
+    }
+    if (!isValidScale(config)) {
+      setError(
+        config.scaleMode === "percent"
+          ? `A escala deve ficar entre ${MIN_SCALE_PERCENT}% e ${MAX_SCALE_PERCENT}%.`
+          : "Informe uma altura final maior que zero.",
+      );
+      return;
+    }
+    if (estimateError) {
+      setError(estimateError);
       return;
     }
     setError(null);
@@ -60,7 +84,7 @@ const PrintConfigStep = ({
           )}
         </div>
         <p className="text-xs text-ink-muted">
-          Visualização demonstrativa • a escala é a do arquivo enviado
+          Visualização demonstrativa • o tamanho final é definido em “Tamanho final”
         </p>
       </section>
 
@@ -155,6 +179,102 @@ const PrintConfigStep = ({
           dão mais detalhe e custam mais.
         </p>
       </section>
+
+      {scaleAvailable && (
+        <section className={`${cardClass} flex flex-col gap-5`}>
+          <h2 className="text-xl font-semibold text-ink">Tamanho final</h2>
+
+          <div className="grid grid-cols-2 gap-4">
+            <label className="flex flex-col gap-1.75 text-[13px] font-semibold text-ink">
+              Definir o tamanho por
+              <select
+                value={config.scaleMode}
+                onChange={(event) =>
+                  onChange({
+                    scaleMode: event.target.value as PrintConfig["scaleMode"],
+                  })
+                }
+                className={selectClass}
+              >
+                <option value="percent">Percentual do arquivo</option>
+                <option value="height">Altura final (mm)</option>
+              </select>
+            </label>
+
+            {config.scaleMode === "percent" ? (
+              <TextField
+                label={`Escala (%) — de ${MIN_SCALE_PERCENT} a ${MAX_SCALE_PERCENT}`}
+                type="number"
+                min={MIN_SCALE_PERCENT}
+                max={MAX_SCALE_PERCENT}
+                step={1}
+                value={Number.isNaN(config.scalePercent) ? "" : config.scalePercent}
+                onChange={(event) =>
+                  onChange({ scalePercent: event.target.valueAsNumber })
+                }
+              />
+            ) : (
+              <TextField
+                label="Altura final (mm)"
+                type="number"
+                min={1}
+                step={1}
+                value={
+                  Number.isNaN(config.targetHeightMm) ? "" : config.targetHeightMm
+                }
+                onChange={(event) =>
+                  onChange({ targetHeightMm: event.target.valueAsNumber })
+                }
+              />
+            )}
+          </div>
+
+          {estimate?.scale && (
+            <dl className="flex flex-col gap-2 text-[13px]">
+              <div className="flex justify-between gap-4">
+                <dt className="text-ink-muted">Escala aplicada</dt>
+                <dd className="text-ink">
+                  {estimate.scale.scalePercent.toLocaleString("pt-BR")}%
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-ink-muted">Medidas finais</dt>
+                <dd className="text-ink">
+                  {formatSizeMm(estimate.scale.finalSizeMm)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-ink-muted">Volume por peça</dt>
+                <dd className="text-ink">
+                  {formatVolumeCm3(estimate.scale.volumeCm3)}
+                </dd>
+              </div>
+            </dl>
+          )}
+
+          {estimateError && (
+            <p role="alert" className="text-xs font-semibold text-warning">
+              {estimateError}
+            </p>
+          )}
+
+          {estimate?.scale?.warnings.map((warning) => (
+            <p
+              key={warning.code}
+              role="note"
+              className="text-xs font-semibold text-warning"
+            >
+              {warning.message}
+            </p>
+          ))}
+
+          <p className="text-xs text-ink-muted">
+            O arquivo não guarda unidade: consideramos milímetros. Dobrar a
+            escala custa cerca de 8 vezes mais material, e o preço já considera
+            isso.
+          </p>
+        </section>
+      )}
 
       <section className={`${cardClass} flex flex-col gap-5`}>
         <h2 className="text-xl font-semibold text-ink">

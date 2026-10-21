@@ -120,6 +120,21 @@ export class PrintPaymentService {
               },
             },
           },
+          // Frete congelado na criação do pedido, em linha própria.
+          ...(request.shippingCents > 0
+            ? [
+                {
+                  quantity: 1,
+                  price_data: {
+                    currency: "brl",
+                    unit_amount: request.shippingCents,
+                    product_data: {
+                      name: `Frete${request.shippingRegion ? ` (região ${request.shippingRegion})` : ""}`,
+                    },
+                  },
+                },
+              ]
+            : []),
         ],
         client_reference_id: request.id,
         metadata: { printRequestId: request.id },
@@ -192,11 +207,14 @@ export class PrintPaymentService {
         return { refundIntentId: intentId, paid: null as PrintRequest | null };
       }
 
-      if ((session.amount_total ?? 0) !== request.quotedPriceCents) {
+      const expectedTotal =
+        (request.quotedPriceCents ?? 0) + request.shippingCents;
+
+      if ((session.amount_total ?? 0) !== expectedTotal) {
         logStripeEvent("error", "print_amount_mismatch", {
           sessionId,
           printRequestId,
-          expected: request.quotedPriceCents,
+          expected: expectedTotal,
           received: session.amount_total,
         });
         return { refundIntentId: null, paid: null as PrintRequest | null };

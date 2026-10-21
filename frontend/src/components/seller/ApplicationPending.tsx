@@ -1,7 +1,11 @@
 import { Info } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
-import { formatApplicationProtocol, formatDateTime } from "../../lib/format";
+import {
+  formatApplicationProtocol,
+  formatDateTime,
+  formatDocument,
+} from "../../lib/format";
 import type { SellerApplication } from "../../types/sellerApplication";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
@@ -16,16 +20,32 @@ const ApplicationPending = ({
 }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const protocol = formatApplicationProtocol(
-    application.id,
-    application.createdAt,
+  const protocol = formatApplicationProtocol(application);
+
+  const received = application.events.find(
+    (event) => event.type === "submitted" || event.type === "resubmitted",
   );
+  const underReview = application.events.find(
+    (event) => event.type === "under_review",
+  );
+  const receivedAt = received?.createdAt ?? application.submittedAt ?? application.createdAt;
 
   const rows = [
     { label: "Solicitante", value: user?.name ?? "—" },
-    { label: "Loja", value: application.storeName },
+    { label: "Loja", value: application.storeName ?? "—" },
+    { label: "Cidade", value: application.city ?? "—" },
+    {
+      label: "CPF ou CNPJ",
+      value: application.document ? formatDocument(application.document) : "—",
+    },
     { label: "Contato", value: user?.email ?? "—" },
     { label: "Portfólio", value: application.portfolioUrl ?? "Não informado" },
+    {
+      label: "Anexos",
+      value: application.portfolioFiles.length
+        ? `${application.portfolioFiles.length} arquivo(s)`
+        : "Nenhum",
+    },
   ];
 
   return (
@@ -39,7 +59,7 @@ const ApplicationPending = ({
             <Badge>Em análise</Badge>
           </div>
           <p className="text-[13px] text-ink-muted">
-            Recebida em {formatDateTime(application.createdAt)}. Volte aqui para
+            Recebida em {formatDateTime(receivedAt)}. Volte aqui para
             acompanhar o resultado da avaliação.
           </p>
           <dl className="flex flex-col gap-3 text-[13px]">
@@ -59,16 +79,25 @@ const ApplicationPending = ({
           <ol className="flex flex-col gap-4 text-sm">
             <li>
               <p className="font-semibold text-ink">
-                ✓ Recebida • {formatDateTime(application.createdAt)}
+                ✓ {received?.type === "resubmitted" ? "Reenviada" : "Recebida"} •{" "}
+                {formatDateTime(receivedAt)}
               </p>
               <p className="text-[13px] text-ink-muted">
-                Dados registrados com sucesso.
+                {received?.note ?? "Dados registrados com sucesso."}
               </p>
             </li>
             <li>
-              <p className="font-semibold text-action">● Em análise</p>
+              {underReview ? (
+                <p className="font-semibold text-ink">
+                  ✓ Em análise • {formatDateTime(underReview.createdAt)}
+                </p>
+              ) : (
+                <p className="font-semibold text-action">● Em análise</p>
+              )}
               <p className="text-[13px] text-ink-muted">
-                Conferência de identificação e dos direitos de uso.
+                {underReview
+                  ? "A equipe começou a conferir identificação e direitos de uso."
+                  : "Aguardando a equipe começar a análise."}
               </p>
             </li>
             <li className="text-ink-muted">○ Resultado • aguardando análise</li>

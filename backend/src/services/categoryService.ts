@@ -8,7 +8,11 @@ export class CategoryService extends BaseService<Category> {
 
   public async getAll(): Promise<Category[]> {
     return this.model.findAll({
-      order: [["name", "ASC"]],
+      // Ordem de exibição (sort_order); nome só desempata.
+      order: [
+        ["sortOrder", "ASC"],
+        ["name", "ASC"],
+      ],
     });
   }
 }

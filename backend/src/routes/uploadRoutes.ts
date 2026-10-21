@@ -4,6 +4,7 @@ import { AuthMiddleware } from "../middlewares/authMiddleware";
 import { uploadLimiter } from "../middlewares/rateLimiters";
 import {
   modelUpload,
+  portfolioUpload,
   thumbnailUpload,
 } from "../middlewares/uploadMiddleware";
 
@@ -19,6 +20,14 @@ uploadRoutes.post(
   uploadLimiter,
   modelUpload,
   uploadController.uploadPrintFile,
+);
+
+// Quem pede para vender ainda não é vendedor: anexa o portfólio aqui.
+uploadRoutes.post(
+  "/portfolio",
+  uploadLimiter,
+  portfolioUpload,
+  uploadController.uploadPortfolio,
 );
 
 // As rotas abaixo são só de vendedores autorizados.

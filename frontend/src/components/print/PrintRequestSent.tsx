@@ -50,6 +50,17 @@ const PrintRequestSent = ({ request, onNew }: PrintRequestSentProps) => {
               {formatPrice(request.estimatedPriceCents)}
             </dd>
           </div>
+          {request.shippingCents > 0 && (
+            <div className="flex justify-between">
+              <dt className="text-ink-muted">
+                Frete
+                {request.shippingDays
+                  ? ` • até ${request.shippingDays} dias úteis`
+                  : ""}
+              </dt>
+              <dd className="text-ink">{formatPrice(request.shippingCents)}</dd>
+            </div>
+          )}
         </dl>
         <p className="text-[13px] whitespace-pre-line text-ink-muted">
           Entrega: {request.shippingAddress}

@@ -52,7 +52,7 @@ const ApplicationApproved = ({
           <section className={`${cardClass} flex flex-col gap-4`}>
             <h2 className="text-xl font-semibold text-ink">
               Resultado{" "}
-              {formatApplicationProtocol(application.id, application.createdAt)}
+              {formatApplicationProtocol(application)}
             </h2>
             <div>
               <Badge tone="success">Aprovada</Badge>

@@ -26,8 +26,7 @@ const HomePage = () => {
         <ProductSection
           title="Modelos digitais para imprimir"
           description="Uma seleção de arquivos 3D prontos para baixar e imprimir."
-          // TODO: backend sem "destaques"; usando os mais antigos
-          query={{ sort: "oldest", limit: 4 }}
+          query={{ sort: "popular", limit: 4 }}
           action={
             <Button
               variant="secondary"

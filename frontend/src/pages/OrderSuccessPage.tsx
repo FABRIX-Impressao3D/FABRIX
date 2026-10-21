@@ -141,6 +141,8 @@ const OrderSuccessPage = () => {
                 </span>
                 <span className="text-[15px] font-semibold text-ink">
                   Total pago: {formatPrice(order.totalPriceCents)}
+                  {order.discountCents > 0 &&
+                    ` (cupom ${order.coupon?.code}: − ${formatPrice(order.discountCents)})`}
                 </span>
               </div>
             </section>

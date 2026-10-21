@@ -12,7 +12,9 @@ export type ContentReport = {
   reason: ReportReason;
   details: string | null;
   status: ReportStatus;
-  reporter?: { id: string; name: string };
+  reporter?: { id: string; name: string   // Só na lista (GET /api/reports): resumo do conteúdo denunciado.
+  target?: ReportTarget | null;
+};
   reviewedBy: { id: string; name: string } | null;
   reviewedAt: string | null;
   resolutionNote: string | null;
@@ -40,6 +42,9 @@ export type AdminPrintRequest = {
   trackingCode: string | null;
   estimatedPriceCents: number;
   quotedPriceCents: number | null;
+  shippingCents: number;
+  shippingDays: number | null;
+  shippingRegion: string | null;
   operatorNote: string | null;
   paidAt: string | null;
   refundedAt: string | null;
@@ -155,4 +160,72 @@ export type PayoutSummaryRow = {
 export type AdminPayout = Payout & {
   sellerId: string;
   seller: { id: string; name: string; email: string } | null;
+};
+// Prioridade calculada no backend (vencido = alta; >= 75% do prazo = prazo).
+export type QueuePriority = "high" | "deadline" | "normal";
+
+type QueueItemMeta = {
+  priority: QueuePriority;
+  dueAt: string;
+  assignee: { id: string; name: string } | null;
+};
+
+export type QueueTargetType =
+  | "seller_application"
+  | "content_report"
+  | "print_request";
+
+// GET /api/admin/overview: totais calculados no banco e as 3 pendências mais
+// urgentes de cada fila (prioridade e depois o mais antigo).
+export type AdminOverviewData = {
+  applications: {
+    total: number;
+    items: (QueueItemMeta & {
+      id: string;
+      protocol: string | null;
+      storeName: string | null;
+      createdAt: string;
+      user: { id: string; name: string } | null;
+    })[];
+  };
+  reports: {
+    total: number;
+    items: (QueueItemMeta & {
+      id: string;
+      targetType: ContentReport["targetType"];
+      reason: ReportReason;
+      createdAt: string;
+    })[];
+  };
+  prints: {
+    byStatus: Record<string, number>;
+    items: (QueueItemMeta & {
+      id: string;
+      quantity: number;
+      createdAt: string;
+      digitalModel: { id: string; title: string } | null;
+    })[];
+  };
+  models: {
+    total: number;
+    items: {
+      id: string;
+      title: string;
+      createdAt: string;
+      seller: { id: string; name: string } | null;
+    }[];
+  };
+  users: { total: number; sellers: number; admins: number };
+};
+
+// GET /api/admin/activity: histórico de ações dos administradores.
+export type AdminActivity = {
+  id: string;
+  action: string;
+  summary: string;
+  actor: { id: string; name: string } | null;
+  targetType: string;
+  targetId: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
 };

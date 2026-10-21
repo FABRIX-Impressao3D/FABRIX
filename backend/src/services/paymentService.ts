@@ -161,9 +161,32 @@ export class PaymentService extends BaseService<Payment> {
         transaction,
       });
 
+      // Desconto do cupom: o Stripe recebe um cupom de uso único com o valor
+      // exato e os itens seguem com o preço cheio, então
+      // amount_total = soma dos itens - desconto = order.totalPriceCents.
+      const discountCoupon =
+        order.discountCents > 0
+          ? await stripe.coupons.create({
+              amount_off: order.discountCents,
+              currency: "brl",
+              duration: "once",
+              max_redemptions: 1,
+              name: "Cupom de desconto",
+              metadata: { orderId: order.id },
+            })
+          : null;
+
+      const allowCardInstallments =
+        env.stripe.installmentsEnabled &&
+        (env.stripe.paymentMethods as string[]).includes("card");
+
       const session = await stripe.checkout.sessions.create({
         mode: "payment",
         locale: "pt-BR",
+        ...(discountCoupon && { discounts: [{ coupon: discountCoupon.id }] }),
+        ...(allowCardInstallments && {
+          payment_method_options: { card: { installments: { enabled: true } } },
+        }),
         allowed_payment_method_types: env.stripe
           .paymentMethods as Stripe.Checkout.SessionCreateParams.AllowedPaymentMethodType[],
         // Preço do pedido (congelado no checkout), nunca o do cliente.

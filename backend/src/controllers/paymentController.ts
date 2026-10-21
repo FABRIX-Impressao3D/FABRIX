@@ -2,6 +2,7 @@ import { Response } from "express";
 import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import { Payment } from "../models/Payment";
+import { env } from "../config/env";
 import { PaymentService } from "../services/paymentService";
 import { requireUuid } from "../validation/input";
 
@@ -50,6 +51,17 @@ export class PaymentController {
     );
 
     return res.status(200).json({ data: result });
+  };
+
+  // O que o front pode prometer ao comprador (ex.: parcelamento no cartão).
+  public getOptions = async (_req: AuthenticatedRequest, res: Response) => {
+    return res.status(200).json({
+      data: {
+        installmentsEnabled:
+          env.stripe.installmentsEnabled &&
+          (env.stripe.paymentMethods as string[]).includes("card"),
+      },
+    });
   };
 
   public getPaymentByOrder = async (

@@ -7,9 +7,13 @@ import { serializeSellerDigitalModel } from "../serializers/digitalModelSerializ
 import { ModerationService } from "../services/moderationService";
 import {
   requireEnumValue,
+  requireIsoDate,
   requireTrimmedString,
   requireUuid,
 } from "../validation/input";
+import { AdminOverviewService } from "../services/adminOverviewService";
+import { AuditLogService } from "../services/auditLogService";
+import { QUEUE_TARGET_TYPES, QueueService } from "../services/queueService";
 import { PayoutService } from "../services/payoutService";
 import { PrintOperationsService } from "../services/printOperationsService";
 import { PrintRequest, PrintRequestStatus } from "../models/PrintRequest";
@@ -31,6 +35,9 @@ const USER_ROLES: AdminUserRole[] = ["buyer", "applicant", "seller", "admin"];
 export class AdminController {
   private readonly moderationService = new ModerationService();
   private readonly payoutService = new PayoutService();
+  private readonly adminOverviewService = new AdminOverviewService();
+  private readonly auditLogService = new AuditLogService();
+  private readonly queueService = new QueueService();
   private readonly printOperationsService = new PrintOperationsService();
   private readonly adminUserService = new AdminUserService();
 
@@ -82,6 +89,95 @@ export class AdminController {
         : null,
     };
   }
+
+  // Números agregados do painel (uma chamada no lugar de ~10 listas).
+  public overview = async (_req: AuthenticatedRequest, res: Response) => {
+    return res
+      .status(200)
+      .json({ data: await this.adminOverviewService.getOverview() });
+  };
+
+  // Atividade recente: histórico de ações dos administradores.
+  public listActivity = async (req: AuthenticatedRequest, res: Response) => {
+    const text = (value: unknown, label: string, max = 60) => {
+      if (value === undefined || value === "") return undefined;
+      if (typeof value !== "string" || value.length > max) {
+        throw new AppError(`${label} inválido.`, 400);
+      }
+      return value;
+    };
+    const id = (value: unknown, label: string) =>
+      value === undefined || value === ""
+        ? undefined
+        : requireUuid(value, `${label} inválido.`);
+    const date = (value: unknown, label: string) =>
+      value === undefined || value === ""
+        ? undefined
+        : requireIsoDate(value, `${label} inválida. Use o formato ISO 8601.`);
+
+    const result = await this.auditLogService.list({
+      page: this.parsePositiveInt(req.query.page, 1, 100000),
+      limit: this.parsePositiveInt(req.query.limit, 20, 100),
+      action: text(req.query.action, "Ação"),
+      targetType: text(req.query.targetType, "Tipo de alvo", 40),
+      targetId: id(req.query.targetId, "Alvo"),
+      actorId: id(req.query.actorId, "Autor"),
+      from: date(req.query.from, "Data inicial"),
+      to: date(req.query.to, "Data final"),
+    });
+
+    return res.status(200).json({
+      data: result.items.map((entry) => {
+        const actor = entry.get("actor") as User | undefined;
+
+        return {
+          id: entry.id,
+          action: entry.action,
+          summary: entry.summary,
+          actor: actor ? { id: actor.id, name: actor.name } : null,
+          targetType: entry.targetType,
+          targetId: entry.targetId,
+          metadata: entry.metadata,
+          createdAt: entry.createdAt,
+        };
+      }),
+      pagination: result.pagination,
+    });
+  };
+
+  // Atribui, reatribui ou libera (assigneeId null) um item das filas.
+  public assignQueueItem = async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.userId) {
+      throw new AppError("Usuário não autenticado.", 401);
+    }
+
+    const targetType = requireEnumValue(
+      req.params.targetType,
+      QUEUE_TARGET_TYPES,
+      "Tipo de fila inválido.",
+    );
+    const targetId = requireUuid(req.params.targetId, "Identificador inválido.");
+
+    const raw = (req.body ?? {}).assigneeId;
+    let assigneeId: string | null;
+
+    if (raw === null) {
+      assigneeId = null;
+    } else if (raw === "me") {
+      assigneeId = req.userId;
+    } else {
+      assigneeId = requireUuid(raw, "Responsável inválido. Use um id, \"me\" ou null.");
+    }
+
+    const result = await this.queueService.assign({
+      targetType,
+      targetId,
+      assigneeId,
+      actorId: req.userId,
+    });
+
+    return res.status(200).json({ data: result });
+  };
 
   public listModels = async (req: AuthenticatedRequest, res: Response) => {
     const status =
@@ -348,6 +444,15 @@ export class AdminController {
       quantity: request.quantity,
       notes: request.notes,
       shippingAddress: request.shippingAddress,
+      shippingTo: request.shippingTo,
+      shippingCents: request.shippingCents,
+      shippingDays: request.shippingDays,
+      shippingRegion: request.shippingRegion,
+      analysis: request.analysis,
+      scalePercent: Number(request.scalePercent),
+      finalSizeMm: request.finalSizeMm,
+      volumeCm3:
+        request.volumeCm3 === null ? null : Number(request.volumeCm3),
       trackingCode: request.trackingCode,
       estimatedPriceCents: request.estimatedPriceCents,
       quotedPriceCents: request.quotedPriceCents,

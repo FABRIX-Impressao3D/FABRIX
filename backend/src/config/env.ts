@@ -232,6 +232,40 @@ export const env = {
     ),
   },
 
+  // Validar cupom: limite por usuário contra adivinhação de códigos.
+  couponValidateRateLimit: {
+    max: getPositiveInteger("COUPON_VALIDATE_RATE_LIMIT", 20),
+    windowMinutes: getPositiveInteger("COUPON_VALIDATE_RATE_WINDOW_MINUTES", 15),
+  },
+
+  // Prazo de atendimento (horas) das filas do admin: define a prioridade
+  // (vencido = alta; a partir de 75% do prazo = "prazo").
+  queueSla: {
+    applicationHours: getPositiveInteger("QUEUE_SLA_APPLICATION_HOURS", 48),
+    reportHours: getPositiveInteger("QUEUE_SLA_REPORT_HOURS", 24),
+    printHours: getPositiveInteger("QUEUE_SLA_PRINT_HOURS", 24),
+  },
+
+  // Consulta de CEP (usa um serviço externo): limite por usuário.
+  cepLookupRateLimit: {
+    max: getPositiveInteger("CEP_LOOKUP_RATE_LIMIT", 30),
+    windowMinutes: getPositiveInteger("CEP_LOOKUP_RATE_WINDOW_MINUTES", 15),
+  },
+
+  // Limites por IP da newsletter: inscrição (manda e-mail) e confirmar/cancelar.
+  newsletterRateLimit: {
+    subscribeMax: getPositiveInteger("NEWSLETTER_SUBSCRIBE_RATE_LIMIT", 5),
+    subscribeWindowMinutes: getPositiveInteger(
+      "NEWSLETTER_SUBSCRIBE_RATE_WINDOW_MINUTES",
+      60,
+    ),
+    actionMax: getPositiveInteger("NEWSLETTER_ACTION_RATE_LIMIT", 20),
+    actionWindowMinutes: getPositiveInteger(
+      "NEWSLETTER_ACTION_RATE_WINDOW_MINUTES",
+      15,
+    ),
+  },
+
   // E-mail transacional. Sem SMTP_HOST nada é enviado: o conteúdo é só
   // registrado no log (útil em desenvolvimento).
   mail: {
@@ -247,6 +281,15 @@ export const env = {
     secretKey: getRequiredEnv("STRIPE_SECRET_KEY"),
     webhookSecret: getRequiredEnv("STRIPE_WEBHOOK_SECRET"),
     paymentMethods: getStripePaymentMethods(),
+    // Parcelamento do cartão no Checkout. Exige ativação na conta Stripe.
+    installmentsEnabled: getBoolean("STRIPE_INSTALLMENTS_ENABLED", false),
+  },
+
+  // Área útil da impressora (mm): o modelo, já escalado, precisa caber nela.
+  print: {
+    bedXMm: getPositiveInteger("PRINT_BED_X_MM", 220),
+    bedYMm: getPositiveInteger("PRINT_BED_Y_MM", 220),
+    bedZMm: getPositiveInteger("PRINT_BED_Z_MM", 250),
   },
 
   database: {

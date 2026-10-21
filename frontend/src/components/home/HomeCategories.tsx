@@ -8,11 +8,10 @@ import colecionaveis from "../../assets/home/colecionaveis.jpg";
 
 type HomeCategory = { name: string; image: string; slug?: string };
 
-// TODO: o seeder ainda não tem a categoria "Iluminação" (pendência de backend)
 const homeCategories: HomeCategory[] = [
   { name: "Decoração", image: decoracao, slug: "casa-decoracao" },
   { name: "Organização", image: organizacao, slug: "organizacao" },
-  { name: "Iluminação", image: iluminacao },
+  { name: "Iluminação", image: iluminacao, slug: "iluminacao" },
   { name: "Colecionáveis", image: colecionaveis, slug: "miniaturas" },
 ];
 

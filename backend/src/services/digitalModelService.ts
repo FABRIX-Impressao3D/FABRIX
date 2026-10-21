@@ -5,7 +5,7 @@ import { Category } from "../models/Category";
 import { DigitalModelCategory } from "../models/DigitalModelCategory";
 import { BaseService } from "./baseService";
 import { sequelize } from "../config/database";
-import { Op, Transaction } from "sequelize";
+import { Op, Order, Transaction } from "sequelize";
 import { UploadService } from "./uploadService";
 import { storageProvider } from "../providers/StorageProvider/implementations/S3StorageProvider";
 
@@ -35,7 +35,7 @@ export interface CatalogQuery {
   sellerId?: string;
   minPrice?: number;
   maxPrice?: number;
-  sort?: "price_asc" | "price_desc" | "newest" | "oldest";
+  sort?: "price_asc" | "price_desc" | "newest" | "oldest" | "popular";
   page?: number;
   limit?: number;
 }
@@ -257,7 +257,7 @@ export class DigitalModelService extends BaseService<DigitalModel> {
       };
     }
 
-    let order: [string, string][];
+    let order: Order;
 
     switch (query.sort) {
       case "price_asc":
@@ -268,6 +268,19 @@ export class DigitalModelService extends BaseService<DigitalModel> {
         break;
       case "oldest":
         order = [["createdAt", "ASC"]];
+        break;
+      case "popular":
+        // Mais curtidos primeiro; empate pelos mais recentes. Subquery
+        // correlacionada (usa o índice de model_likes.digital_model_id).
+        order = [
+          [
+            sequelize.literal(
+              '(SELECT COUNT(*) FROM model_likes ml WHERE ml.digital_model_id = "DigitalModel"."id")',
+            ),
+            "DESC",
+          ],
+          ["createdAt", "DESC"],
+        ];
         break;
       case "newest":
       default:

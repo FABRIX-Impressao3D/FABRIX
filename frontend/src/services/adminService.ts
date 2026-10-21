@@ -2,6 +2,9 @@ import api from "../lib/api";
 import type { PagedResult } from "../hooks/usePagedResource";
 import type { User } from "../types/auth";
 import type {
+  AdminActivity,
+  AdminOverviewData,
+  QueueTargetType,
   AdminModel,
   AdminPayout,
   AdminPrintRequest,
@@ -55,9 +58,23 @@ export const listReports = async (
   return toPaged(data);
 };
 
-export const listUsers = async (signal?: AbortSignal): Promise<User[]> => {
-  const { data } = await api.get<{ data: User[] }>("/users/all", { signal });
-  return data.data;
+export type UserListQuery = {
+  page: number;
+  limit: number;
+  search?: string;
+  role?: "seller" | "admin" | "customer";
+  sort?: "newest" | "oldest" | "name";
+};
+
+export const listUsers = async (
+  { page, limit, search, role, sort }: UserListQuery,
+  signal?: AbortSignal,
+): Promise<PagedResult<User>> => {
+  const { data } = await api.get<Paged<User>>("/users/all", {
+    params: { page, limit, search: search || undefined, role, sort },
+    signal,
+  });
+  return toPaged(data);
 };
 
 export const listAdminPrintRequests = async (
@@ -279,4 +296,47 @@ export const createPayout = async (body: {
   note: string | null;
 }) => {
   await api.post("/admin/payouts", body);
+};
+
+export const getAdminOverview = async (
+  signal?: AbortSignal,
+): Promise<AdminOverviewData> => {
+  const { data } = await api.get<{ data: AdminOverviewData }>(
+    "/admin/overview",
+    { signal },
+  );
+  return data.data;
+};
+
+export type ActivityQuery = {
+  page: number;
+  limit: number;
+  action?: string;
+  targetType?: string;
+  targetId?: string;
+  actorId?: string;
+  from?: string;
+  to?: string;
+};
+
+export const listActivity = async (
+  { page, limit, ...filters }: ActivityQuery,
+  signal?: AbortSignal,
+): Promise<PagedResult<AdminActivity>> => {
+  const { data } = await api.get<Paged<AdminActivity>>("/admin/activity", {
+    params: { page, limit, ...filters },
+    signal,
+  });
+  return toPaged(data);
+};
+
+// assigneeId: id de um administrador, "me" (assumir) ou null (liberar).
+export const assignQueueItem = async (
+  targetType: QueueTargetType,
+  targetId: string,
+  assigneeId: string | "me" | null,
+): Promise<void> => {
+  await api.put(`/admin/queue-assignments/${targetType}/${targetId}`, {
+    assigneeId,
+  });
 };

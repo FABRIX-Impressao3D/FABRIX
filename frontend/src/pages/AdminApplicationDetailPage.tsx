@@ -66,10 +66,7 @@ const AdminApplicationDetailPage = () => {
   }
 
   const status = applicationStatusInfo[application.status];
-  const protocol = formatApplicationProtocol(
-    application.id,
-    application.createdAt,
-  );
+  const protocol = formatApplicationProtocol(application);
   const history = (all ?? []).filter(
     (item) => item.userId === application.userId,
   );
@@ -173,7 +170,7 @@ const AdminApplicationDetailPage = () => {
                 >
                   <p className="text-ink">
                     <span className="font-semibold">
-                      {formatApplicationProtocol(item.id, item.createdAt)}
+                      {formatApplicationProtocol(item)}
                     </span>
                     {" • "}
                     {formatDateTime(item.createdAt)} •{" "}

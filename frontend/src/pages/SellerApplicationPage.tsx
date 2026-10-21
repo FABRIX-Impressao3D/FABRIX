@@ -35,7 +35,8 @@ const SellerApplicationPage = () => {
   const { user, updateUser } = useAuth();
   const { applications, loading, error, refresh } = useMyApplications();
 
-  const latest = applications?.[0];
+  const latest = applications?.find(({ status }) => status !== "draft");
+  const draft = applications?.find(({ status }) => status === "draft");
   const isSeller = Boolean(user?.sellerAuthorized);
   const approved = isSeller || latest?.status === "approved";
 
@@ -112,6 +113,7 @@ const SellerApplicationPage = () => {
 
               <div className="grid grid-cols-[1fr_380px] items-start gap-6">
                 <ApplicationForm
+                  initial={draft}
                   submitLabel="Enviar solicitação"
                   onSubmitted={refresh}
                 />
@@ -131,7 +133,11 @@ const SellerApplicationPage = () => {
           )}
 
           {view === "rejected" && latest && (
-            <ApplicationRejected application={latest} onResubmitted={refresh} />
+            <ApplicationRejected
+              application={latest}
+              draft={draft}
+              onResubmitted={refresh}
+            />
           )}
         </>
       )}
