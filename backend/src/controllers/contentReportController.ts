@@ -164,6 +164,20 @@ export class ContentReportController {
     });
   };
 
+  public getReport = async (req: AuthenticatedRequest, res: Response) => {
+    const reportId = requireUuid(
+      req.params.id,
+      "Identificador da denúncia inválido.",
+    );
+
+    const { report, target } =
+      await this.contentReportService.getById(reportId);
+
+    return res.status(200).json({
+      data: { ...this.serialize(report), target },
+    });
+  };
+
   public review = async (req: AuthenticatedRequest, res: Response) => {
     const reportId = requireUuid(
       req.params.id,

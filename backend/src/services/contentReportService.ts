@@ -155,6 +155,85 @@ export class ContentReportService {
     };
   }
 
+  public async getById(reportId: string) {
+    const report = await ContentReport.findByPk(reportId, {
+      include: [
+        { model: User, as: "reporter", attributes: ["id", "name"] },
+        { model: User, as: "reviewedBy", attributes: ["id", "name"] },
+      ],
+    });
+
+    if (!report) {
+      throw new AppError("Denúncia não encontrada.", 404);
+    }
+
+    return { report, target: await this.getTargetSummary(report) };
+  }
+
+  private summarizeModel(model: DigitalModel) {
+    const seller = model.get("seller") as User | undefined;
+
+    return {
+      id: model.id,
+      title: model.title,
+      status: model.status,
+      thumbnailUrl: model.thumbnailUrl,
+      seller: seller ? { id: seller.id, name: seller.name } : null,
+    };
+  }
+
+  // Resumo do conteúdo denunciado para a análise. Se o conteúdo não existe
+  // mais, volta null e a denúncia continua analisável.
+  private async getTargetSummary(report: ContentReport) {
+    if (report.targetType === "comment") {
+      const comment = await ModelComment.findByPk(report.targetId, {
+        include: [
+          { model: User, as: "author", attributes: ["id", "name"] },
+          {
+            model: DigitalModel,
+            as: "digitalModel",
+            attributes: ["id", "title", "status", "thumbnailUrl", "sellerId"],
+            include: [
+              { model: User, as: "seller", attributes: ["id", "name"] },
+            ],
+          },
+        ],
+      });
+
+      if (!comment) {
+        return null;
+      }
+
+      const author = comment.get("author") as User | undefined;
+      const digitalModel = comment.get("digitalModel") as
+        | DigitalModel
+        | undefined;
+
+      return {
+        type: "comment" as const,
+        id: comment.id,
+        body: comment.body,
+        status: comment.status,
+        createdAt: comment.createdAt,
+        author: author ? { id: author.id, name: author.name } : null,
+        digitalModel: digitalModel ? this.summarizeModel(digitalModel) : null,
+      };
+    }
+
+    if (report.targetType === "model") {
+      const model = await DigitalModel.findByPk(report.targetId, {
+        attributes: ["id", "title", "status", "thumbnailUrl", "sellerId"],
+        include: [{ model: User, as: "seller", attributes: ["id", "name"] }],
+      });
+
+      return model
+        ? { type: "model" as const, ...this.summarizeModel(model) }
+        : null;
+    }
+
+    return null;
+  }
+
   // "reviewed" = denúncia procedente. Por padrão o comentário é ocultado na
   // mesma transação (hideContent = false só registra a análise).
   public async review(

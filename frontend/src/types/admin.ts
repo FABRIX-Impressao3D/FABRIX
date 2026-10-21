@@ -1,6 +1,6 @@
 import type { ReportReason } from "./social";
 import type { PrintMaterial, PrintRequestStatus } from "./print";
-import type { SellerModel } from "./seller";
+import type { ModelStatus, SellerModel } from "./seller";
 
 export type ReportStatus = "pending" | "reviewed" | "dismissed";
 
@@ -53,4 +53,35 @@ export type AdminModel = Omit<SellerModel, "seller"> & {
     email: string;
     sellerAuthorized: boolean;
   } | null;
+};
+
+export type ReportCommentStatus = "active" | "hidden" | "deleted";
+
+export type ReportTargetModel = {
+  id: string;
+  title: string;
+  status: ModelStatus;
+  thumbnailUrl: string | null;
+  seller: { id: string; name: string } | null;
+};
+
+export type ReportTarget =
+  | {
+      type: "comment";
+      id: string;
+      body: string;
+      status: ReportCommentStatus;
+      createdAt: string;
+      author: { id: string; name: string } | null;
+      digitalModel: ReportTargetModel | null;
+    }
+  | ({ type: "model" } & ReportTargetModel);
+
+export type ContentReportDetail = ContentReport & {
+  target: ReportTarget | null;
+};
+
+export type ReportReviewResult = ContentReport & {
+  contentHidden: boolean;
+  relatedReportsResolved: number;
 };

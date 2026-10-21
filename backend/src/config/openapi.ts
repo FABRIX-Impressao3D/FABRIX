@@ -139,7 +139,7 @@ export const openApiSpec = {
                     type: "boolean",
                     default: true,
                     description:
-                      "\"Manter conectado\". true: sessão de JWT_REFRESH_TOKEN_TTL_DAYS dias (padrão 30). false: sessão curta de JWT_REFRESH_TOKEN_SHORT_TTL_HOURS horas (padrão 24). A renovação mantém a duração escolhida.",
+                      '"Manter conectado". true: sessão de JWT_REFRESH_TOKEN_TTL_DAYS dias (padrão 30). false: sessão curta de JWT_REFRESH_TOKEN_SHORT_TTL_HOURS horas (padrão 24). A renovação mantém a duração escolhida.',
                   },
                 },
               },
@@ -215,7 +215,10 @@ export const openApiSpec = {
               },
             },
           },
-          429: { description: "Muitos pedidos por IP (PASSWORD_FORGOT_RATE_LIMIT por PASSWORD_FORGOT_RATE_WINDOW_MINUTES; padrão 5 por hora)" },
+          429: {
+            description:
+              "Muitos pedidos por IP (PASSWORD_FORGOT_RATE_LIMIT por PASSWORD_FORGOT_RATE_WINDOW_MINUTES; padrão 5 por hora)",
+          },
         },
       },
     },
@@ -255,7 +258,10 @@ export const openApiSpec = {
               },
             },
           },
-          429: { description: "Muitas tentativas por IP (PASSWORD_RESET_RATE_LIMIT por PASSWORD_RESET_RATE_WINDOW_MINUTES; padrão 10 a cada 15 minutos)" },
+          429: {
+            description:
+              "Muitas tentativas por IP (PASSWORD_RESET_RATE_LIMIT por PASSWORD_RESET_RATE_WINDOW_MINUTES; padrão 10 a cada 15 minutos)",
+          },
         },
       },
     },
@@ -1040,8 +1046,7 @@ export const openApiSpec = {
           400: { description: "Comentário inválido" },
           401: { description: "Token ausente ou inválido" },
           403: {
-            description:
-              "Existe bloqueio entre o autor e o criador do modelo",
+            description: "Existe bloqueio entre o autor e o criador do modelo",
           },
           404: { description: "Modelo não encontrado" },
         },
@@ -1288,8 +1293,7 @@ export const openApiSpec = {
         responses: {
           201: { description: "Denúncia criada" },
           400: {
-            description:
-              "Denúncia do próprio modelo",
+            description: "Denúncia do próprio modelo",
           },
           401: { description: "Token ausente ou inválido" },
           409: { description: "Modelo já denunciado pelo usuário" },
@@ -1326,6 +1330,29 @@ export const openApiSpec = {
         responses: {
           200: { description: "Denúncias encontradas" },
           403: { description: "Apenas administradores" },
+        },
+      },
+    },
+
+    "/api/reports/{id}": {
+      get: {
+        tags: ["Safety"],
+        summary: "Detalha uma denúncia com o resumo do conteúdo denunciado",
+        description:
+          "target traz o comentário (texto, autor, modelo) ou o modelo (título, status, vendedor). É null quando o conteúdo não existe mais.",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Denúncia encontrada" },
+          403: { description: "Apenas administradores" },
+          404: { description: "Denúncia não encontrada" },
         },
       },
     },

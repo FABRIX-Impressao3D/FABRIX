@@ -5,6 +5,8 @@ import type {
   AdminModel,
   AdminPrintRequest,
   ContentReport,
+  ContentReportDetail,
+  ReportReviewResult,
   ReportStatus,
 } from "../types/admin";
 import type { PrintRequestStatus } from "../types/print";
@@ -157,4 +159,34 @@ export const deliverPrint = async (id: string) => {
 
 export const adminCancelPrint = async (id: string, reason: string) => {
   await api.patch(`/admin/print-requests/${id}/cancel`, { reason });
+};
+
+export const getReport = async (
+  id: string,
+  signal?: AbortSignal,
+): Promise<ContentReportDetail> => {
+  const { data } = await api.get<{ data: ContentReportDetail }>(
+    `/reports/${id}`,
+    { signal },
+  );
+  return data.data;
+};
+
+export const reviewReport = async (
+  id: string,
+  body: {
+    status: Exclude<ReportStatus, "pending">;
+    resolutionNote: string;
+    hideContent: boolean;
+  },
+): Promise<ReportReviewResult> => {
+  const { data } = await api.patch<{ data: ReportReviewResult }>(
+    `/reports/${id}/review`,
+    body,
+  );
+  return data.data;
+};
+
+export const suspendModel = async (id: string, reason: string) => {
+  await api.patch(`/admin/digital-models/${id}/suspend`, { reason });
 };
