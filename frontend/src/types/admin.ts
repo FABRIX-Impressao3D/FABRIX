@@ -1,6 +1,7 @@
 import type { ReportReason } from "./social";
 import type { PrintMaterial, PrintRequestStatus } from "./print";
 import type { ModelStatus, SellerModel } from "./seller";
+import type { ApplicationStatus } from "./sellerApplication";
 
 export type ReportStatus = "pending" | "reviewed" | "dismissed";
 
@@ -84,4 +85,59 @@ export type ContentReportDetail = ContentReport & {
 export type ReportReviewResult = ContentReport & {
   contentHidden: boolean;
   relatedReportsResolved: number;
+};
+
+export type AdminUserRole = "buyer" | "applicant" | "seller" | "admin";
+
+export type AdminUser = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  sellerAuthorized: boolean;
+  isAdmin: boolean;
+  createdAt: string;
+  hasPendingApplication: boolean;
+  hasApprovedApplication: boolean;
+};
+
+export type ModerationEventType =
+  | "seller_revoked"
+  | "seller_restored"
+  | "model_approved"
+  | "model_rejected"
+  | "model_suspended"
+  | "model_restored"
+  | "comment_hidden";
+
+export type ModerationEvent = {
+  id: string;
+  type: ModerationEventType;
+  data: { title?: string; reason?: string | null };
+  actor: { id: string; name: string } | null;
+  createdAt: string;
+};
+
+export type AdminUserDetail = AdminUser & {
+  sellerApplication: {
+    id: string;
+    storeName: string;
+    status: ApplicationStatus;
+    createdAt: string;
+  } | null;
+  recentModels: {
+    id: string;
+    title: string;
+    status: ModelStatus;
+    createdAt: string;
+  }[];
+  modelCounts: Partial<Record<ModelStatus, number>>;
+  activity: {
+    paidOrders: number;
+    printRequests: number;
+    reportsMade: number;
+    reportsReceived: number;
+    hiddenComments: number;
+  };
+  moderationHistory: ModerationEvent[];
 };

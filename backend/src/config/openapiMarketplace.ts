@@ -1438,6 +1438,51 @@ export const marketplacePaths = {
     },
   },
 
+  // ----- Admin: usuários -----
+  "/api/admin/users": {
+    get: {
+      tags: ["Admin"],
+      summary: "Lista usuários com busca e filtro de papel",
+      description:
+        "q busca em nome e e-mail. role: buyer (sem papel extra), applicant (solicitação pendente), seller, admin. Cada item traz hasPendingApplication e hasApprovedApplication.",
+      security: bearer,
+      parameters: [
+        { name: "q", in: "query", schema: { type: "string", maxLength: 100 } },
+        {
+          name: "role",
+          in: "query",
+          schema: {
+            type: "string",
+            enum: ["buyer", "applicant", "seller", "admin"],
+          },
+        },
+        ...pageParams,
+      ],
+      responses: {
+        200: ok("Usuários", paginated({ type: "object" })),
+        400: invalid,
+        401: unauthorized,
+        403: forbiddenAdmin,
+      },
+    },
+  },
+  "/api/admin/users/{userId}": {
+    get: {
+      tags: ["Admin"],
+      summary: "Detalhe de um usuário para moderação",
+      description:
+        "Inclui a solicitação de vendedor mais recente, os 5 modelos mais novos, contagens de atividade e o histórico de moderação (notificações recebidas).",
+      security: bearer,
+      parameters: [pathParam("userId")],
+      responses: {
+        200: ok("Usuário", data({ type: "object" })),
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Usuário"),
+      },
+    },
+  },
+
   // ----- Admin: papel de vendedor -----
   "/api/admin/sellers/{userId}/revoke": {
     patch: {

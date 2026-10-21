@@ -41,6 +41,8 @@ import AdminPrintRequestsPage from "../pages/AdminPrintRequestsPage";
 import AdminPrintRequestDetailPage from "../pages/AdminPrintRequestDetailPage";
 import AdminReportsPage from "../pages/AdminReportsPage";
 import AdminReportDetailPage from "../pages/AdminReportDetailPage";
+import AdminUsersPage from "../pages/AdminUsersPage";
+import AdminUserDetailPage from "../pages/AdminUserDetailPage";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -276,6 +278,27 @@ export const router = createBrowserRouter([
                         { label: "Administração", to: "/admin" },
                         { label: "Denúncias", to: "/admin/denuncias" },
                         { label: "Análise" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/usuarios",
+                    element: <AdminUsersPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Usuários" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/usuarios/:id",
+                    element: <AdminUserDetailPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Usuários", to: "/admin/usuarios" },
+                        { label: "Detalhe" },
                       ],
                     },
                   },

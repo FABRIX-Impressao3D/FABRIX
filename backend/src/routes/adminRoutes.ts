@@ -16,6 +16,10 @@ adminRoutes.patch("/digital-models/:id/reject", adminController.rejectModel);
 adminRoutes.patch("/digital-models/:id/suspend", adminController.suspendModel);
 adminRoutes.patch("/digital-models/:id/restore", adminController.restoreModel);
 
+// Usuários
+adminRoutes.get("/users", adminController.listUsers);
+adminRoutes.get("/users/:userId", adminController.getUser);
+
 // Papel de vendedor
 adminRoutes.patch("/sellers/:userId/revoke", adminController.revokeSeller);
 adminRoutes.patch("/sellers/:userId/restore", adminController.restoreSeller);
@@ -28,8 +32,14 @@ adminRoutes.post("/payouts", adminController.createPayout);
 // Impressão 3D (a operação é feita por administradores)
 adminRoutes.get("/print-requests", adminController.listPrintRequests);
 adminRoutes.get("/print-requests/:id", adminController.getPrintRequest);
-adminRoutes.get("/print-requests/:id/file", adminController.getPrintRequestFile);
-adminRoutes.patch("/print-requests/:id/quote", adminController.quotePrintRequest);
+adminRoutes.get(
+  "/print-requests/:id/file",
+  adminController.getPrintRequestFile,
+);
+adminRoutes.patch(
+  "/print-requests/:id/quote",
+  adminController.quotePrintRequest,
+);
 adminRoutes.patch(
   "/print-requests/:id/start-production",
   adminController.startPrintProduction,
@@ -39,6 +49,9 @@ adminRoutes.patch(
   "/print-requests/:id/deliver",
   adminController.deliverPrintRequest,
 );
-adminRoutes.patch("/print-requests/:id/cancel", adminController.cancelPrintRequest);
+adminRoutes.patch(
+  "/print-requests/:id/cancel",
+  adminController.cancelPrintRequest,
+);
 
 export { adminRoutes };

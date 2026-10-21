@@ -4,6 +4,9 @@ import type { User } from "../types/auth";
 import type {
   AdminModel,
   AdminPrintRequest,
+  AdminUser,
+  AdminUserDetail,
+  AdminUserRole,
   ContentReport,
   ContentReportDetail,
   ReportReviewResult,
@@ -189,4 +192,39 @@ export const reviewReport = async (
 
 export const suspendModel = async (id: string, reason: string) => {
   await api.patch(`/admin/digital-models/${id}/suspend`, { reason });
+};
+
+export const listAdminUsers = async (
+  filters: {
+    q: string;
+    role: AdminUserRole | undefined;
+    page: number;
+    limit: number;
+  },
+  signal?: AbortSignal,
+): Promise<PagedResult<AdminUser>> => {
+  const { data } = await api.get<Paged<AdminUser>>("/admin/users", {
+    params: { ...filters, q: filters.q || undefined },
+    signal,
+  });
+  return toPaged(data);
+};
+
+export const getAdminUser = async (
+  id: string,
+  signal?: AbortSignal,
+): Promise<AdminUserDetail> => {
+  const { data } = await api.get<{ data: AdminUserDetail }>(
+    `/admin/users/${id}`,
+    { signal },
+  );
+  return data.data;
+};
+
+export const revokeSeller = async (userId: string, reason: string) => {
+  await api.patch(`/admin/sellers/${userId}/revoke`, { reason });
+};
+
+export const restoreSeller = async (userId: string) => {
+  await api.patch(`/admin/sellers/${userId}/restore`);
 };
