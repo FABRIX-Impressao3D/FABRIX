@@ -4,6 +4,7 @@ import type { User } from "../types/auth";
 import type {
   AdminActivity,
   AdminOverviewData,
+  QueueTargetType,
   AdminModel,
   AdminPayout,
   AdminPrintRequest,
@@ -327,4 +328,15 @@ export const listActivity = async (
     signal,
   });
   return toPaged(data);
+};
+
+// assigneeId: id de um administrador, "me" (assumir) ou null (liberar).
+export const assignQueueItem = async (
+  targetType: QueueTargetType,
+  targetId: string,
+  assigneeId: string | "me" | null,
+): Promise<void> => {
+  await api.put(`/admin/queue-assignments/${targetType}/${targetId}`, {
+    assigneeId,
+  });
 };

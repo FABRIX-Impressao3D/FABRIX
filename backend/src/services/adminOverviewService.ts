@@ -4,6 +4,13 @@ import { DigitalModel } from "../models/DigitalModel";
 import { PrintRequest, PrintRequestStatus } from "../models/PrintRequest";
 import { SellerApplication } from "../models/SellerApplication";
 import { User } from "../models/User";
+import {
+  dueAt,
+  priorityAttribute,
+  priorityOrder,
+  QueueService,
+  type QueuePriority,
+} from "./queueService";
 
 const QUEUE_SIZE = 3;
 
@@ -37,9 +44,17 @@ export class AdminOverviewService {
       SellerApplication.count({ where: { status: "pending" } }),
       SellerApplication.findAll({
         where: { status: "pending" },
-        attributes: ["id", "protocol", "storeName", "submittedAt", "createdAt"],
+        attributes: [
+          "id",
+          "protocol",
+          "storeName",
+          "submittedAt",
+          "createdAt",
+          priorityAttribute("seller_application"),
+        ],
         include: [{ model: User, as: "user", attributes: ["id", "name"] }],
         order: [
+          priorityOrder("seller_application"),
           ["submittedAt", "ASC"],
           ["createdAt", "ASC"],
         ],
@@ -48,8 +63,14 @@ export class AdminOverviewService {
       ContentReport.count({ where: { status: "pending" } }),
       ContentReport.findAll({
         where: { status: "pending" },
-        attributes: ["id", "targetType", "reason", "createdAt"],
-        order: [["createdAt", "ASC"]],
+        attributes: [
+          "id",
+          "targetType",
+          "reason",
+          "createdAt",
+          priorityAttribute("content_report"),
+        ],
+        order: [priorityOrder("content_report"), ["createdAt", "ASC"]],
         limit: QUEUE_SIZE,
       }),
       PrintRequest.findAll({
@@ -59,11 +80,16 @@ export class AdminOverviewService {
       }) as unknown as Promise<{ status: PrintRequestStatus; total: string }[]>,
       PrintRequest.findAll({
         where: { status: "requested" },
-        attributes: ["id", "quantity", "createdAt"],
+        attributes: [
+          "id",
+          "quantity",
+          "createdAt",
+          priorityAttribute("print_request"),
+        ],
         include: [
           { model: DigitalModel, as: "digitalModel", attributes: ["id", "title"] },
         ],
-        order: [["createdAt", "ASC"]],
+        order: [priorityOrder("print_request"), ["createdAt", "ASC"]],
         limit: QUEUE_SIZE,
       }),
       DigitalModel.count({ where: { status: "pending_review" } }),
@@ -78,6 +104,26 @@ export class AdminOverviewService {
       User.count({ where: { sellerAuthorized: true } }),
       User.count({ where: { isAdmin: true } }),
     ]);
+
+    const queueService = new QueueService();
+    const [applicationAssignees, reportAssignees, printAssignees] =
+      await Promise.all([
+        queueService.attachAssignees(
+          "seller_application",
+          applicationItems.map((item) => item.id),
+        ),
+        queueService.attachAssignees(
+          "content_report",
+          reportItems.map((item) => item.id),
+        ),
+        queueService.attachAssignees(
+          "print_request",
+          printItems.map((item) => item.id),
+        ),
+      ]);
+
+    const priorityOf = (item: { get: (key: string) => unknown }) =>
+      item.get("priority") as QueuePriority;
 
     // Todos os status aparecem, mesmo sem pedidos (zero).
     const byStatus = Object.fromEntries(
@@ -98,6 +144,12 @@ export class AdminOverviewService {
             protocol: application.protocol,
             storeName: application.storeName,
             createdAt: application.submittedAt ?? application.createdAt,
+            priority: priorityOf(application),
+            dueAt: dueAt(
+              "seller_application",
+              application.submittedAt ?? application.createdAt,
+            ),
+            assignee: applicationAssignees.get(application.id) ?? null,
             user: user ? { id: user.id, name: user.name } : null,
           };
         }),
@@ -109,6 +161,9 @@ export class AdminOverviewService {
           targetType: report.targetType,
           reason: report.reason,
           createdAt: report.createdAt,
+          priority: priorityOf(report),
+          dueAt: dueAt("content_report", report.createdAt),
+          assignee: reportAssignees.get(report.id) ?? null,
         })),
       },
       prints: {
@@ -122,6 +177,9 @@ export class AdminOverviewService {
             id: request.id,
             quantity: request.quantity,
             createdAt: request.createdAt,
+            priority: priorityOf(request),
+            dueAt: dueAt("print_request", request.createdAt),
+            assignee: printAssignees.get(request.id) ?? null,
             digitalModel: digitalModel
               ? { id: digitalModel.id, title: digitalModel.title }
               : null,

@@ -13,6 +13,7 @@ import {
 } from "../validation/input";
 import { AdminOverviewService } from "../services/adminOverviewService";
 import { AuditLogService } from "../services/auditLogService";
+import { QUEUE_TARGET_TYPES, QueueService } from "../services/queueService";
 import { PayoutService } from "../services/payoutService";
 import { PrintOperationsService } from "../services/printOperationsService";
 import { PrintRequest, PrintRequestStatus } from "../models/PrintRequest";
@@ -36,6 +37,7 @@ export class AdminController {
   private readonly payoutService = new PayoutService();
   private readonly adminOverviewService = new AdminOverviewService();
   private readonly auditLogService = new AuditLogService();
+  private readonly queueService = new QueueService();
   private readonly printOperationsService = new PrintOperationsService();
   private readonly adminUserService = new AdminUserService();
 
@@ -141,6 +143,40 @@ export class AdminController {
       }),
       pagination: result.pagination,
     });
+  };
+
+  // Atribui, reatribui ou libera (assigneeId null) um item das filas.
+  public assignQueueItem = async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.userId) {
+      throw new AppError("Usuário não autenticado.", 401);
+    }
+
+    const targetType = requireEnumValue(
+      req.params.targetType,
+      QUEUE_TARGET_TYPES,
+      "Tipo de fila inválido.",
+    );
+    const targetId = requireUuid(req.params.targetId, "Identificador inválido.");
+
+    const raw = (req.body ?? {}).assigneeId;
+    let assigneeId: string | null;
+
+    if (raw === null) {
+      assigneeId = null;
+    } else if (raw === "me") {
+      assigneeId = req.userId;
+    } else {
+      assigneeId = requireUuid(raw, "Responsável inválido. Use um id, \"me\" ou null.");
+    }
+
+    const result = await this.queueService.assign({
+      targetType,
+      targetId,
+      assigneeId,
+      actorId: req.userId,
+    });
+
+    return res.status(200).json({ data: result });
   };
 
   public listModels = async (req: AuthenticatedRequest, res: Response) => {

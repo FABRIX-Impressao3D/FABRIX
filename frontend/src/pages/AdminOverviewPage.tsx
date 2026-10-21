@@ -1,14 +1,19 @@
 import { Info } from "lucide-react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router";
+import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
 import Notice from "../components/ui/Notice";
 import useAdminOverview from "../hooks/useAdminOverview";
+import { getErrorMessage } from "../lib/api";
 import {
   formatApplicationProtocol,
   formatLongDate,
   formatPrintProtocol,
   formatReportProtocol,
 } from "../lib/format";
+import { assignQueueItem } from "../services/adminService";
+import type { QueuePriority, QueueTargetType } from "../types/admin";
 import { REPORT_REASON_LABELS } from "../types/social";
 import { REPORT_TARGET_LABELS } from "../lib/reportStatus";
 
@@ -22,8 +27,21 @@ const PRINT_DISTRIBUTION = [
   { status: "shipped", label: "Enviadas" },
 ];
 
+const PRIORITY_INFO: Record<
+  QueuePriority,
+  { label: string; tone: "warning" | "blue" | "neutral"; rank: number }
+> = {
+  high: { label: "Alta", tone: "warning", rank: 0 },
+  deadline: { label: "Prazo", tone: "blue", rank: 1 },
+  normal: { label: "Normal", tone: "neutral", rank: 2 },
+};
+
 type QueueRow = {
   key: string;
+  targetType: QueueTargetType;
+  targetId: string;
+  priority: QueuePriority;
+  assignee: { id: string; name: string } | null;
   protocol: string;
   summary: string;
   situation: string;
@@ -35,6 +53,24 @@ type QueueRow = {
 const AdminOverviewPage = () => {
   const navigate = useNavigate();
   const { overview, loading, error, refresh } = useAdminOverview();
+  const [assigning, setAssigning] = useState(false);
+  const [assignError, setAssignError] = useState<string | null>(null);
+
+  const handleAssume = async (targetType: QueueTargetType, targetId: string) => {
+    setAssigning(true);
+    setAssignError(null);
+
+    try {
+      await assignQueueItem(targetType, targetId, "me");
+      refresh();
+    } catch (err) {
+      setAssignError(
+        getErrorMessage(err, "Não foi possível assumir este item."),
+      );
+    } finally {
+      setAssigning(false);
+    }
+  };
 
   return (
     <>
@@ -53,6 +89,15 @@ const AdminOverviewPage = () => {
           {loading ? "Atualizando..." : "Atualizar painel"}
         </Button>
       </div>
+
+      {assignError && (
+        <p
+          role="alert"
+          className="rounded-lg bg-warning-soft px-4 py-3 text-[13px] font-semibold text-warning"
+        >
+          {assignError}
+        </p>
+      )}
 
       {error && (
         <p
@@ -105,10 +150,15 @@ const AdminOverviewPage = () => {
             },
           ];
 
-          // A mais antiga primeiro: é a que espera há mais tempo.
+          // Prioridade e depois a mais antiga: cada fila já vem ordenada assim
+          // da API; aqui só se intercalam as três.
           const queue: QueueRow[] = [
             ...applications.items.map((app) => ({
               key: `sol-${app.id}`,
+              targetType: "seller_application" as const,
+              targetId: app.id,
+              priority: app.priority,
+              assignee: app.assignee,
               protocol: formatApplicationProtocol({
                 id: app.id,
                 protocol: app.protocol,
@@ -122,6 +172,10 @@ const AdminOverviewPage = () => {
             })),
             ...reports.items.map((report) => ({
               key: `den-${report.id}`,
+              targetType: "content_report" as const,
+              targetId: report.id,
+              priority: report.priority,
+              assignee: report.assignee,
               protocol: formatReportProtocol(report.id, report.createdAt),
               summary: `${REPORT_TARGET_LABELS[report.targetType]} • ${REPORT_REASON_LABELS[report.reason]}`,
               situation: "Pendente",
@@ -131,6 +185,10 @@ const AdminOverviewPage = () => {
             })),
             ...prints.items.map((print) => ({
               key: `imp-${print.id}`,
+              targetType: "print_request" as const,
+              targetId: print.id,
+              priority: print.priority,
+              assignee: print.assignee,
               protocol: formatPrintProtocol(print.id, print.createdAt),
               summary: `${print.digitalModel?.title ?? "Arquivo próprio"} • ${print.quantity} un.`,
               situation: "Aguardando cotação",
@@ -138,7 +196,11 @@ const AdminOverviewPage = () => {
               to: `/admin/impressoes/${print.id}`,
               createdAt: print.createdAt,
             })),
-          ].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+          ].sort(
+            (a, b) =>
+              PRIORITY_INFO[a.priority].rank - PRIORITY_INFO[b.priority].rank ||
+              a.createdAt.localeCompare(b.createdAt),
+          );
 
           return (
             <>
@@ -183,6 +245,8 @@ const AdminOverviewPage = () => {
                         <th className="pb-3 font-semibold">Fila / protocolo</th>
                         <th className="pb-3 font-semibold">Resumo</th>
                         <th className="pb-3 font-semibold">Situação</th>
+                        <th className="pb-3 font-semibold">Prioridade</th>
+                        <th className="pb-3 font-semibold">Responsável</th>
                         <th className="pb-3 font-semibold">Ação</th>
                       </tr>
                     </thead>
@@ -198,6 +262,27 @@ const AdminOverviewPage = () => {
                           <td className="py-3 text-ink">{row.summary}</td>
                           <td className="py-3 text-ink-muted">
                             {row.situation}
+                          </td>
+                          <td className="py-3">
+                            <Badge tone={PRIORITY_INFO[row.priority].tone}>
+                              {PRIORITY_INFO[row.priority].label}
+                            </Badge>
+                          </td>
+                          <td className="py-3 text-ink">
+                            {row.assignee ? (
+                              row.assignee.name
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={assigning}
+                                onClick={() =>
+                                  handleAssume(row.targetType, row.targetId)
+                                }
+                                className="font-semibold text-action disabled:opacity-60"
+                              >
+                                Assumir
+                              </button>
+                            )}
                           </td>
                           <td className="py-3">
                             <Link

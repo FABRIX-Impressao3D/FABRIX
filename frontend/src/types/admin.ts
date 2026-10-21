@@ -161,36 +161,50 @@ export type AdminPayout = Payout & {
   sellerId: string;
   seller: { id: string; name: string; email: string } | null;
 };
+// Prioridade calculada no backend (vencido = alta; >= 75% do prazo = prazo).
+export type QueuePriority = "high" | "deadline" | "normal";
+
+type QueueItemMeta = {
+  priority: QueuePriority;
+  dueAt: string;
+  assignee: { id: string; name: string } | null;
+};
+
+export type QueueTargetType =
+  | "seller_application"
+  | "content_report"
+  | "print_request";
+
 // GET /api/admin/overview: totais calculados no banco e as 3 pendências mais
-// antigas de cada fila.
+// urgentes de cada fila (prioridade e depois o mais antigo).
 export type AdminOverviewData = {
   applications: {
     total: number;
-    items: {
+    items: (QueueItemMeta & {
       id: string;
       protocol: string | null;
       storeName: string | null;
       createdAt: string;
       user: { id: string; name: string } | null;
-    }[];
+    })[];
   };
   reports: {
     total: number;
-    items: {
+    items: (QueueItemMeta & {
       id: string;
       targetType: ContentReport["targetType"];
       reason: ReportReason;
       createdAt: string;
-    }[];
+    })[];
   };
   prints: {
     byStatus: Record<string, number>;
-    items: {
+    items: (QueueItemMeta & {
       id: string;
       quantity: number;
       createdAt: string;
       digitalModel: { id: string; title: string } | null;
-    }[];
+    })[];
   };
   models: {
     total: number;

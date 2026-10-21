@@ -238,6 +238,14 @@ export const env = {
     windowMinutes: getPositiveInteger("COUPON_VALIDATE_RATE_WINDOW_MINUTES", 15),
   },
 
+  // Prazo de atendimento (horas) das filas do admin: define a prioridade
+  // (vencido = alta; a partir de 75% do prazo = "prazo").
+  queueSla: {
+    applicationHours: getPositiveInteger("QUEUE_SLA_APPLICATION_HOURS", 48),
+    reportHours: getPositiveInteger("QUEUE_SLA_REPORT_HOURS", 24),
+    printHours: getPositiveInteger("QUEUE_SLA_PRINT_HOURS", 24),
+  },
+
   // Consulta de CEP (usa um serviço externo): limite por usuário.
   cepLookupRateLimit: {
     max: getPositiveInteger("CEP_LOOKUP_RATE_LIMIT", 30),

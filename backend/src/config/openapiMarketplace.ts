@@ -1581,12 +1581,43 @@ export const marketplacePaths = {
       },
     },
   },
+  "/api/admin/queue-assignments/{targetType}/{targetId}": {
+    put: {
+      tags: ["Admin"],
+      summary: "Atribui, reatribui ou libera um item das filas do admin",
+      description:
+        "assigneeId: id de um administrador, \"me\" (assumir) ou null (liberar). Só itens ainda na fila (solicitação e denúncia pendentes, impressão aguardando cotação). Cada ação entra na atividade recente.",
+      security: bearer,
+      parameters: [
+        pathParam("targetType", "seller_application, content_report ou print_request"),
+        pathParam("targetId", "Id do item"),
+      ],
+      requestBody: jsonBody({
+        type: "object",
+        required: ["assigneeId"],
+        properties: {
+          assigneeId: {
+            oneOf: [{ type: "string", format: "uuid" }, { type: "string", enum: ["me"] }],
+            nullable: true,
+          },
+        },
+      }),
+      responses: {
+        200: ok("Responsável atualizado"),
+        400: invalid,
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: { description: "Item ou responsável não encontrado" },
+        409: { description: "O item já foi resolvido" },
+      },
+    },
+  },
   "/api/admin/overview": {
     get: {
       tags: ["Admin"],
       summary: "Números do painel: totais e as 3 pendências mais antigas de cada fila",
       description:
-        "Substitui várias listas: os totais vêm de COUNT no banco. prints.byStatus traz todos os status (zero incluído). Solicitações em rascunho não contam.",
+        "Substitui várias listas: os totais vêm de COUNT no banco. prints.byStatus traz todos os status (zero incluído). Solicitações em rascunho não contam. Os itens das filas (solicitações, denúncias e impressões) vêm ordenados por prioridade (high, deadline, normal) e depois pelo mais antigo, com `priority`, `dueAt` e `assignee`. Prioridade: alta = vencido (idade >= SLA da fila) ou, em denúncias, motivo grave (sexual, hate, abusive) ou 3+ denúncias pendentes no mesmo alvo; deadline = idade >= 75% do SLA; normal = o resto. SLAs: QUEUE_SLA_*_HOURS.",
       security: bearer,
       responses: {
         200: ok(

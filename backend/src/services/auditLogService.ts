@@ -24,6 +24,8 @@ export const AUDIT_ACTIONS = {
   "coupon.created": "Cupom criado",
   "coupon.updated": "Cupom alterado",
   "shipping_rate.updated": "Tarifa de frete alterada",
+  "queue.assigned": "Item da fila atribuído",
+  "queue.released": "Item da fila liberado",
 } as const;
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

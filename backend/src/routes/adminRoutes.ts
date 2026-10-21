@@ -18,6 +18,12 @@ adminRoutes.get("/overview", adminController.overview);
 // Atividade recente (histórico de ações dos administradores)
 adminRoutes.get("/activity", adminController.listActivity);
 
+// Responsável pelos itens das filas (atribuir, reatribuir, liberar)
+adminRoutes.put(
+  "/queue-assignments/:targetType/:targetId",
+  adminController.assignQueueItem,
+);
+
 // Moderação de modelos
 adminRoutes.get("/digital-models", adminController.listModels);
 adminRoutes.get("/digital-models/:id/file", adminController.getModelFile);
