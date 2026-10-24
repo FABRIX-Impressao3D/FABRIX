@@ -16,6 +16,8 @@ import type {
   PayoutSummaryRow,
   ReportReviewResult,
   ReportStatus,
+  AdminCoupon,
+  CouponPayload,
 } from "../types/admin";
 import type { PrintRequestStatus } from "../types/print";
 import type { ModelStatus } from "../types/seller";
@@ -339,4 +341,27 @@ export const assignQueueItem = async (
   await api.put(`/admin/queue-assignments/${targetType}/${targetId}`, {
     assigneeId,
   });
+};
+
+export const listCoupons = async (
+  signal?: AbortSignal,
+): Promise<AdminCoupon[]> => {
+  const { data } = await api.get<{ data: AdminCoupon[] }>("/admin/coupons", {
+    signal,
+  });
+  return data.data;
+};
+
+export const createCoupon = async (
+  body: CouponPayload & { code: string },
+): Promise<{ id: string; code: string }> => {
+  const { data } = await api.post<{ data: { id: string; code: string } }>(
+    "/admin/coupons",
+    body,
+  );
+  return data.data;
+};
+
+export const updateCoupon = async (id: string, body: CouponPayload) => {
+  await api.patch(`/admin/coupons/${id}`, body);
 };

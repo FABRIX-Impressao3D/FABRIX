@@ -18,7 +18,7 @@ export class CouponController {
   private readonly couponService = new CouponService();
   private readonly cartService = new CartService();
 
-  private serialize(coupon: Coupon, used?: number) {
+  private serialize(coupon: Coupon, used?: number, discountCents?: number) {
     return {
       id: coupon.id,
       code: coupon.code,
@@ -31,6 +31,7 @@ export class CouponController {
       expiresAt: coupon.expiresAt,
       active: coupon.active,
       ...(used !== undefined && { used }),
+      ...(discountCents !== undefined && { discountCents }),
       createdAt: coupon.createdAt,
       updatedAt: coupon.updatedAt,
     };
@@ -146,7 +147,11 @@ export class CouponController {
       data.active = body.active;
     }
 
-    if (data.type === "percent" && data.value !== undefined && data.value > 100) {
+    if (
+      data.type === "percent" &&
+      data.value !== undefined &&
+      data.value > 100
+    ) {
       throw new AppError("Cupom percentual deve ter valor de 1 a 100.", 400);
     }
 
@@ -161,7 +166,9 @@ export class CouponController {
     const rows = await this.couponService.list();
 
     return res.status(200).json({
-      data: rows.map((row) => this.serialize(row.coupon, row.used)),
+      data: rows.map((row) =>
+        this.serialize(row.coupon, row.used, row.discountCents),
+      ),
     });
   };
 

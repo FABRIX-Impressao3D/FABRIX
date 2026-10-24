@@ -12,9 +12,9 @@ export type ContentReport = {
   reason: ReportReason;
   details: string | null;
   status: ReportStatus;
-  reporter?: { id: string; name: string   // Só na lista (GET /api/reports): resumo do conteúdo denunciado.
+  reporter?: { id: string; name: string };
+  // Só na lista (GET /api/reports): resumo do conteúdo denunciado.
   target?: ReportTarget | null;
-};
   reviewedBy: { id: string; name: string } | null;
   reviewedAt: string | null;
   resolutionNote: string | null;
@@ -228,4 +228,28 @@ export type AdminActivity = {
   targetId: string | null;
   metadata: Record<string, unknown>;
   createdAt: string;
+};
+
+export type CouponType = "percent" | "fixed";
+
+// Corpo de criação/edição (o código só vai na criação).
+export type CouponPayload = {
+  type: CouponType;
+  // Percentual (1–100) ou centavos, conforme o tipo.
+  value: number;
+  minOrderCents: number;
+  maxRedemptions: number | null;
+  maxPerUser: number;
+  startsAt: string | null;
+  expiresAt: string | null;
+  active: boolean;
+};
+
+export type AdminCoupon = CouponPayload & {
+  id: string;
+  code: string;
+  used: number;
+  discountCents: number;
+  createdAt: string;
+  updatedAt: string;
 };

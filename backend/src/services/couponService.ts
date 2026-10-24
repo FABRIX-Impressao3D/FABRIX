@@ -82,7 +82,11 @@ export class CouponService {
 
     const now = new Date();
 
-    if (!coupon || !coupon.active || (coupon.startsAt && coupon.startsAt > now)) {
+    if (
+      !coupon ||
+      !coupon.active ||
+      (coupon.startsAt && coupon.startsAt > now)
+    ) {
       throw new AppError("Cupom inválido ou indisponível.", 400);
     }
 
@@ -99,7 +103,10 @@ export class CouponService {
 
     const usage = await this.countUsage(coupon.id, userId, transaction);
 
-    if (coupon.maxRedemptions !== null && usage.total >= coupon.maxRedemptions) {
+    if (
+      coupon.maxRedemptions !== null &&
+      usage.total >= coupon.maxRedemptions
+    ) {
       throw new AppError("Este cupom esgotou.", 409);
     }
 
@@ -126,19 +133,24 @@ export class CouponService {
     const coupons = await Coupon.findAll({ order: [["createdAt", "DESC"]] });
 
     const rows = (await sequelize.query(
-      `SELECT cr.coupon_id AS "couponId", COUNT(*)::int AS used
+      `SELECT cr.coupon_id AS "couponId",
+              COUNT(*)::int AS used,
+              COALESCE(SUM(cr.discount_cents) FILTER (WHERE o.status = 'paid'), 0)::int
+                AS "discountCents"
          FROM coupon_redemptions cr
          JOIN orders o ON o.id = cr.order_id
         WHERE o.status IN ('pending_payment', 'paid')
         GROUP BY cr.coupon_id`,
       { type: "SELECT" },
-    )) as Array<{ couponId: string; used: number }>;
+    )) as Array<{ couponId: string; used: number; discountCents: number }>;
 
-    const usedByCoupon = new Map(rows.map((row) => [row.couponId, row.used]));
+    const statsByCoupon = new Map(rows.map((row) => [row.couponId, row]));
 
     return coupons.map((coupon) => ({
       coupon,
-      used: usedByCoupon.get(coupon.id) ?? 0,
+      used: statsByCoupon.get(coupon.id)?.used ?? 0,
+      // Só pedidos pagos: desconto de pedido pendente ainda pode não acontecer.
+      discountCents: statsByCoupon.get(coupon.id)?.discountCents ?? 0,
     }));
   }
 
@@ -211,7 +223,10 @@ export class CouponService {
     }
 
     // Antes → depois só dos campos que mudaram.
-    const before = coupon.get({ plain: true }) as unknown as Record<string, unknown>;
+    const before = coupon.get({ plain: true }) as unknown as Record<
+      string,
+      unknown
+    >;
     const diff: Record<string, { from: unknown; to: unknown }> = {};
     for (const [key, value] of Object.entries(changes)) {
       if (value !== undefined && before[key] !== value) {
