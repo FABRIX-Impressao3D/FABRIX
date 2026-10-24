@@ -1,4 +1,4 @@
-import { Heart, Layers, Package, UserRound } from "lucide-react";
+import { Bell, Heart, Layers, Package, UserRound } from "lucide-react";
 import { Link } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
 import SideMenu, { type SideMenuItem } from "../layout/SideMenu";
@@ -9,6 +9,7 @@ const items: SideMenuItem[] = [
   { to: "/conta/pedidos", label: "Meus pedidos", icon: Package, end: false },
   { to: "/favoritos", label: "Favoritos", icon: Heart },
   { to: "/impressoes", label: "Minhas impressões", icon: Layers, end: false },
+  { to: "/notificacoes", label: "Notificações", icon: Bell },
 ];
 
 const AccountSidebar = () => {

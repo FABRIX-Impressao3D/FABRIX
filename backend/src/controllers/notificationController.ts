@@ -3,8 +3,12 @@ import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import { Notification } from "../models/Notification";
 import { User } from "../models/User";
-import { NotificationService } from "../services/notificationService";
-import { requireUuid } from "../validation/input";
+import {
+  NOTIFICATION_CATEGORIES,
+  NotificationCategory,
+  NotificationService,
+} from "../services/notificationService";
+import { requireEnumValue, requireUuid } from "../validation/input";
 
 export class NotificationController {
   private readonly notificationService = new NotificationService();
@@ -56,9 +60,18 @@ export class NotificationController {
       );
     }
 
+    const category =
+      req.query.category === undefined
+        ? null
+        : (requireEnumValue(
+            req.query.category,
+            Object.keys(NOTIFICATION_CATEGORIES) as NotificationCategory[],
+            "Categoria de notificação inválida.",
+          ) as NotificationCategory);
+
     const result = await this.notificationService.getNotifications(
       this.getUserId(req),
-      unreadOnlyValue === "true",
+      { unreadOnly: unreadOnlyValue === "true", category },
       Number.isInteger(page) && page >= 1 ? page : 1,
       Number.isInteger(limit) && limit >= 1 && limit <= 100 ? limit : 20,
     );

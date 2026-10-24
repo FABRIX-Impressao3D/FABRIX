@@ -50,6 +50,7 @@ import AdminPayoutsPage from "../pages/AdminPayoutsPage";
 import AdminCouponsPage from "../pages/AdminCouponsPage";
 import AdminShippingPage from "../pages/AdminShippingPage";
 import AdminActivityPage from "../pages/AdminActivityPage";
+import NotificationsPage from "../pages/NotificationPage";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -113,6 +114,16 @@ export const router = createBrowserRouter([
                   crumbs: () => [
                     { label: "Minha conta", to: "/conta" },
                     { label: "Favoritos" },
+                  ],
+                },
+              },
+              {
+                path: "notificacoes",
+                element: <NotificationsPage />,
+                handle: {
+                  crumbs: () => [
+                    { label: "Minha conta", to: "/conta" },
+                    { label: "Notificações" },
                   ],
                 },
               },

@@ -16,6 +16,26 @@ interface CreateNotificationData {
   data?: Record<string, unknown>;
 }
 
+// Abas da tela de notificações. Tipo novo precisa entrar em uma categoria.
+export const NOTIFICATION_CATEGORIES = {
+  social: ["new_follower", "new_comment", "new_message", "comment_hidden"],
+  prints: ["print_request_updated"],
+  reports: ["report_reviewed"],
+  store: [
+    "model_approved",
+    "model_rejected",
+    "model_suspended",
+    "model_restored",
+    "seller_revoked",
+    "seller_restored",
+    "payout_registered",
+    "seller_application_approved",
+    "seller_application_rejected",
+  ],
+} as const satisfies Record<string, readonly NotificationType[]>;
+
+export type NotificationCategory = keyof typeof NOTIFICATION_CATEGORIES;
+
 export class NotificationService {
   // Notificação é efeito colateral: quando ela falha, a ação que a gerou
   // (seguir, comentar, enviar mensagem...) já foi gravada e não pode virar
@@ -55,7 +75,7 @@ export class NotificationService {
 
   public async getNotifications(
     recipientId: string,
-    unreadOnly: boolean,
+    filters: { unreadOnly: boolean; category: NotificationCategory | null },
     page = 1,
     limit = 20,
   ) {
@@ -64,7 +84,10 @@ export class NotificationService {
     const { count, rows } = await Notification.findAndCountAll({
       where: {
         recipientId,
-        ...(unreadOnly ? { readAt: null } : {}),
+        ...(filters.unreadOnly ? { readAt: null } : {}),
+        ...(filters.category
+          ? { type: [...NOTIFICATION_CATEGORIES[filters.category]] }
+          : {}),
       },
       include: [
         {

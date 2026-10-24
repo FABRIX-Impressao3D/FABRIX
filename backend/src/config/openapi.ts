@@ -762,6 +762,16 @@ export const openApiSpec = {
             in: "query",
             schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
           },
+          {
+            name: "category",
+            in: "query",
+            schema: {
+              type: "string",
+              enum: ["social", "prints", "reports", "store"],
+            },
+            description:
+              "social: seguidores, comentários, mensagens e comentário ocultado. prints: impressões. reports: resultado de denúncias. store: modelos, vendedor, repasses e solicitação.",
+          },
         ],
         responses: {
           200: { description: "Notificações encontradas" },
