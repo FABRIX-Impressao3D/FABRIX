@@ -53,6 +53,7 @@ import AdminActivityPage from "../pages/AdminActivityPage";
 import NotificationsPage from "../pages/NotificationPage";
 import CreatorProfilePage from "../pages/CreatorProfilePage";
 import CreatorConnectionsPage from "../pages/CreatorConnectionsPage";
+import CommunityPage from "../pages/CommunityPage";
 
 export const router = createBrowserRouter([
   {
@@ -60,6 +61,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: "catalogo", element: <CatalogPage /> },
+      { path: "comunidade", element: <CommunityPage /> },
       { path: "produto/:id", element: <ProductPage /> },
       { path: "criadores/:id", element: <CreatorProfilePage /> },
       { path: "criadores/:id/conexoes", element: <CreatorConnectionsPage /> },

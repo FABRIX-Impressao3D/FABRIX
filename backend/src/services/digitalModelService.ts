@@ -38,6 +38,7 @@ export interface CatalogQuery {
   sort?: "price_asc" | "price_desc" | "newest" | "oldest" | "popular";
   page?: number;
   limit?: number;
+  followedBy?: string;
 }
 
 export interface PaginatedResult<T> {
@@ -209,6 +210,12 @@ export class DigitalModelService extends BaseService<DigitalModel> {
 
     if (query.sellerId) {
       where.sellerId = query.sellerId;
+    } else if (query.followedBy) {
+      where.sellerId = {
+        [Op.in]: sequelize.literal(
+          `(SELECT creator_id FROM creator_follows WHERE follower_id = ${sequelize.escape(query.followedBy)})`,
+        ),
+      };
     }
 
     if (query.search) {

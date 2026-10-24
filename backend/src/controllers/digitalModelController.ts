@@ -139,6 +139,15 @@ export class DigitalModelController extends BaseController<DigitalModel> {
 
   public getPublished = async (req: AuthenticatedRequest, res: Response) => {
     const query = this.parseCatalogQuery(req);
+    if (req.query.following === "true") {
+      if (!req.userId) {
+        throw new AppError(
+          "Entre na sua conta para ver o feed de quem você segue.",
+          401,
+        );
+      }
+      query.followedBy = req.userId;
+    }
     const result = await this.digitalModelService.getPublished(query);
 
     const social = await this.modelInteractionService.getSocialSummaries(
@@ -154,7 +163,10 @@ export class DigitalModelController extends BaseController<DigitalModel> {
     });
   };
 
-  public getPublishedById = async (req: AuthenticatedRequest, res: Response) => {
+  public getPublishedById = async (
+    req: AuthenticatedRequest,
+    res: Response,
+  ) => {
     const id = this.getId(req);
 
     const model = await this.digitalModelService.getPublishedById(id);

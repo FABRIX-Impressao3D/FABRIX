@@ -275,7 +275,8 @@ export const marketplaceSchemas = {
       active: { type: "boolean" },
       used: {
         type: "integer",
-        description: "Pedidos pendentes ou pagos que usam o cupom (só na listagem).",
+        description:
+          "Pedidos pendentes ou pagos que usam o cupom (só na listagem).",
       },
       createdAt: dateTime,
       updatedAt: dateTime,
@@ -452,7 +453,10 @@ export const marketplaceSchemas = {
       id: uuid,
       label: nullable({ type: "string", maxLength: 30, example: "Casa" }),
       recipient: { type: "string" },
-      phone: nullable({ type: "string", description: "Só dígitos (DDD + número)." }),
+      phone: nullable({
+        type: "string",
+        description: "Só dígitos (DDD + número).",
+      }),
       cep: { type: "string", example: "01310100" },
       street: { type: "string" },
       number: { type: "string" },
@@ -467,7 +471,15 @@ export const marketplaceSchemas = {
   },
   AddressInput: {
     type: "object",
-    required: ["recipient", "cep", "street", "number", "district", "city", "state"],
+    required: [
+      "recipient",
+      "cep",
+      "street",
+      "number",
+      "district",
+      "city",
+      "state",
+    ],
     properties: {
       label: { type: "string", maxLength: 30 },
       recipient: { type: "string", maxLength: 120 },
@@ -674,7 +686,8 @@ export const marketplaceSchemas = {
       document: {
         type: "string",
         example: "529.982.247-25",
-        description: "CPF ou CNPJ válidos (aceita máscara; guardado só com dígitos).",
+        description:
+          "CPF ou CNPJ válidos (aceita máscara; guardado só com dígitos).",
       },
       city: { type: "string", maxLength: 100 },
       experience: { type: "string", maxLength: 2000 },
@@ -699,7 +712,13 @@ export const marketplaceSchemas = {
       id: uuid,
       type: {
         type: "string",
-        enum: ["submitted", "under_review", "approved", "rejected", "resubmitted"],
+        enum: [
+          "submitted",
+          "under_review",
+          "approved",
+          "rejected",
+          "resubmitted",
+        ],
       },
       note: nullable({ type: "string" }),
       createdAt: {
@@ -928,7 +947,8 @@ export const marketplacePaths = {
     get: {
       tags: ["Catalog"],
       summary: "Lista as categorias",
-      description: "Já vem na ordem de exibição (Header e Home usam as primeiras).",
+      description:
+        "Já vem na ordem de exibição (Header e Home usam as primeiras).",
       responses: { 200: ok("Categorias", dataList(ref("Category"))) },
     },
   },
@@ -974,6 +994,13 @@ export const marketplacePaths = {
           },
           description:
             "popular = mais curtidos (desempate pelos mais recentes); usado na Home.",
+        },
+        {
+          name: "following",
+          in: "query",
+          schema: { type: "string", enum: ["true"] },
+          description:
+            "Só modelos de criadores que o usuário logado segue. Sem login: 401.",
         },
         ...pageParams,
       ],
@@ -1164,7 +1191,8 @@ export const marketplacePaths = {
                   type: "string",
                   nullable: true,
                   example: "BEMVINDO10",
-                  description: "Opcional; não diferencia maiúsculas de minúsculas.",
+                  description:
+                    "Opcional; não diferencia maiúsculas de minúsculas.",
                 },
               },
             },
@@ -1177,7 +1205,9 @@ export const marketplacePaths = {
           description:
             "Carrinho vazio, item indisponível ou cupom inválido/expirado/abaixo do mínimo",
         },
-        409: conflict("Você já possui um dos modelos, ou o cupom esgotou / já foi usado por você"),
+        409: conflict(
+          "Você já possui um dos modelos, ou o cupom esgotou / já foi usado por você",
+        ),
         401: unauthorized,
       },
     },
@@ -1550,10 +1580,26 @@ export const marketplacePaths = {
           in: "query",
           schema: { type: "string", example: "print_request" },
         },
-        { name: "targetId", in: "query", schema: { type: "string", format: "uuid" } },
-        { name: "actorId", in: "query", schema: { type: "string", format: "uuid" } },
-        { name: "from", in: "query", schema: { type: "string", format: "date-time" } },
-        { name: "to", in: "query", schema: { type: "string", format: "date-time" } },
+        {
+          name: "targetId",
+          in: "query",
+          schema: { type: "string", format: "uuid" },
+        },
+        {
+          name: "actorId",
+          in: "query",
+          schema: { type: "string", format: "uuid" },
+        },
+        {
+          name: "from",
+          in: "query",
+          schema: { type: "string", format: "date-time" },
+        },
+        {
+          name: "to",
+          in: "query",
+          schema: { type: "string", format: "date-time" },
+        },
       ],
       responses: {
         200: ok(
@@ -1586,10 +1632,13 @@ export const marketplacePaths = {
       tags: ["Admin"],
       summary: "Atribui, reatribui ou libera um item das filas do admin",
       description:
-        "assigneeId: id de um administrador, \"me\" (assumir) ou null (liberar). Só itens ainda na fila (solicitação e denúncia pendentes, impressão aguardando cotação). Cada ação entra na atividade recente.",
+        'assigneeId: id de um administrador, "me" (assumir) ou null (liberar). Só itens ainda na fila (solicitação e denúncia pendentes, impressão aguardando cotação). Cada ação entra na atividade recente.',
       security: bearer,
       parameters: [
-        pathParam("targetType", "seller_application, content_report ou print_request"),
+        pathParam(
+          "targetType",
+          "seller_application, content_report ou print_request",
+        ),
         pathParam("targetId", "Id do item"),
       ],
       requestBody: jsonBody({
@@ -1597,7 +1646,10 @@ export const marketplacePaths = {
         required: ["assigneeId"],
         properties: {
           assigneeId: {
-            oneOf: [{ type: "string", format: "uuid" }, { type: "string", enum: ["me"] }],
+            oneOf: [
+              { type: "string", format: "uuid" },
+              { type: "string", enum: ["me"] },
+            ],
             nullable: true,
           },
         },
@@ -1615,7 +1667,8 @@ export const marketplacePaths = {
   "/api/admin/overview": {
     get: {
       tags: ["Admin"],
-      summary: "Números do painel: totais e as 3 pendências mais antigas de cada fila",
+      summary:
+        "Números do painel: totais e as 3 pendências mais antigas de cada fila",
       description:
         "Substitui várias listas: os totais vêm de COUNT no banco. prints.byStatus traz todos os status (zero incluído). Solicitações em rascunho não contam. Os itens das filas (solicitações, denúncias e impressões) vêm ordenados por prioridade (high, deadline, normal) e depois pelo mais antigo, com `priority`, `dueAt` e `assignee`. Prioridade: alta = vencido (idade >= SLA da fila) ou, em denúncias, motivo grave (sexual, hate, abusive) ou 3+ denúncias pendentes no mesmo alvo; deadline = idade >= 75% do SLA; normal = o resto. SLAs: QUEUE_SLA_*_HOURS.",
       security: bearer,
@@ -1689,9 +1742,7 @@ export const marketplacePaths = {
       tags: ["Admin"],
       summary: "Altera valor, prazo ou disponibilidade de uma região",
       security: bearer,
-      parameters: [
-        pathParam("region", "N, NE, CO, SE ou S"),
-      ],
+      parameters: [pathParam("region", "N, NE, CO, SE ou S")],
       requestBody: jsonBody({
         type: "object",
         properties: {
@@ -1840,7 +1891,7 @@ export const marketplacePaths = {
   "/api/seller-applications/draft": {
     put: {
       tags: ["SellerApplications"],
-      summary: "Salva o rascunho (\"salvar e continuar depois\")",
+      summary: 'Salva o rascunho ("salvar e continuar depois")',
       description:
         "Cria o rascunho do usuário ou atualiza o que já existe, só nos campos enviados. Um rascunho por usuário.",
       security: bearer,
@@ -1860,12 +1911,15 @@ export const marketplacePaths = {
       tags: ["SellerApplications"],
       summary: "Envia o rascunho para análise",
       description:
-        "Valida os campos obrigatórios (nome da loja, apresentação, CPF/CNPJ e cidade), gera o protocolo sequencial e registra o evento \"submitted\" (ou \"resubmitted\", se houve reprovação antes).",
+        'Valida os campos obrigatórios (nome da loja, apresentação, CPF/CNPJ e cidade), gera o protocolo sequencial e registra o evento "submitted" (ou "resubmitted", se houve reprovação antes).',
       security: bearer,
       parameters: idPath,
       responses: {
         200: ok("Solicitação enviada", data(ref("SellerApplication"))),
-        400: { description: "Faltam campos obrigatórios ou já há solicitação pendente" },
+        400: {
+          description:
+            "Faltam campos obrigatórios ou já há solicitação pendente",
+        },
         401: unauthorized,
         404: notFound("Rascunho"),
       },
@@ -1874,7 +1928,7 @@ export const marketplacePaths = {
   "/api/seller-applications/{id}/start-review": {
     patch: {
       tags: ["Admin"],
-      summary: "Marca a solicitação como \"Em análise\"",
+      summary: 'Marca a solicitação como "Em análise"',
       description:
         "Registra o evento com horário para a linha do tempo; a solicitação continua pending. Idempotente.",
       security: bearer,
@@ -2141,8 +2195,16 @@ export const marketplacePaths = {
                 minOrderCents: { type: "integer", default: 0 },
                 maxRedemptions: { type: "integer", nullable: true },
                 maxPerUser: { type: "integer", default: 1 },
-                startsAt: { type: "string", format: "date-time", nullable: true },
-                expiresAt: { type: "string", format: "date-time", nullable: true },
+                startsAt: {
+                  type: "string",
+                  format: "date-time",
+                  nullable: true,
+                },
+                expiresAt: {
+                  type: "string",
+                  format: "date-time",
+                  nullable: true,
+                },
                 active: { type: "boolean", default: true },
               },
             },

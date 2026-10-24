@@ -11,6 +11,7 @@ type FollowButtonProps = {
   following: boolean;
   onChange: (state: FollowState) => void;
   fullWidth?: boolean;
+  size?: "md" | "sm";
 };
 
 const FollowButton = ({
@@ -18,6 +19,7 @@ const FollowButton = ({
   following,
   onChange,
   fullWidth = false,
+  size = "md",
 }: FollowButtonProps) => {
   const { status, user } = useAuth();
   const navigate = useNavigate();
@@ -57,6 +59,7 @@ const FollowButton = ({
         disabled={busy}
         aria-pressed={following}
         onClick={handleClick}
+        size={size}
       >
         {following ? "Já seguindo" : "Seguir"}
       </Button>

@@ -17,9 +17,11 @@ const getInitials = (name: string): string =>
 const ModelPost = ({
   model,
   actions,
+  headerAction,
 }: {
   model: DigitalModel;
   actions?: ReactNode;
+  headerAction?: ReactNode;
 }) => {
   const navigate = useNavigate();
   const creatorName = model.seller?.name ?? "Criador";
@@ -41,6 +43,7 @@ const ModelPost = ({
             Criador verificado • publicado em {formatDate(model.createdAt)}
           </p>
         </div>
+        {headerAction}
       </div>
       <div className="flex flex-col gap-3.5 rounded-xl border border-line bg-card p-3">
         <div className="flex h-55 items-center justify-center overflow-hidden rounded-xl bg-blue-soft">

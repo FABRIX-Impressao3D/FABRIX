@@ -54,4 +54,15 @@ export class CreatorController {
       pagination: result.pagination,
     });
   };
+
+  public getSuggestions = async (req: AuthenticatedRequest, res: Response) => {
+    const limit = Number(req.query.limit);
+
+    const creators = await this.creatorService.getSuggestions(
+      req.userId ?? null,
+      Number.isInteger(limit) && limit >= 1 && limit <= 10 ? limit : 3,
+    );
+
+    return res.status(200).json({ data: creators });
+  };
 }

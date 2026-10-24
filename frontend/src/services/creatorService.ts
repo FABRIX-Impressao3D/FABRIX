@@ -5,6 +5,7 @@ import type {
   Connection,
   ConnectionDirection,
   CreatorProfile,
+  CreatorSuggestion,
   FollowState,
 } from "../types/creator";
 
@@ -70,4 +71,26 @@ export const listConnections = async (
     signal,
   });
   return { items: data.data, pagination: data.pagination };
+};
+
+export const getCreatorSuggestions = async (
+  limit: number,
+  signal?: AbortSignal,
+): Promise<CreatorSuggestion[]> => {
+  const { data } = await api.get<{ data: CreatorSuggestion[] }>(
+    "/creators/suggestions",
+    { params: { limit }, signal },
+  );
+  return data.data;
+};
+
+// Ids dos criadores que eu sigo (até 100), para o botão Seguir nos posts.
+export const listMyFollowingIds = async (
+  signal?: AbortSignal,
+): Promise<string[]> => {
+  const { data } = await api.get<{ data: { id: string }[] }>("/me/following", {
+    params: { limit: 100 },
+    signal,
+  });
+  return data.data.map((creator) => creator.id);
 };

@@ -26,3 +26,10 @@ export type Connection = {
   followedByMe: boolean;
   followedAt: string;
 };
+
+export type CreatorSuggestion = {
+  id: string;
+  storeName: string;
+  followersCount: number;
+  modelsCount: number;
+};

@@ -53,6 +53,7 @@ export type ModelsQuery = {
   sort?: SortOption | "popular";
   page?: number;
   limit?: number;
+  following?: boolean;
 };
 
 export type Creator = {

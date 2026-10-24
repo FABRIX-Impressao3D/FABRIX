@@ -10,6 +10,12 @@ const creatorFollowController = new CreatorFollowController();
 const creatorRoutes = Router();
 const creatorController = new CreatorController();
 
+creatorRoutes.get(
+  "/suggestions",
+  authMiddleware.authenticateOptional,
+  creatorController.getSuggestions,
+);
+
 creatorRoutes.get("/:id/models", creatorController.getModels);
 creatorRoutes.get(
   "/:id/follow-state",

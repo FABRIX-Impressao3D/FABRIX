@@ -6,7 +6,7 @@ import { getInitials } from "../../lib/format";
 import { listConnections } from "../../services/creatorService";
 import type { Connection, ConnectionDirection } from "../../types/creator";
 import Button from "../ui/Button";
-import FollowButton from "./followButton";
+import FollowButton from "./FollowButton";
 
 const PAGE_SIZE = 20;
 
