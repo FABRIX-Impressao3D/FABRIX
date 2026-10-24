@@ -49,6 +49,7 @@ import AdminModelsPage from "../pages/AdminModelsPage";
 import AdminPayoutsPage from "../pages/AdminPayoutsPage";
 import AdminCouponsPage from "../pages/AdminCouponsPage";
 import AdminShippingPage from "../pages/AdminShippingPage";
+import AdminActivityPage from "../pages/AdminActivityPage";
 // + imports de CheckoutPage, OrderPage, OrderSuccessPage, CartPage
 
 export const router = createBrowserRouter([
@@ -347,6 +348,16 @@ export const router = createBrowserRouter([
                       crumbs: () => [
                         { label: "Administração", to: "/admin" },
                         { label: "Frete" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/atividade",
+                    element: <AdminActivityPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Atividade" },
                       ],
                     },
                   },

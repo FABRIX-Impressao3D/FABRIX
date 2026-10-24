@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   Banknote,
+  History,
   Layers,
   LayoutDashboard,
   PackageCheck,
@@ -39,6 +40,7 @@ const items: SideMenuItem[] = [
   { to: "/admin/repasses", label: "Repasses", icon: Banknote, end: false },
   { to: "/admin/cupons", label: "Cupons", icon: Ticket, end: false },
   { to: "/admin/frete", label: "Frete", icon: Truck, end: false },
+  { to: "/admin/atividade", label: "Atividade", icon: History, end: false },
 ];
 
 const AdminSidebar = () => {
