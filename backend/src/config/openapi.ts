@@ -836,7 +836,7 @@ export const openApiSpec = {
           },
         ],
         responses: {
-          200: { description: "Criador encontrado" },
+          200: { description: "Criador encontrado. Inclui city, materials, capacity, followersCount, followingCount e modelsCount. Nunca expõe o documento da solicitação." },
           404: { description: "Criador não encontrado" },
         },
       },

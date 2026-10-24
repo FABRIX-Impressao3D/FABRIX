@@ -3,10 +3,13 @@ import { serializePublicDigitalModel } from "../serializers/digitalModelSerializ
 import { Request, Response } from "express";
 import { CreatorService } from "../services/creatorService";
 import { requireUuid } from "../validation/input";
+import { ModelInteractionService } from "../services/modelInteractionService";
+import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 
 export class CreatorController {
   private readonly creatorService = new CreatorService();
   private readonly digitalModelService = new DigitalModelService();
+  private readonly modelInteractionService = new ModelInteractionService();
 
   public getById = async (req: Request, res: Response) => {
     const creatorId = requireUuid(
@@ -21,7 +24,7 @@ export class CreatorController {
     });
   };
 
-  public getModels = async (req: Request, res: Response) => {
+  public getModels = async (req: AuthenticatedRequest, res: Response) => {
     const creatorId = requireUuid(
       req.params.id,
       "Identificador do criador inválido.",
@@ -38,8 +41,16 @@ export class CreatorController {
       limit: Number.isInteger(limit) && limit >= 1 && limit <= 100 ? limit : 20,
     });
 
+    // Mesmo resumo do catálogo (curtidas, comentários, *ByMe com login).
+    const social = await this.modelInteractionService.getSocialSummaries(
+      result.items.map((model) => model.id),
+      req.userId,
+    );
+
     return res.status(200).json({
-      data: result.items.map((model) => serializePublicDigitalModel(model)),
+      data: result.items.map((model) =>
+        serializePublicDigitalModel(model, social.get(model.id)),
+      ),
       pagination: result.pagination,
     });
   };

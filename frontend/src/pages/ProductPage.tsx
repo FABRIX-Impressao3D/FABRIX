@@ -185,7 +185,7 @@ const ProductPage = () => {
                   <Store size={17} className="text-ink" aria-hidden />
                   <span className="text-ink">Vendido por</span>
                   <Link
-                    to={`/criador/${model.sellerId}`}
+                    to={`/criadores/${model.sellerId}`}
                     className="font-semibold text-action"
                   >
                     {model.seller?.name ?? "Criador"}
@@ -339,7 +339,7 @@ const ProductPage = () => {
                       : "seguidores"}
                   </p>
                   <Link
-                    to={`/criador/${creatorInfo.id}`}
+                    to={`/criadores/${creatorInfo.id}`}
                     className="text-[13px] font-semibold text-action"
                   >
                     Ver perfil do criador →

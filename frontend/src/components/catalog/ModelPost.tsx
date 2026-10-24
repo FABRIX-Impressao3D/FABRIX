@@ -31,9 +31,12 @@ const ModelPost = ({
           {getInitials(creatorName)}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-0.75">
-          <p className="truncate text-sm font-semibold text-ink">
+          <Link
+            to={`/criadores/${model.sellerId}`}
+            className="truncate text-sm font-semibold text-ink hover:text-action"
+          >
             {creatorName}
-          </p>
+          </Link>
           <p className="text-xs text-ink-muted">
             Criador verificado • publicado em {formatDate(model.createdAt)}
           </p>
