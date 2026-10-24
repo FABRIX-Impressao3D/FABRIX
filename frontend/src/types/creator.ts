@@ -14,3 +14,15 @@ export type CreatorProfile = {
 };
 
 export type FollowState = { followersCount: number; following: boolean };
+
+export type ConnectionDirection = "followers" | "following";
+
+export type Connection = {
+  id: string;
+  name: string;
+  storeName: string | null;
+  isCreator: boolean;
+  followersCount: number;
+  followedByMe: boolean;
+  followedAt: string;
+};

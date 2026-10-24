@@ -28,7 +28,14 @@ export const describeNotification = ({
 
   switch (type) {
     case "new_follower":
-      return { text: `${who} começou a seguir você.`, kind: "Novo seguidor" };
+      return {
+        text: `${who} começou a seguir você.`,
+        kind: "Novo seguidor",
+        link: {
+          to: `/criadores/${entityId}/conexoes?aba=seguidores`,
+          label: "Ver seguidores",
+        },
+      };
     case "new_comment":
       return {
         text: `${who} comentou em um modelo seu.`,
@@ -38,14 +45,20 @@ export const describeNotification = ({
           : undefined,
       };
     case "new_message":
-      return { text: `${who} enviou uma mensagem para você.`, kind: "Mensagem" };
+      return {
+        text: `${who} enviou uma mensagem para você.`,
+        kind: "Mensagem",
+      };
     case "comment_hidden":
       return {
         text: `Seu comentário foi ocultado pela moderação (${
-          REPORT_REASON_LABELS[data.reason as ReportReason] ?? "diretrizes da comunidade"
+          REPORT_REASON_LABELS[data.reason as ReportReason] ??
+          "diretrizes da comunidade"
         }).`,
         kind: "Moderação",
-        link: modelId ? { to: `/produto/${modelId}`, label: "Ver post" } : undefined,
+        link: modelId
+          ? { to: `/produto/${modelId}`, label: "Ver post" }
+          : undefined,
       };
     case "report_reviewed":
       return {
@@ -102,7 +115,9 @@ export const describeNotification = ({
     case "payout_registered":
       return {
         text: `Repasse de ${
-          typeof data.amountCents === "number" ? formatPrice(data.amountCents) : "valor"
+          typeof data.amountCents === "number"
+            ? formatPrice(data.amountCents)
+            : "valor"
         } enviado para a sua chave Pix.`,
         kind: "Repasse",
         link: { to: "/vendedor/recebimentos", label: "Ver recebimentos" },

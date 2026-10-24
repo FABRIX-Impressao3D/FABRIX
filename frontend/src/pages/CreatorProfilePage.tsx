@@ -1,8 +1,7 @@
 import { Info } from "lucide-react";
 import { useState } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import ModelPost from "../components/catalog/ModelPost";
-import FollowButton from "../components/social/followButton";
 import Notice from "../components/ui/Notice";
 import Pagination from "../components/ui/Pagination";
 import { useAuth } from "../contexts/AuthContext";
@@ -15,6 +14,7 @@ import {
 } from "../services/creatorService";
 import type { CreatorProfile, FollowState } from "../types/creator";
 import Container from "../components/ui/Container";
+import FollowButton from "../components/social/FollowButton";
 
 const PAGE_SIZE = 10;
 
@@ -151,14 +151,20 @@ const CreatorProfileContent = ({ id }: { id: string }) => {
           {meta.length > 0 && (
             <p className="text-[13px] text-ink">{meta.join(" • ")}</p>
           )}
-          <p className="text-[13px] font-semibold text-action">
-            {followersCount.toLocaleString("pt-BR")}{" "}
-            {followersCount === 1 ? "seguidor" : "seguidores"} •{" "}
-            {profile.followingCount.toLocaleString("pt-BR")} seguindo •{" "}
-            {profile.modelsCount}{" "}
-            {profile.modelsCount === 1
-              ? "modelo publicado"
-              : "modelos publicados"}
+          <p className="flex flex-wrap gap-x-2 text-[13px] font-semibold text-action">
+            <Link to={`/criadores/${profile.id}/conexoes?aba=seguidores`}>
+              {followersCount.toLocaleString("pt-BR")}{" "}
+              {followersCount === 1 ? "seguidor" : "seguidores"}
+            </Link>
+            <span aria-hidden>•</span>
+            <Link to={`/criadores/${profile.id}/conexoes?aba=seguindo`}>
+              {profile.followingCount.toLocaleString("pt-BR")} seguindo
+            </Link>
+            <span aria-hidden>•</span>
+            <span>
+              {profile.modelsCount}{" "}
+              {profile.modelsCount === 1 ? "modelo publicado" : "modelos publicados"}
+            </span>
           </p>
         </div>
 

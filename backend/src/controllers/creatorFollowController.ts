@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import { SellerApplication } from "../models/SellerApplication";
-import { CreatorFollowService } from "../services/creatorFollowService";
+import { ConnectionDirection, CreatorFollowService } from "../services/creatorFollowService";
 import { requireUuid } from "../validation/input";
 
 export class CreatorFollowController {
@@ -19,6 +19,38 @@ export class CreatorFollowController {
   private getCreatorId(req: Request) {
     return requireUuid(req.params.id, "Identificador do criador inválido.");
   }
+
+  private listConnections =
+    (direction: ConnectionDirection) =>
+    async (req: AuthenticatedRequest, res: Response) => {
+      const page = Number(req.query.page);
+      const limit = Number(req.query.limit);
+      const search =
+        typeof req.query.search === "string" && req.query.search.trim()
+          ? req.query.search.trim().slice(0, 100)
+          : null;
+
+      const result = await this.creatorFollowService.listConnections(
+        this.getCreatorId(req),
+        direction,
+        {
+          search,
+          viewerId: req.userId ?? null,
+          page: Number.isInteger(page) && page >= 1 ? page : 1,
+          limit:
+            Number.isInteger(limit) && limit >= 1 && limit <= 50 ? limit : 20,
+        },
+      );
+
+      return res.status(200).json({
+        data: result.items,
+        pagination: result.pagination,
+      });
+    };
+
+  public getFollowers = this.listConnections("followers");
+
+  public getCreatorFollowing = this.listConnections("following");
 
   public getState = async (req: AuthenticatedRequest, res: Response) => {
     const data = await this.creatorFollowService.getState(

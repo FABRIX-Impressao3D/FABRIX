@@ -1,7 +1,12 @@
 import api from "../lib/api";
 import type { PagedResult } from "../hooks/usePagedResource";
 import type { DigitalModel, Pagination } from "../types/catalog";
-import type { CreatorProfile, FollowState } from "../types/creator";
+import type {
+  Connection,
+  ConnectionDirection,
+  CreatorProfile,
+  FollowState,
+} from "../types/creator";
 
 export const getCreator = async (
   id: string,
@@ -49,4 +54,20 @@ export const unfollowCreator = async (id: string): Promise<FollowState> => {
     `/creators/${id}/follow`,
   );
   return data.data;
+};
+
+export const listConnections = async (
+  id: string,
+  direction: ConnectionDirection,
+  { search, page, limit }: { search: string; page: number; limit: number },
+  signal?: AbortSignal,
+): Promise<PagedResult<Connection>> => {
+  const { data } = await api.get<{
+    data: Connection[];
+    pagination: Pagination;
+  }>(`/creators/${id}/${direction}`, {
+    params: { search: search || undefined, page, limit },
+    signal,
+  });
+  return { items: data.data, pagination: data.pagination };
 };

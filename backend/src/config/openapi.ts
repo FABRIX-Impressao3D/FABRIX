@@ -836,7 +836,10 @@ export const openApiSpec = {
           },
         ],
         responses: {
-          200: { description: "Criador encontrado. Inclui city, materials, capacity, followersCount, followingCount e modelsCount. Nunca expõe o documento da solicitação." },
+          200: {
+            description:
+              "Criador encontrado. Inclui city, materials, capacity, followersCount, followingCount e modelsCount. Nunca expõe o documento da solicitação.",
+          },
           404: { description: "Criador não encontrado" },
         },
       },
@@ -926,6 +929,76 @@ export const openApiSpec = {
         ],
         responses: {
           200: { description: "Follow removido" },
+          404: { description: "Criador não encontrado" },
+        },
+      },
+    },
+
+    "/api/creators/{id}/followers": {
+      get: {
+        tags: ["Social"],
+        summary: "Seguidores de um criador",
+        description:
+          "Público (login opcional). Cada pessoa traz id, name, storeName, isCreator, followersCount, followedByMe (de quem está logado) e followedAt. Nunca expõe e-mail.",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+          {
+            name: "search",
+            in: "query",
+            schema: { type: "string", maxLength: 100 },
+          },
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 50 },
+          },
+        ],
+        responses: {
+          200: { description: "Lista paginada" },
+          404: { description: "Criador não encontrado" },
+        },
+      },
+    },
+    "/api/creators/{id}/following": {
+      get: {
+        tags: ["Social"],
+        summary: "Criadores que um criador segue",
+        description: "Mesmo formato de /followers.",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+          {
+            name: "search",
+            in: "query",
+            schema: { type: "string", maxLength: 100 },
+          },
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 50 },
+          },
+        ],
+        responses: {
+          200: { description: "Lista paginada" },
           404: { description: "Criador não encontrado" },
         },
       },

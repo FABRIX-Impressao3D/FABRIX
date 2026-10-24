@@ -23,6 +23,17 @@ creatorRoutes.get(
   creatorController.getModels,
 );
 
+creatorRoutes.get(
+  "/:id/followers",
+  authMiddleware.authenticateOptional,
+  creatorFollowController.getFollowers,
+);
+creatorRoutes.get(
+  "/:id/following",
+  authMiddleware.authenticateOptional,
+  creatorFollowController.getCreatorFollowing,
+);
+
 creatorRoutes.put(
   "/:id/follow",
   authMiddleware.authenticate,
