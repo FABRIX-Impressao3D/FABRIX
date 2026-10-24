@@ -7,6 +7,7 @@ import {
   ShieldAlert,
   Store,
   Ticket,
+  Truck,
   Users,
 } from "lucide-react";
 import { Link } from "react-router";
@@ -37,6 +38,7 @@ const items: SideMenuItem[] = [
   },
   { to: "/admin/repasses", label: "Repasses", icon: Banknote, end: false },
   { to: "/admin/cupons", label: "Cupons", icon: Ticket, end: false },
+  { to: "/admin/frete", label: "Frete", icon: Truck, end: false },
 ];
 
 const AdminSidebar = () => {

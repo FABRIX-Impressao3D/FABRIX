@@ -18,6 +18,8 @@ import type {
   ReportStatus,
   AdminCoupon,
   CouponPayload,
+  ShippingRate,
+  ShippingRegion,
 } from "../types/admin";
 import type { PrintRequestStatus } from "../types/print";
 import type { ModelStatus } from "../types/seller";
@@ -364,4 +366,21 @@ export const createCoupon = async (
 
 export const updateCoupon = async (id: string, body: CouponPayload) => {
   await api.patch(`/admin/coupons/${id}`, body);
+};
+
+export const listShippingRates = async (
+  signal?: AbortSignal,
+): Promise<ShippingRate[]> => {
+  const { data } = await api.get<{ data: ShippingRate[] }>(
+    "/admin/shipping-rates",
+    { signal },
+  );
+  return data.data;
+};
+
+export const updateShippingRate = async (
+  region: ShippingRegion,
+  changes: Partial<Omit<ShippingRate, "region">>,
+) => {
+  await api.patch(`/admin/shipping-rates/${region}`, changes);
 };

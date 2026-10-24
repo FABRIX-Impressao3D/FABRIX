@@ -253,3 +253,12 @@ export type AdminCoupon = CouponPayload & {
   createdAt: string;
   updatedAt: string;
 };
+
+export type ShippingRegion = "N" | "NE" | "CO" | "SE" | "S";
+
+export type ShippingRate = {
+  region: ShippingRegion;
+  priceCents: number;
+  deliveryDays: number;
+  active: boolean;
+};
