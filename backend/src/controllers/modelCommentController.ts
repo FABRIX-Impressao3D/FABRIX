@@ -5,6 +5,7 @@ import { ModelComment } from "../models/ModelComment";
 import { User } from "../models/User";
 import { ModelCommentService } from "../services/modelCommentService";
 import { requireTrimmedString, requireUuid } from "../validation/input";
+import { DigitalModel } from "../models/DigitalModel";
 
 export class ModelCommentController {
   private readonly modelCommentService = new ModelCommentService();
@@ -150,6 +151,33 @@ export class ModelCommentController {
 
     return res.status(200).json({
       data: this.serializePublic(comment),
+    });
+  };
+
+  public getOne = async (req: AuthenticatedRequest, res: Response) => {
+    const commentId = requireUuid(
+      req.params.id,
+      "Identificador do comentário inválido.",
+    );
+
+    const comment =
+      await this.modelCommentService.getActiveWithModel(commentId);
+    const model = comment.get("digitalModel") as DigitalModel | undefined;
+    const seller = model?.get("seller") as User | undefined;
+
+    return res.status(200).json({
+      data: {
+        ...this.serializePublic(comment),
+        digitalModel: model
+          ? {
+              id: model.id,
+              title: model.title,
+              thumbnailUrl: model.thumbnailUrl,
+              priceCents: model.priceCents,
+              seller: seller ? { id: seller.id, name: seller.name } : null,
+            }
+          : null,
+      },
     });
   };
 }

@@ -1242,6 +1242,26 @@ export const openApiSpec = {
     },
 
     "/api/comments/{id}": {
+      get: {
+        tags: ["Comments"],
+        summary: "Comentário visível com autor e modelo (contexto da denúncia)",
+        description:
+          "Só comentários ativos. Traz o autor (id e nome) e o modelo (id, título, thumbnail, preço e vendedor).",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Comentário encontrado" },
+          401: { description: "Token ausente ou inválido" },
+          404: { description: "Comentário não encontrado ou já ocultado" },
+        },
+      },
       delete: {
         tags: ["Comments"],
         summary: "Exclui logicamente o próprio comentário",
@@ -1486,6 +1506,64 @@ export const openApiSpec = {
           401: { description: "Token ausente ou inválido" },
           409: { description: "Modelo já denunciado pelo usuário" },
           404: { description: "Modelo não encontrado ou não publicado" },
+        },
+      },
+    },
+
+    "/api/reports/mine": {
+      get: {
+        tags: ["Safety"],
+        summary: "Denúncias feitas pelo próprio usuário",
+        description:
+          "Mais recentes primeiro. Cada denúncia traz um resumo do alvo (trecho do comentário, modelo e se o conteúdo saiu do ar). Não inclui a nota interna da moderação nem quem analisou.",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "status",
+            in: "query",
+            schema: {
+              type: "string",
+              enum: ["pending", "reviewed", "dismissed"],
+            },
+          },
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 50, default: 10 },
+          },
+        ],
+        responses: {
+          200: { description: "Denúncias do usuário (paginado)" },
+          400: { description: "Status inválido" },
+          401: { description: "Token ausente ou inválido" },
+        },
+      },
+    },
+
+    "/api/reports/mine/{id}": {
+      get: {
+        tags: ["Safety"],
+        summary: "Detalhe de uma denúncia do próprio usuário",
+        description:
+          "Mesmo formato de /api/reports/mine. Denúncia de outra pessoa responde 404.",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Denúncia encontrada" },
+          401: { description: "Token ausente ou inválido" },
+          404: { description: "Denúncia não encontrada" },
         },
       },
     },

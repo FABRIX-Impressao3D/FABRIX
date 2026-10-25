@@ -21,6 +21,9 @@ contentReportRoutes.post(
   contentReportController.createModelReport,
 );
 
+contentReportRoutes.get("/mine", contentReportController.getMine);
+contentReportRoutes.get("/mine/:id", contentReportController.getMineById);
+
 contentReportRoutes.use(authMiddleware.requireAdmin);
 
 contentReportRoutes.get("/", contentReportController.getReports);

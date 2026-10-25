@@ -246,4 +246,25 @@ export class ModelCommentService {
 
     return comment;
   }
+
+  public async getActiveWithModel(commentId: string) {
+    const comment = await ModelComment.findOne({
+      where: { id: commentId, status: "active" },
+      include: [
+        { model: User, as: "author", attributes: ["id", "name"] },
+        {
+          model: DigitalModel,
+          as: "digitalModel",
+          attributes: ["id", "title", "thumbnailUrl", "priceCents", "sellerId"],
+          include: [{ model: User, as: "seller", attributes: ["id", "name"] }],
+        },
+      ],
+    });
+
+    if (!comment) {
+      throw new AppError("Comentário não encontrado ou já ocultado.", 404);
+    }
+
+    return comment;
+  }
 }

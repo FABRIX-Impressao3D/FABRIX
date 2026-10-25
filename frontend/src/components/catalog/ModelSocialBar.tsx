@@ -3,14 +3,9 @@ import { useNavigate } from "react-router";
 import { Bookmark, Flag, Heart, MessageCircle } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { getErrorMessage } from "../../lib/api";
-import {
-  reportModel,
-  setFavorite,
-  setLike,
-} from "../../services/socialService";
+import { setFavorite, setLike } from "../../services/socialService";
 import type { DigitalModel } from "../../types/catalog";
 import CommentsPanel from "./CommentsPanel";
-import ReportDialog from "./ReportDialog";
 
 type SocialState = {
   likesCount: number;
@@ -50,7 +45,6 @@ const ModelSocialBar = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showComments, setShowComments] = useState(false);
-  const [reporting, setReporting] = useState(false);
 
   const isOwner = user?.id === model.sellerId;
 
@@ -99,7 +93,7 @@ const ModelSocialBar = ({
       navigate("/login");
       return;
     }
-    setReporting(true);
+    navigate(`/denunciar/modelo/${model.id}`);
   };
 
   return (
@@ -180,14 +174,6 @@ const ModelSocialBar = ({
             }
           />
         </div>
-      )}
-
-      {reporting && (
-        <ReportDialog
-          title="Denunciar produto"
-          onClose={() => setReporting(false)}
-          onSubmit={(reason, details) => reportModel(model.id, reason, details)}
-        />
       )}
     </div>
   );

@@ -98,6 +98,92 @@ export class ContentReportController {
     return { reason, details };
   }
 
+  // Visão de quem denunciou: sem a nota interna da moderação, sem quem
+  // analisou e sem o autor do conteúdo.
+  private serializeForReporter(
+    report: ContentReport,
+    target: ReportTarget | null,
+  ) {
+    const model = target?.type === "comment" ? target.digitalModel : target;
+
+    return {
+      id: report.id,
+      targetType: report.targetType,
+      targetId: report.targetId,
+      reason: report.reason,
+      details: report.details,
+      status: report.status,
+      reviewedAt: report.reviewedAt,
+      createdAt: report.createdAt,
+      target: target
+        ? {
+            type: target.type,
+            excerpt:
+              target.type === "comment" ? target.body.slice(0, 280) : null,
+            model: model
+              ? {
+                  id: model.id,
+                  title: model.title,
+                  thumbnailUrl: model.thumbnailUrl,
+                }
+              : null,
+            // Fora do ar: comentário oculto/apagado ou modelo fora do catálogo.
+            removed:
+              target.type === "comment"
+                ? target.status !== "active"
+                : target.status !== "published",
+          }
+        : null,
+    };
+  }
+
+  public getMine = async (req: AuthenticatedRequest, res: Response) => {
+    const page = Number(req.query.page);
+    const limit = Number(req.query.limit);
+
+    const status =
+      req.query.status === undefined
+        ? null
+        : (requireEnumValue(
+            req.query.status,
+            reportStatuses,
+            "Status da denúncia inválido.",
+          ) as ContentReportStatus);
+
+    const result = await this.contentReportService.getMine(
+      this.getUserId(req),
+      status,
+      Number.isInteger(page) && page >= 1 ? page : 1,
+      Number.isInteger(limit) && limit >= 1 && limit <= 50 ? limit : 10,
+    );
+
+    return res.status(200).json({
+      data: result.items.map((report) =>
+        this.serializeForReporter(
+          report,
+          result.targets.get(report.id) ?? null,
+        ),
+      ),
+      pagination: result.pagination,
+    });
+  };
+
+  public getMineById = async (req: AuthenticatedRequest, res: Response) => {
+    const reportId = requireUuid(
+      req.params.id,
+      "Identificador da denúncia inválido.",
+    );
+
+    const { report, target } = await this.contentReportService.getMineById(
+      this.getUserId(req),
+      reportId,
+    );
+
+    return res.status(200).json({
+      data: this.serializeForReporter(report, target),
+    });
+  };
+
   public createCommentReport = async (
     req: AuthenticatedRequest,
     res: Response,

@@ -55,6 +55,9 @@ import CreatorProfilePage from "../pages/CreatorProfilePage";
 import CreatorConnectionsPage from "../pages/CreatorConnectionsPage";
 import CommunityPage from "../pages/CommunityPage";
 import ModelPostPage from "../pages/ModelPostPage";
+import ReportContentPage from "../pages/ReportContentPage";
+import ReportSentPage from "../pages/ReportSentPage";
+import MyReportsPage from "../pages/MyReportsPage";
 
 export const router = createBrowserRouter([
   {
@@ -79,6 +82,8 @@ export const router = createBrowserRouter([
           { path: "carrinho", element: <CartPage /> },
           { path: "vender", element: <SellerApplicationPage /> },
           { path: "imprimir", element: <PrintRequestPage /> },
+          { path: "denunciar/:tipo/:id", element: <ReportContentPage /> },
+          { path: "denuncias/:id/enviada", element: <ReportSentPage /> },
           { path: "impressoes/:id/sucesso", element: <PrintSuccessPage /> },
           { path: "pedidos/:id", element: <OrderRedirect /> },
           {
@@ -131,6 +136,16 @@ export const router = createBrowserRouter([
                   crumbs: () => [
                     { label: "Minha conta", to: "/conta" },
                     { label: "Notificações" },
+                  ],
+                },
+              },
+              {
+                path: "denuncias",
+                element: <MyReportsPage />,
+                handle: {
+                  crumbs: () => [
+                    { label: "Minha conta", to: "/conta" },
+                    { label: "Minhas denúncias" },
                   ],
                 },
               },

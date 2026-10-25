@@ -70,6 +70,7 @@ export const describeNotification = ({
             ? "Sua denúncia foi analisada e considerada não procedente."
             : "Sua denúncia foi analisada e considerada procedente. Obrigado por avisar.",
         kind: "Denúncia",
+        link: { to: `/denuncias?denuncia=${entityId}`, label: "Ver resultado" },
       };
     case "print_request_updated": {
       const status = printStatusInfo[data.status as PrintRequestStatus];

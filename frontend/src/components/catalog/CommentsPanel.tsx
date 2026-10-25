@@ -8,12 +8,10 @@ import {
   deleteComment,
   getComments,
   hideComment,
-  reportComment,
 } from "../../services/socialService";
 import type { ModelComment } from "../../types/social";
 import Button from "../ui/Button";
 import TextArea from "../ui/TextArea";
-import ReportDialog from "./ReportDialog";
 
 type CommentsPanelProps = {
   modelId: string;
@@ -41,7 +39,6 @@ const CommentsPanel = ({
   const [error, setError] = useState<string | null>(null);
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [reporting, setReporting] = useState<ModelComment | null>(null);
 
   const loggedIn = status === "authenticated";
   // Dono do modelo e admin podem ocultar comentários de outras pessoas.
@@ -80,7 +77,9 @@ const CommentsPanel = ({
       setPage(page + 1);
       setTotalPages(result.pagination.totalPages);
     } catch (err) {
-      setError(getErrorMessage(err, "Não foi possível carregar os comentários."));
+      setError(
+        getErrorMessage(err, "Não foi possível carregar os comentários."),
+      );
     } finally {
       setLoading(false);
     }
@@ -119,7 +118,9 @@ const CommentsPanel = ({
     try {
       if (mode === "delete") await deleteComment(comment.id);
       else await hideComment(comment.id);
-      setComments((current) => current.filter((item) => item.id !== comment.id));
+      setComments((current) =>
+        current.filter((item) => item.id !== comment.id),
+      );
       onCountChange(-1);
     } catch (err) {
       setError(getErrorMessage(err, "Não foi possível remover o comentário."));
@@ -200,7 +201,9 @@ const CommentsPanel = ({
                     {!isMine && (
                       <button
                         type="button"
-                        onClick={() => setReporting(comment)}
+                        onClick={() =>
+                          navigate(`/denunciar/comentario/${comment.id}`)
+                        }
                         className={actionClass}
                       >
                         Denunciar comentário
@@ -258,16 +261,6 @@ const CommentsPanel = ({
           </Link>
         )}
       </div>
-
-      {reporting && (
-        <ReportDialog
-          title="Denunciar comentário"
-          onClose={() => setReporting(null)}
-          onSubmit={(reason, details) =>
-            reportComment(reporting.id, reason, details)
-          }
-        />
-      )}
     </div>
   );
 };

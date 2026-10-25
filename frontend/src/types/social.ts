@@ -32,3 +32,30 @@ export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
   intellectual_property: "Violação de propriedade intelectual",
   other: "Outro motivo",
 };
+
+export type MyReport = {
+  id: string;
+  targetType: "comment" | "message" | "model";
+  targetId: string;
+  reason: ReportReason;
+  details: string | null;
+  status: "pending" | "reviewed" | "dismissed";
+  reviewedAt: string | null;
+  createdAt: string;
+  target: {
+    type: "comment" | "model";
+    excerpt: string | null;
+    model: { id: string; title: string; thumbnailUrl: string | null } | null;
+    removed: boolean;
+  } | null;
+};
+
+export type CommentContext = ModelComment & {
+  digitalModel: {
+    id: string;
+    title: string;
+    thumbnailUrl: string | null;
+    priceCents: number;
+    seller: { id: string; name: string } | null;
+  } | null;
+};

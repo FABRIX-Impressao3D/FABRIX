@@ -47,6 +47,47 @@ export class ContentReportService {
     return comment;
   }
 
+  // Denúncias feitas por esta pessoa (mais recentes primeiro).
+  public async getMine(
+    reporterId: string,
+    status: ContentReportStatus | null,
+    page = 1,
+    limit = 10,
+  ) {
+    const { count, rows } = await ContentReport.findAndCountAll({
+      where: { reporterId, ...(status ? { status } : {}) },
+      order: [["createdAt", "DESC"]],
+      limit,
+      offset: (page - 1) * limit,
+    });
+
+    return {
+      items: rows,
+      targets: await this.resolveTargets(rows),
+      pagination: {
+        page,
+        limit,
+        totalItems: count,
+        totalPages: Math.ceil(count / limit),
+      },
+    };
+  }
+
+  // Só o próprio denunciante enxerga: outra pessoa recebe 404, não 403.
+  public async getMineById(reporterId: string, reportId: string) {
+    const report = await ContentReport.findOne({
+      where: { id: reportId, reporterId },
+    });
+
+    if (!report) {
+      throw new AppError("Denúncia não encontrada.", 404);
+    }
+
+    const targets = await this.resolveTargets([report]);
+
+    return { report, target: targets.get(report.id) ?? null };
+  }
+
   public async createCommentReport(
     reporterId: string,
     commentId: string,
@@ -164,7 +205,13 @@ export class ContentReportService {
               {
                 model: DigitalModel,
                 as: "digitalModel",
-                attributes: ["id", "title", "status", "thumbnailUrl", "sellerId"],
+                attributes: [
+                  "id",
+                  "title",
+                  "status",
+                  "thumbnailUrl",
+                  "sellerId",
+                ],
                 include: [
                   { model: User, as: "seller", attributes: ["id", "name"] },
                 ],
@@ -176,7 +223,9 @@ export class ContentReportService {
         ? DigitalModel.findAll({
             where: { id: [...modelIds] },
             attributes: ["id", "title", "status", "thumbnailUrl", "sellerId"],
-            include: [{ model: User, as: "seller", attributes: ["id", "name"] }],
+            include: [
+              { model: User, as: "seller", attributes: ["id", "name"] },
+            ],
           })
         : [],
     ]);
@@ -202,7 +251,9 @@ export class ContentReportService {
             status: comment.status,
             createdAt: comment.createdAt,
             author: author ? { id: author.id, name: author.name } : null,
-            digitalModel: digitalModel ? this.summarizeModel(digitalModel) : null,
+            digitalModel: digitalModel
+              ? this.summarizeModel(digitalModel)
+              : null,
           });
         }
       } else if (report.targetType === "model") {
@@ -440,7 +491,8 @@ export class ContentReportService {
       await this.auditLogService.record(
         {
           actorId: reviewerId,
-          action: status === "reviewed" ? "report.reviewed" : "report.dismissed",
+          action:
+            status === "reviewed" ? "report.reviewed" : "report.dismissed",
           targetType: "content_report",
           targetId: report.id,
           metadata: {

@@ -8,6 +8,7 @@ const modelCommentController = new ModelCommentController();
 
 commentRoutes.use(authMiddleware.authenticate);
 
+commentRoutes.get("/:id", modelCommentController.getOne);
 commentRoutes.delete("/:id", modelCommentController.delete);
 commentRoutes.patch("/:id/hide", modelCommentController.hide);
 commentRoutes.patch("/:id/restore", modelCommentController.restore);
