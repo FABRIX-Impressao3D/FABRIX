@@ -41,7 +41,10 @@ export const describeNotification = ({
         text: `${who} comentou em um modelo seu.`,
         kind: "Comentário",
         link: modelId
-          ? { to: `/produto/${modelId}`, label: "Ver comentário" }
+          ? {
+              to: `/comunidade/modelos/${modelId}#comentarios`,
+              label: "Ver comentário",
+            }
           : undefined,
       };
     case "new_message":
@@ -57,7 +60,7 @@ export const describeNotification = ({
         }).`,
         kind: "Moderação",
         link: modelId
-          ? { to: `/produto/${modelId}`, label: "Ver post" }
+          ? { to: `/comunidade/modelos/${modelId}`, label: "Ver post" }
           : undefined,
       };
     case "report_reviewed":

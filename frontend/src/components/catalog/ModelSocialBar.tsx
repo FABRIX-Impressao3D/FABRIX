@@ -3,7 +3,11 @@ import { useNavigate } from "react-router";
 import { Bookmark, Flag, Heart, MessageCircle } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { getErrorMessage } from "../../lib/api";
-import { reportModel, setFavorite, setLike } from "../../services/socialService";
+import {
+  reportModel,
+  setFavorite,
+  setLike,
+} from "../../services/socialService";
 import type { DigitalModel } from "../../types/catalog";
 import CommentsPanel from "./CommentsPanel";
 import ReportDialog from "./ReportDialog";
@@ -15,6 +19,13 @@ type SocialState = {
   commentsCount: number;
 };
 
+type ModelSocialBarProps = {
+  model: DigitalModel;
+  // Página do post: a lista fica fora da barra; o botão só rola até ela.
+  commentsCount?: number;
+  onCommentsClick?: () => void;
+};
+
 const actionClass = (active: boolean) =>
   [
     "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold",
@@ -22,7 +33,11 @@ const actionClass = (active: boolean) =>
     active ? "text-action" : "text-ink-muted hover:text-ink",
   ].join(" ");
 
-const ModelSocialBar = ({ model }: { model: DigitalModel }) => {
+const ModelSocialBar = ({
+  model,
+  commentsCount,
+  onCommentsClick,
+}: ModelSocialBarProps) => {
   const { status, user } = useAuth();
   const navigate = useNavigate();
 
@@ -107,13 +122,17 @@ const ModelSocialBar = ({ model }: { model: DigitalModel }) => {
         </button>
         <button
           type="button"
-          onClick={() => setShowComments((open) => !open)}
-          aria-expanded={showComments}
+          onClick={() =>
+            onCommentsClick
+              ? onCommentsClick()
+              : setShowComments((open) => !open)
+          }
+          aria-expanded={onCommentsClick ? undefined : showComments}
           aria-label="Comentários"
           className={actionClass(showComments)}
         >
           <MessageCircle size={18} aria-hidden />
-          {state.commentsCount}
+          {commentsCount ?? state.commentsCount}
         </button>
         <button
           type="button"
@@ -147,16 +166,20 @@ const ModelSocialBar = ({ model }: { model: DigitalModel }) => {
         </p>
       )}
 
-      {showComments && (
-        <CommentsPanel
-          modelId={model.id}
-          onCountChange={(delta) =>
-            setState((current) => ({
-              ...current,
-              commentsCount: current.commentsCount + delta,
-            }))
-          }
-        />
+      {showComments && !onCommentsClick && (
+        <div className="border-t border-line pt-4">
+          <CommentsPanel
+            modelId={model.id}
+            sellerId={model.sellerId}
+            showPostLink
+            onCountChange={(delta) =>
+              setState((current) => ({
+                ...current,
+                commentsCount: current.commentsCount + delta,
+              }))
+            }
+          />
+        </div>
       )}
 
       {reporting && (

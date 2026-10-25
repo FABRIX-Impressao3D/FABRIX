@@ -55,3 +55,13 @@ export const reportModel = async (
 ): Promise<void> => {
   await api.post(`/reports/models/${modelId}`, { reason, details });
 };
+
+export const deleteComment = async (commentId: string): Promise<void> => {
+  await api.delete(`/comments/${commentId}`);
+};
+
+export const hideComment = async (commentId: string): Promise<void> => {
+  await api.patch(`/comments/${commentId}/hide`, {
+    reason: "Ocultado pelo criador do modelo.",
+  });
+};
