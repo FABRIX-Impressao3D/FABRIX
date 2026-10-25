@@ -43,9 +43,11 @@ export type MyReport = {
   reviewedAt: string | null;
   createdAt: string;
   target: {
-    type: "comment" | "model";
+    type: "comment" | "model" | "message";
     excerpt: string | null;
     model: { id: string; title: string; thumbnailUrl: string | null } | null;
+    // Só em denúncia de conversa: para reabrir a conversa.
+    conversationId: string | null;
     removed: boolean;
   } | null;
 };

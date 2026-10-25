@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import FavoriteButton from "../components/catalog/FavoriteButton";
 import ProductCard from "../components/catalog/ProductCard";
+import MessageCreatorButton from "../components/messages/MessageCreatorButton";
 import Badge from "../components/ui/Badge";
 import Breadcrumb from "../components/ui/Breadcrumb";
 import Button from "../components/ui/Button";
@@ -344,6 +345,14 @@ const ProductPage = () => {
                   >
                     Ver perfil do criador →
                   </Link>
+                  <div className="pt-2">
+                    <MessageCreatorButton
+                      creatorId={creatorInfo.id}
+                      digitalModelId={model.id}
+                      label="Falar com o criador"
+                      size="sm"
+                    />
+                  </div>
                 </div>
               ) : (
                 <p className="text-[15px] text-ink-muted">

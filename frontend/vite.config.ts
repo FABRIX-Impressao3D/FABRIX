@@ -12,6 +12,12 @@ export default defineConfig({
         target: process.env.API_PROXY_TARGET ?? "http://localhost:3333",
         changeOrigin: true,
       },
+      // Tempo real (mensagens): o Socket.IO usa WebSocket no mesmo host.
+      "/socket.io": {
+        target: process.env.API_PROXY_TARGET ?? "http://localhost:3333",
+        changeOrigin: true,
+        ws: true,
+      },
     },
     watch: {
       usePolling: process.env.USE_POLLING === "true",

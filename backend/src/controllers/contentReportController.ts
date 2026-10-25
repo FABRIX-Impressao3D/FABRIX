@@ -104,7 +104,12 @@ export class ContentReportController {
     report: ContentReport,
     target: ReportTarget | null,
   ) {
-    const model = target?.type === "comment" ? target.digitalModel : target;
+    const model =
+      target?.type === "comment"
+        ? target.digitalModel
+        : target?.type === "model"
+          ? target
+          : null;
 
     return {
       id: report.id,
@@ -119,7 +124,10 @@ export class ContentReportController {
         ? {
             type: target.type,
             excerpt:
-              target.type === "comment" ? target.body.slice(0, 280) : null,
+              target.type === "model" ? null : target.body.slice(0, 280),
+            // Mensagem: quem denunciou participa da conversa e pode reabri-la.
+            conversationId:
+              target.type === "message" ? target.conversationId : null,
             model: model
               ? {
                   id: model.id,
@@ -127,11 +135,14 @@ export class ContentReportController {
                   thumbnailUrl: model.thumbnailUrl,
                 }
               : null,
-            // Fora do ar: comentário oculto/apagado ou modelo fora do catálogo.
+            // Fora do ar: comentário oculto/apagado, modelo fora do catálogo
+            // ou mensagem removida da conversa.
             removed:
               target.type === "comment"
                 ? target.status !== "active"
-                : target.status !== "published",
+                : target.type === "model"
+                  ? target.status !== "published"
+                  : target.deleted,
           }
         : null,
     };
@@ -221,6 +232,29 @@ export class ContentReportController {
     const report = await this.contentReportService.createModelReport(
       this.getUserId(req),
       digitalModelId,
+      reason,
+      details,
+    );
+
+    return res.status(201).json({
+      data: this.serialize(report),
+    });
+  };
+
+  public createConversationReport = async (
+    req: AuthenticatedRequest,
+    res: Response,
+  ) => {
+    const conversationId = requireUuid(
+      req.params.id,
+      "Identificador da conversa inválido.",
+    );
+
+    const { reason, details } = this.parseReportBody(req);
+
+    const report = await this.contentReportService.createConversationReport(
+      this.getUserId(req),
+      conversationId,
       reason,
       details,
     );

@@ -6,9 +6,12 @@ import {
   ContentReportReason,
   ContentReportStatus,
 } from "../models/ContentReport";
+import { Conversation } from "../models/Conversation";
+import { ConversationMessage } from "../models/ConversationMessage";
 import { DigitalModel } from "../models/DigitalModel";
 import { ModelComment } from "../models/ModelComment";
 import { User } from "../models/User";
+import { emitToUser } from "../realtime/socketServer";
 import { AuditLogService } from "./auditLogService";
 import { NotificationService } from "./notificationService";
 
@@ -19,6 +22,18 @@ type ReportModelSummary = {
   thumbnailUrl: string | null;
   seller: { id: string; name: string } | null;
 };
+
+// Mensagens da conversa até a denunciada (só no detalhe do admin).
+type ReportMessageContext = {
+  id: string;
+  body: string;
+  createdAt: Date;
+  deleted: boolean;
+  sender: { id: string; name: string } | null;
+  reported: boolean;
+};
+
+const MESSAGE_CONTEXT_SIZE = 12;
 
 // Mesmo formato do detalhe da denúncia (getTargetSummary).
 export type ReportTarget =
@@ -31,7 +46,18 @@ export type ReportTarget =
       author: { id: string; name: string } | null;
       digitalModel: ReportModelSummary | null;
     }
-  | ({ type: "model" } & ReportModelSummary);
+  | ({ type: "model" } & ReportModelSummary)
+  | {
+      // Denúncia de conversa: aponta para a última mensagem da outra pessoa.
+      type: "message";
+      id: string;
+      conversationId: string;
+      body: string;
+      createdAt: Date;
+      deleted: boolean;
+      sender: { id: string; name: string } | null;
+      context?: ReportMessageContext[];
+    };
 
 export class ContentReportService {
   private readonly notificationService = new NotificationService();
@@ -179,24 +205,90 @@ export class ContentReportService {
     }
   }
 
+  // Denúncia de conversa: registra a última mensagem da outra pessoa. Uma
+  // denúncia por mensagem; se chegarem mensagens novas, dá para denunciar de novo.
+  public async createConversationReport(
+    reporterId: string,
+    conversationId: string,
+    reason: ContentReportReason,
+    details: string | null,
+  ) {
+    const conversation = await Conversation.findOne({
+      where: {
+        id: conversationId,
+        [Op.or]: [{ userId: reporterId }, { creatorId: reporterId }],
+      },
+    });
+
+    if (!conversation) {
+      throw new AppError("Conversa não encontrada.", 404);
+    }
+
+    const otherId =
+      conversation.userId === reporterId
+        ? conversation.creatorId
+        : conversation.userId;
+
+    const message = await ConversationMessage.findOne({
+      where: { conversationId, senderId: otherId, deletedAt: null },
+      order: [["createdAt", "DESC"]],
+    });
+
+    if (!message) {
+      throw new AppError(
+        "Ainda não há mensagens da outra pessoa para denunciar.",
+        400,
+      );
+    }
+
+    const alreadyReported =
+      "Você já denunciou esta conversa. Se chegarem mensagens novas, você pode denunciar de novo.";
+
+    const existingReport = await ContentReport.findOne({
+      where: { reporterId, targetType: "message", targetId: message.id },
+    });
+
+    if (existingReport) {
+      throw new AppError(alreadyReported, 409);
+    }
+
+    try {
+      return await ContentReport.create({
+        reporterId,
+        targetType: "message",
+        targetId: message.id,
+        reason,
+        details,
+      });
+    } catch (error) {
+      if (error instanceof UniqueConstraintError) {
+        throw new AppError(alreadyReported, 409);
+      }
+
+      throw error;
+    }
+  }
+
   // Resumo do conteúdo denunciado, com uma consulta por tipo (sem N+1).
-  // Alvo apagado vira null. Mensagens de chat não entram: são privadas e não
-  // há rota que gere denúncia de mensagem.
+  // Alvo apagado vira null. Mensagem de conversa só aparece quando denunciada,
+  // e o histórico ao redor dela só no detalhe do admin (getTargetSummary).
   public async resolveTargets(
     reports: ContentReport[],
   ): Promise<Map<string, ReportTarget | null>> {
     const result = new Map<string, ReportTarget | null>();
     const commentIds = new Set<string>();
     const modelIds = new Set<string>();
+    const messageIds = new Set<string>();
 
     for (const report of reports) {
       result.set(report.id, null);
 
       if (report.targetType === "comment") commentIds.add(report.targetId);
       if (report.targetType === "model") modelIds.add(report.targetId);
+      if (report.targetType === "message") messageIds.add(report.targetId);
     }
 
-    const [comments, models] = await Promise.all([
+    const [comments, models, messages] = await Promise.all([
       commentIds.size > 0
         ? ModelComment.findAll({
             where: { id: [...commentIds] },
@@ -228,10 +320,17 @@ export class ContentReportService {
             ],
           })
         : [],
+      messageIds.size > 0
+        ? ConversationMessage.findAll({
+            where: { id: [...messageIds] },
+            include: [{ model: User, as: "sender", attributes: ["id", "name"] }],
+          })
+        : [],
     ]);
 
     const commentById = new Map(comments.map((item) => [item.id, item]));
     const modelById = new Map(models.map((item) => [item.id, item]));
+    const messageById = new Map(messages.map((item) => [item.id, item]));
 
     for (const report of reports) {
       if (report.targetType === "comment") {
@@ -265,10 +364,58 @@ export class ContentReportService {
             ...this.summarizeModel(model),
           });
         }
+      } else if (report.targetType === "message") {
+        const message = messageById.get(report.targetId);
+
+        if (message) {
+          const sender = message.get("sender") as User | undefined;
+
+          result.set(report.id, {
+            type: "message",
+            id: message.id,
+            conversationId: message.conversationId,
+            // Texto mesmo se já removido: é a evidência da denúncia.
+            body: message.body,
+            createdAt: message.createdAt,
+            deleted: message.deletedAt !== null,
+            sender: sender ? { id: sender.id, name: sender.name } : null,
+          });
+        }
       }
     }
 
     return result;
+  }
+
+  // Últimas mensagens da conversa até a denunciada (inclusive), em ordem
+  // cronológica. Removidas aparecem marcadas: o admin vê o contexto real.
+  private async getMessageContext(
+    conversationId: string,
+    reportedMessageId: string,
+    reportedAt: Date,
+  ): Promise<ReportMessageContext[]> {
+    const rows = await ConversationMessage.findAll({
+      where: { conversationId, createdAt: { [Op.lte]: reportedAt } },
+      include: [{ model: User, as: "sender", attributes: ["id", "name"] }],
+      order: [
+        ["createdAt", "DESC"],
+        ["id", "DESC"],
+      ],
+      limit: MESSAGE_CONTEXT_SIZE,
+    });
+
+    return rows.reverse().map((message) => {
+      const sender = message.get("sender") as User | undefined;
+
+      return {
+        id: message.id,
+        body: message.body,
+        createdAt: message.createdAt,
+        deleted: message.deletedAt !== null,
+        sender: sender ? { id: sender.id, name: sender.name } : null,
+        reported: message.id === reportedMessageId,
+      };
+    });
   }
 
   public async getReports(
@@ -342,55 +489,21 @@ export class ContentReportService {
   }
 
   // Resumo do conteúdo denunciado para a análise. Se o conteúdo não existe
-  // mais, volta null e a denúncia continua analisável.
+  // mais, volta null e a denúncia continua analisável. Mensagem ganha o
+  // histórico da conversa até ela.
   private async getTargetSummary(report: ContentReport) {
-    if (report.targetType === "comment") {
-      const comment = await ModelComment.findByPk(report.targetId, {
-        include: [
-          { model: User, as: "author", attributes: ["id", "name"] },
-          {
-            model: DigitalModel,
-            as: "digitalModel",
-            attributes: ["id", "title", "status", "thumbnailUrl", "sellerId"],
-            include: [
-              { model: User, as: "seller", attributes: ["id", "name"] },
-            ],
-          },
-        ],
-      });
+    const targets = await this.resolveTargets([report]);
+    const target = targets.get(report.id) ?? null;
 
-      if (!comment) {
-        return null;
-      }
-
-      const author = comment.get("author") as User | undefined;
-      const digitalModel = comment.get("digitalModel") as
-        | DigitalModel
-        | undefined;
-
-      return {
-        type: "comment" as const,
-        id: comment.id,
-        body: comment.body,
-        status: comment.status,
-        createdAt: comment.createdAt,
-        author: author ? { id: author.id, name: author.name } : null,
-        digitalModel: digitalModel ? this.summarizeModel(digitalModel) : null,
-      };
+    if (target?.type === "message") {
+      target.context = await this.getMessageContext(
+        target.conversationId,
+        target.id,
+        target.createdAt,
+      );
     }
 
-    if (report.targetType === "model") {
-      const model = await DigitalModel.findByPk(report.targetId, {
-        attributes: ["id", "title", "status", "thumbnailUrl", "sellerId"],
-        include: [{ model: User, as: "seller", attributes: ["id", "name"] }],
-      });
-
-      return model
-        ? { type: "model" as const, ...this.summarizeModel(model) }
-        : null;
-    }
-
-    return null;
+    return target;
   }
 
   // "reviewed" = denúncia procedente. Por padrão o comentário é ocultado na
@@ -433,6 +546,7 @@ export class ContentReportService {
       );
 
       let hiddenComment: ModelComment | null = null;
+      let removedMessage: ConversationMessage | null = null;
       let resolvedReports: ContentReport[] = [];
 
       if (
@@ -488,6 +602,50 @@ export class ContentReportService {
         }
       }
 
+      // Mensagem procedente sai da conversa para os dois (fica guardada como
+      // evidência). As outras denúncias da mesma mensagem resolvem junto.
+      if (
+        status === "reviewed" &&
+        hideContent &&
+        report.targetType === "message"
+      ) {
+        const message = await ConversationMessage.findByPk(report.targetId, {
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        });
+
+        if (message && !message.deletedAt) {
+          await message.update({ deletedAt: reviewedAt }, { transaction });
+          removedMessage = message;
+        }
+
+        if (message) {
+          resolvedReports = await ContentReport.findAll({
+            where: {
+              targetType: "message",
+              targetId: report.targetId,
+              status: "pending",
+              id: { [Op.ne]: report.id },
+            },
+            transaction,
+            lock: transaction.LOCK.UPDATE,
+          });
+
+          for (const related of resolvedReports) {
+            await related.update(
+              {
+                status: "reviewed",
+                reviewedByUserId: reviewerId,
+                reviewedAt,
+                resolutionNote:
+                  "Resolvida junto com outra denúncia da mesma mensagem.",
+              },
+              { transaction },
+            );
+          }
+        }
+      }
+
       await this.auditLogService.record(
         {
           actorId: reviewerId,
@@ -502,16 +660,40 @@ export class ContentReportService {
             resolutionNote,
             hideContent: status === "reviewed" ? hideContent : false,
             commentHidden: Boolean(hiddenComment),
+            messageRemoved: Boolean(removedMessage),
             alsoResolved: resolvedReports.map((related) => related.id),
           },
         },
         transaction,
       );
 
-      return { report, hiddenComment, resolvedReports };
+      return { report, hiddenComment, removedMessage, resolvedReports };
     });
 
-    const { report, hiddenComment, resolvedReports } = outcome;
+    const { report, hiddenComment, removedMessage, resolvedReports } = outcome;
+
+    // A mensagem some na hora das telas abertas dos dois participantes.
+    if (removedMessage) {
+      const conversation = await Conversation.findByPk(
+        removedMessage.conversationId,
+        { attributes: ["id", "userId", "creatorId"] },
+      );
+
+      if (conversation) {
+        const payload = {
+          conversationId: conversation.id,
+          messageId: removedMessage.id,
+          deletedAt: removedMessage.deletedAt,
+        };
+
+        emitToUser(conversation.userId, "conversation:message-deleted", payload);
+        emitToUser(
+          conversation.creatorId,
+          "conversation:message-deleted",
+          payload,
+        );
+      }
+    }
 
     // Depois do commit: notificação é "melhor esforço" e nunca desfaz a análise.
     await this.notificationService.create({
@@ -569,7 +751,7 @@ export class ContentReportService {
 
     return {
       report,
-      contentHidden: hiddenComment !== null,
+      contentHidden: hiddenComment !== null || removedMessage !== null,
       relatedReportsResolved: resolvedReports.length,
     };
   }

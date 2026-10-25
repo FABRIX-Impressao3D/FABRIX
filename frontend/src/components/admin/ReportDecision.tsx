@@ -26,17 +26,17 @@ const getActions = (
   const isModel = target?.type === "model";
   const canRemove =
     (target?.type === "comment" && target.status === "active") ||
-    (target?.type === "model" && target.status === "published");
+    (target?.type === "model" && target.status === "published") ||
+    (target?.type === "message" && !target.deleted);
+
+  const removeLabel = isModel
+    ? "Suspender modelo"
+    : target?.type === "message"
+      ? "Remover mensagem"
+      : "Remover comentário";
 
   return [
-    ...(canRemove
-      ? [
-          {
-            value: "remove" as const,
-            label: isModel ? "Suspender modelo" : "Remover comentário",
-          },
-        ]
-      : []),
+    ...(canRemove ? [{ value: "remove" as const, label: removeLabel }] : []),
     {
       value: "uphold",
       label: isModel ? "Procedente, sem suspender" : "Procedente, sem remover",
@@ -59,6 +59,13 @@ const successMessage = (
   if (target?.type === "model") {
     return "Denúncia procedente. O modelo foi suspenso e o vendedor foi avisado.";
   }
+  if (target?.type === "message") {
+    return `Denúncia procedente. ${
+      result.contentHidden
+        ? "A mensagem foi removida da conversa para os dois."
+        : "A mensagem já tinha sido apagada."
+    }`;
+  }
 
   const related =
     result.relatedReportsResolved > 0
@@ -78,6 +85,9 @@ const authorFeedback = (
   reason: ReportReason,
 ) => {
   if (action !== "remove") return "Nenhum aviso: o conteúdo continua no ar.";
+  if (target?.type === "message") {
+    return "Sem aviso: a mensagem some da conversa. Para impedir novas mensagens, quem denunciou pode bloquear.";
+  }
   return target?.type === "model"
     ? "Aviso de modelo suspenso, com a justificativa acima."
     : `Aviso de comentário ocultado, com o motivo “${REPORT_REASON_LABELS[reason]}”. Não inclui dados de quem denunciou.`;
@@ -194,7 +204,11 @@ const ReportDecision = ({ report, onDecided }: ReportDecisionProps) => {
           justificativa fica só no registro interno.
         </p>
         <p className="text-sm font-semibold text-ink">
-          {report.target?.type === "model" ? "Vendedor" : "Autor do comentário"}
+          {report.target?.type === "model"
+            ? "Vendedor"
+            : report.target?.type === "message"
+              ? "Autor da mensagem"
+              : "Autor do comentário"}
         </p>
         <p className="text-[13px] text-ink-muted">
           {authorFeedback(action, report.target, report.reason)}

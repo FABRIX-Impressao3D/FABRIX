@@ -24,6 +24,59 @@ const ReportedContent = ({ target }: ReportedContentProps) => {
     );
   }
 
+  // Conversa privada: só aparece aqui porque foi denunciada.
+  if (target.type === "message") {
+    const messages = target.context ?? [
+      {
+        id: target.id,
+        body: target.body,
+        createdAt: target.createdAt,
+        deleted: target.deleted,
+        sender: target.sender,
+        reported: true,
+      },
+    ];
+
+    return (
+      <section className={`${cardClass} flex flex-col gap-4`}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold text-ink">Conversa denunciada</h2>
+          {target.deleted && <Badge tone="warning">Mensagem removida</Badge>}
+        </div>
+        <p className="text-[13px] text-ink-muted">
+          Mensagem privada de {target.sender?.name ?? "usuário removido"} em{" "}
+          {formatDateTime(target.createdAt)}. As anteriores aparecem como
+          contexto; a denunciada está destacada.
+        </p>
+        <ol className="flex flex-col gap-3">
+          {messages.map((message) => (
+            <li
+              key={message.id}
+              className={`flex flex-col gap-1 rounded-lg border p-3 ${
+                message.reported ? "border-warning bg-warning-soft" : "border-line"
+              }`}
+            >
+              <p className="text-xs text-ink-muted">
+                <span className="font-semibold text-ink">
+                  {message.sender?.name ?? "Usuário removido"}
+                </span>{" "}
+                • {formatDateTime(message.createdAt)}
+                {message.deleted && " • apagada"}
+                {message.reported && " • denunciada"}
+              </p>
+              <p className="text-sm whitespace-pre-line text-ink">
+                {message.body}
+              </p>
+            </li>
+          ))}
+        </ol>
+        <p className="text-xs text-ink-muted">
+          Conteúdo privado entre duas pessoas: use apenas para esta análise.
+        </p>
+      </section>
+    );
+  }
+
   const model = target.type === "comment" ? target.digitalModel : target;
 
   return (

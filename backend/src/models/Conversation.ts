@@ -5,6 +5,7 @@ interface ConversationAttributes {
   id: string;
   userId: string;
   creatorId: string;
+  digitalModelId: string | null;
   lastMessageAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -12,7 +13,7 @@ interface ConversationAttributes {
 
 type ConversationCreationAttributes = Optional<
   ConversationAttributes,
-  "id" | "lastMessageAt" | "createdAt" | "updatedAt"
+  "id" | "digitalModelId" | "lastMessageAt" | "createdAt" | "updatedAt"
 >;
 
 export class Conversation
@@ -22,6 +23,8 @@ export class Conversation
   declare id: string;
   declare userId: string;
   declare creatorId: string;
+  // Modelo de onde a conversa foi aberta por último (contexto, opcional).
+  declare digitalModelId: string | null;
   declare lastMessageAt: Date | null;
   declare createdAt: Date;
   declare updatedAt: Date;
@@ -44,6 +47,11 @@ Conversation.init(
       type: DataTypes.UUID,
       allowNull: false,
       field: "creator_id",
+    },
+    digitalModelId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: "digital_model_id",
     },
     lastMessageAt: {
       type: DataTypes.DATE,

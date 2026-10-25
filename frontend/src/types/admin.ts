@@ -81,7 +81,28 @@ export type ReportTarget =
       author: { id: string; name: string } | null;
       digitalModel: ReportTargetModel | null;
     }
-  | ({ type: "model" } & ReportTargetModel);
+  | ({ type: "model" } & ReportTargetModel)
+  | {
+      // Denúncia de conversa: a última mensagem da outra pessoa.
+      type: "message";
+      id: string;
+      conversationId: string;
+      body: string;
+      createdAt: string;
+      deleted: boolean;
+      sender: { id: string; name: string } | null;
+      // Só no detalhe: mensagens da conversa até a denunciada.
+      context?: ReportMessageContext[];
+    };
+
+export type ReportMessageContext = {
+  id: string;
+  body: string;
+  createdAt: string;
+  deleted: boolean;
+  sender: { id: string; name: string } | null;
+  reported: boolean;
+};
 
 export type ContentReportDetail = ContentReport & {
   target: ReportTarget | null;

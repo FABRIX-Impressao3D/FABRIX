@@ -63,12 +63,16 @@ export const myReportOutcome = (report: MyReport): string => {
   if (report.status === "dismissed") {
     return "Analisamos o conteúdo e não encontramos violação das diretrizes da comunidade. Obrigado por avisar mesmo assim.";
   }
+  if (report.target?.removed && report.targetType === "message") {
+    return "Confirmamos a violação das diretrizes e a mensagem foi removida da conversa.";
+  }
   return report.target?.removed
     ? "Confirmamos a violação das diretrizes e o conteúdo foi retirado do ar. O autor foi avisado, sem saber quem fez o relato."
     : "Confirmamos a violação das diretrizes e a equipe aplicou a medida adequada ao caso.";
 };
 
 export const myReportContent = (report: MyReport): string => {
+  if (report.targetType === "message") return "Mensagem em conversa";
   const kind = REPORT_TARGET_LABELS[report.targetType];
   return report.target?.model ? `${kind} • ${report.target.model.title}` : kind;
 };

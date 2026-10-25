@@ -1,6 +1,12 @@
 import { Conversation } from "./Conversation";
 import { ConversationMessage } from "./ConversationMessage";
+import { DigitalModel } from "./DigitalModel";
 import { User } from "./User";
+
+Conversation.belongsTo(DigitalModel, {
+  foreignKey: "digitalModelId",
+  as: "digitalModel",
+});
 
 User.hasMany(Conversation, {
   foreignKey: "userId",

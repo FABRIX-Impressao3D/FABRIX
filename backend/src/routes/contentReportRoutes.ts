@@ -21,6 +21,12 @@ contentReportRoutes.post(
   contentReportController.createModelReport,
 );
 
+contentReportRoutes.post(
+  "/conversations/:id",
+  reportLimiter,
+  contentReportController.createConversationReport,
+);
+
 contentReportRoutes.get("/mine", contentReportController.getMine);
 contentReportRoutes.get("/mine/:id", contentReportController.getMineById);
 

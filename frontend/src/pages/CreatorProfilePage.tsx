@@ -14,6 +14,7 @@ import {
 } from "../services/creatorService";
 import type { CreatorProfile, FollowState } from "../types/creator";
 import Container from "../components/ui/Container";
+import MessageCreatorButton from "../components/messages/MessageCreatorButton";
 import FollowButton from "../components/social/FollowButton";
 
 const PAGE_SIZE = 10;
@@ -182,6 +183,7 @@ const CreatorProfileContent = ({ id }: { id: string }) => {
                 onChange={setFollowOverride}
                 fullWidth
               />
+              <MessageCreatorButton creatorId={profile.id} fullWidth />
               <p className="text-xs text-ink-muted">
                 {following
                   ? "Os novos modelos aparecem no seu feed."

@@ -9,7 +9,9 @@ import TextArea from "../components/ui/TextArea";
 import useResource from "../hooks/useResource";
 import { getErrorMessage } from "../lib/api";
 import { formatDateTime, formatPrice } from "../lib/format";
+import { participantName } from "../lib/messages";
 import { getModel } from "../services/catalogService";
+import { getConversation, reportConversation } from "../services/messageService";
 import {
   getCommentContext,
   reportComment,
@@ -23,10 +25,31 @@ const selectClass =
 
 const REASONS = Object.keys(REPORT_REASON_LABELS) as ReportReason[];
 
-type ContextArg = { kind: "comentario" | "modelo"; id: string };
+type ReportKind = "comentario" | "modelo" | "conversa";
 
-// Comentário e modelo viram o mesmo formato de contexto para a tela.
+type ContextArg = { kind: ReportKind; id: string };
+
+const KINDS: ReportKind[] = ["comentario", "modelo", "conversa"];
+
+// Comentário, modelo e conversa viram o mesmo formato de contexto para a tela.
 const loadContext = async ({ kind, id }: ContextArg, signal: AbortSignal) => {
+  if (kind === "conversa") {
+    const conversation = await getConversation(id, signal);
+    const name = participantName(conversation.otherParticipant);
+    const model = conversation.digitalModel;
+    return {
+      heading: `Conversa com ${name}`,
+      byline: `Iniciada em ${formatDateTime(conversation.createdAt)} • ${conversation.messagesCount} mensagens`,
+      quote: null,
+      model: model && {
+        title: model.title,
+        thumbnailUrl: model.thumbnailUrl,
+        line: `${formatPrice(model.priceCents)} • ${name}`,
+      },
+      hint: `A denúncia leva à equipe a última mensagem de ${name} e as anteriores da conversa. ${name} não fica sabendo quem denunciou.`,
+    };
+  }
+
   if (kind === "comentario") {
     const comment = await getCommentContext(id, signal);
     const model = comment.digitalModel;
@@ -60,7 +83,7 @@ const loadContext = async ({ kind, id }: ContextArg, signal: AbortSignal) => {
 const ReportContentPage = () => {
   const { tipo, id = "" } = useParams();
   const navigate = useNavigate();
-  const kind = tipo === "comentario" || tipo === "modelo" ? tipo : null;
+  const kind = KINDS.find((value) => value === tipo) ?? null;
 
   const { data: context, error } = useResource(
     loadContext,
@@ -93,7 +116,9 @@ const ReportContentPage = () => {
       const report =
         kind === "comentario"
           ? await reportComment(id, reason, text)
-          : await reportModel(id, reason, text);
+          : kind === "conversa"
+            ? await reportConversation(id, reason, text)
+            : await reportModel(id, reason, text);
       navigate(`/denuncias/${report.id}/enviada`, { replace: true });
     } catch (err) {
       setFormError(getErrorMessage(err, "Não foi possível enviar a denúncia."));
@@ -211,6 +236,14 @@ const ReportContentPage = () => {
           </form>
 
           <aside className="flex flex-col gap-6">
+            {!context.model && (
+              <section className={`${cardClass} flex flex-col gap-3`}>
+                <h2 className="text-xl font-semibold text-ink">
+                  Contexto do conteúdo
+                </h2>
+                <p className="text-[13px] text-ink-muted">{context.hint}</p>
+              </section>
+            )}
             {context.model && (
               <section className={`${cardClass} flex flex-col gap-3`}>
                 <h2 className="text-xl font-semibold text-ink">

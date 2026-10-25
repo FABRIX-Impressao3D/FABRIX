@@ -3,8 +3,12 @@ import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import { Conversation } from "../models/Conversation";
 import { ConversationMessage } from "../models/ConversationMessage";
+import { DigitalModel } from "../models/DigitalModel";
 import { User } from "../models/User";
-import { ConversationService } from "../services/conversationService";
+import {
+  ConversationService,
+  LastMessage,
+} from "../services/conversationService";
 import { requireTrimmedString, requireUuid } from "../validation/input";
 
 export class ConversationController {
@@ -21,13 +25,23 @@ export class ConversationController {
   private serializeConversation(
     conversation: Conversation,
     userId: string,
-    unreadCount = 0,
-    isBlocked = false,
+    extras: {
+      unreadCount?: number;
+      isBlocked?: boolean;
+      lastMessage?: LastMessage | null;
+      storeNames?: Map<string, string>;
+    } = {},
   ) {
     const user = conversation.get("user") as User | undefined;
     const creator = conversation.get("creator") as User | undefined;
+    const model = conversation.get("digitalModel") as
+      | DigitalModel
+      | null
+      | undefined;
 
-    const otherParticipant = conversation.userId === userId ? creator : user;
+    // Quem iniciou a conversa (userId) fala com o criador; o criador responde.
+    const otherIsCreator = conversation.userId === userId;
+    const otherParticipant = otherIsCreator ? creator : user;
 
     return {
       id: conversation.id,
@@ -35,15 +49,35 @@ export class ConversationController {
         ? {
             id: otherParticipant.id,
             name: otherParticipant.name,
+            isCreator: otherIsCreator,
+            storeName: otherIsCreator
+              ? (extras.storeNames?.get(otherParticipant.id) ?? null)
+              : null,
           }
         : undefined,
+      digitalModel: model
+        ? {
+            id: model.id,
+            title: model.title,
+            thumbnailUrl: model.thumbnailUrl,
+            priceCents: model.priceCents,
+            available: model.status === "published",
+          }
+        : null,
+      lastMessage: extras.lastMessage
+        ? {
+            body: extras.lastMessage.body.slice(0, 140),
+            sentByMe: extras.lastMessage.senderId === userId,
+            createdAt: extras.lastMessage.createdAt,
+          }
+        : null,
       lastMessageAt: conversation.lastMessageAt,
       createdAt: conversation.createdAt,
       updatedAt: conversation.updatedAt,
-      unreadCount,
+      unreadCount: extras.unreadCount ?? 0,
       // true quando há bloqueio entre os dois: o histórico continua visível,
       // mas ninguém consegue enviar mensagens.
-      isBlocked,
+      isBlocked: extras.isBlocked ?? false,
     };
   }
 
@@ -65,6 +99,27 @@ export class ConversationController {
     };
   }
 
+  // Detalhe usado no painel "Sobre a conversa" e logo depois de abrir uma.
+  private async serializeDetail(conversationId: string, userId: string) {
+    const detail = await this.conversationService.getConversation(
+      conversationId,
+      userId,
+    );
+
+    return {
+      ...this.serializeConversation(detail.conversation, userId, {
+        unreadCount: detail.unreadCount,
+        isBlocked: detail.isBlocked,
+        lastMessage: detail.lastMessage,
+        storeNames: detail.storeNames,
+      }),
+      messagesCount: detail.messagesCount,
+      // Só quem bloqueou pode desbloquear pela conversa.
+      blockedByMe: detail.blockedByMe,
+      purchased: detail.purchased,
+    };
+  }
+
   public openConversation = async (
     req: AuthenticatedRequest,
     res: Response,
@@ -74,28 +129,34 @@ export class ConversationController {
       "Identificador do criador inválido.",
     );
 
+    // Opcional: o modelo de onde a pessoa abriu a conversa.
+    const digitalModelId =
+      req.body?.digitalModelId === undefined || req.body.digitalModelId === null
+        ? null
+        : requireUuid(req.body.digitalModelId, "Identificador do modelo inválido.");
+
     const userId = this.getUserId(req);
 
     const { conversation, created } =
-      await this.conversationService.openConversation(userId, creatorId);
-
-    await conversation.reload({
-      include: [
-        {
-          model: User,
-          as: "user",
-          attributes: ["id", "name"],
-        },
-        {
-          model: User,
-          as: "creator",
-          attributes: ["id", "name"],
-        },
-      ],
-    });
+      await this.conversationService.openConversation(
+        userId,
+        creatorId,
+        digitalModelId,
+      );
 
     return res.status(created ? 201 : 200).json({
-      data: this.serializeConversation(conversation, userId),
+      data: await this.serializeDetail(conversation.id, userId),
+    });
+  };
+
+  public getConversation = async (req: AuthenticatedRequest, res: Response) => {
+    const conversationId = requireUuid(
+      req.params.id,
+      "Identificador da conversa inválido.",
+    );
+
+    return res.status(200).json({
+      data: await this.serializeDetail(conversationId, this.getUserId(req)),
     });
   };
 
@@ -115,12 +176,12 @@ export class ConversationController {
 
     return res.status(200).json({
       data: result.items.map((conversation) =>
-        this.serializeConversation(
-          conversation,
-          userId,
-          result.unreadCounts[conversation.id] ?? 0,
-          result.blockedConversationIds.includes(conversation.id),
-        ),
+        this.serializeConversation(conversation, userId, {
+          unreadCount: result.unreadCounts[conversation.id] ?? 0,
+          isBlocked: result.blockedConversationIds.includes(conversation.id),
+          lastMessage: result.lastMessages.get(conversation.id) ?? null,
+          storeNames: result.storeNames,
+        }),
       ),
       pagination: result.pagination,
     });

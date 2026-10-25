@@ -583,7 +583,7 @@ export const openApiSpec = {
         tags: ["Conversations"],
         summary: "Lista as conversas do usuário autenticado",
         description:
-          "Cada conversa traz unreadCount e isBlocked. Com isBlocked = true o histórico continua legível, mas nenhum dos dois consegue enviar mensagens. Conversas sem mensagem aparecem por último.",
+          "Cada conversa traz unreadCount, isBlocked, otherParticipant (com isCreator e storeName), digitalModel (modelo de origem, pode ser null) e lastMessage (prévia de até 140 caracteres e sentByMe). Com isBlocked = true o histórico continua legível, mas nenhum dos dois consegue enviar mensagens. Conversas sem mensagem aparecem por último.",
         security: [{ bearerAuth: [] }],
         parameters: [
           {
@@ -608,6 +608,8 @@ export const openApiSpec = {
       post: {
         tags: ["Conversations"],
         summary: "Abre ou reutiliza uma conversa com um criador",
+        description:
+          "A conversa é única por comprador e criador. digitalModelId (opcional) guarda o modelo de onde a conversa foi aberta; abrir de novo por outro modelo troca o contexto. A resposta tem o mesmo formato de GET /api/conversations/{id}.",
         security: [{ bearerAuth: [] }],
         parameters: [
           {
@@ -617,12 +619,54 @@ export const openApiSpec = {
             schema: { type: "string", format: "uuid" },
           },
         ],
+        requestBody: {
+          required: false,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  digitalModelId: {
+                    type: "string",
+                    format: "uuid",
+                    nullable: true,
+                  },
+                },
+              },
+            },
+          },
+        },
         responses: {
           200: { description: "Conversa existente retornada" },
           201: { description: "Conversa criada" },
-          400: { description: "Tentativa de iniciar conversa consigo mesmo" },
+          400: {
+            description:
+              "Conversa consigo mesmo ou modelo que não é deste criador",
+          },
           403: { description: "Usuários bloqueados" },
           404: { description: "Criador não encontrado" },
+        },
+      },
+    },
+
+    "/api/conversations/{id}": {
+      get: {
+        tags: ["Conversations"],
+        summary: "Detalhe de uma conversa (painel \"Sobre a conversa\")",
+        description:
+          "Mesmo formato da listagem, mais messagesCount, blockedByMe (só quem bloqueou desbloqueia) e purchased (o comprador já pagou pelo modelo de origem).",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          200: { description: "Conversa encontrada" },
+          404: { description: "Conversa não encontrada ou de outra pessoa" },
         },
       },
     },
@@ -631,6 +675,8 @@ export const openApiSpec = {
       get: {
         tags: ["Conversations"],
         summary: "Lista mensagens de uma conversa",
+        description:
+          "page = 1 traz as mensagens mais recentes; páginas seguintes vão para o passado. Dentro de cada página a ordem é cronológica. Tempo real (Socket.IO, autenticado com o access token): conversation:message-created, conversation:message-deleted, conversation:messages-read e conversation:typing. O cliente envia conversation:watch (com ack { online }), conversation:unwatch e conversation:typing { conversationId, typing }, e recebe presence:changed { userId, online } de quem acompanha.",
         security: [{ bearerAuth: [] }],
         parameters: [
           {
@@ -1510,6 +1556,59 @@ export const openApiSpec = {
       },
     },
 
+    "/api/reports/conversations/{id}": {
+      post: {
+        tags: ["Safety"],
+        summary: "Denuncia uma conversa (a última mensagem da outra pessoa)",
+        description:
+          "Só participantes. A denúncia aponta para a mensagem mais recente da outra pessoa (target_type message): o admin vê essa mensagem e as anteriores da conversa. Uma denúncia por mensagem; com mensagens novas dá para denunciar de novo. Procedente com hideContent remove a mensagem da conversa para os dois.",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["reason"],
+                properties: {
+                  reason: {
+                    type: "string",
+                    enum: [
+                      "spam",
+                      "abusive",
+                      "hate",
+                      "sexual",
+                      "intellectual_property",
+                      "other",
+                    ],
+                  },
+                  details: {
+                    type: "string",
+                    maxLength: 2000,
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: "Denúncia criada" },
+          400: { description: "A outra pessoa ainda não enviou mensagens" },
+          401: { description: "Token ausente ou inválido" },
+          404: { description: "Conversa não encontrada ou de outra pessoa" },
+          409: { description: "Esta mensagem já foi denunciada pelo usuário" },
+        },
+      },
+    },
+
     "/api/reports/mine": {
       get: {
         tags: ["Safety"],
@@ -1631,7 +1730,7 @@ export const openApiSpec = {
         tags: ["Safety"],
         summary: "Analisa uma denúncia como administrador",
         description:
-          "Status reviewed significa denúncia procedente: por padrão o comentário é ocultado na mesma operação, as outras denúncias pendentes do mesmo comentário são resolvidas junto, e o autor recebe a notificação comment_hidden. Use hideContent = false para só registrar a análise.",
+          "Status reviewed significa denúncia procedente: por padrão o comentário é ocultado na mesma operação, as outras denúncias pendentes do mesmo comentário são resolvidas junto, e o autor recebe a notificação comment_hidden. Em denúncia de mensagem (conversa), a mensagem é removida da conversa para os dois participantes. Use hideContent = false para só registrar a análise.",
         security: [{ bearerAuth: [] }],
         parameters: [
           {

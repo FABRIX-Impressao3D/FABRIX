@@ -3,6 +3,7 @@ import { AppError } from "../errors/AppError";
 import { CreatorFollow } from "../models/CreatorFollow";
 import { User } from "../models/User";
 import { UserBlock } from "../models/UserBlock";
+import { applyBlockToSockets } from "../realtime/socketServer";
 
 export class UserBlockService {
   private async ensureUserExists(userId: string) {
@@ -35,6 +36,13 @@ export class UserBlockService {
         ],
       },
     });
+
+    // Tempo real é efeito colateral: falhar aqui não desfaz o bloqueio.
+    try {
+      await applyBlockToSockets(blockerId, blockedId);
+    } catch {
+      // as conexões abertas recebem o bloqueio ao reabrir a conversa
+    }
   }
 
   public async unblock(blockerId: string, blockedId: string) {

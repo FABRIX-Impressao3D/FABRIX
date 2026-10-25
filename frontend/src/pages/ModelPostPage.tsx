@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import CommentsPanel from "../components/catalog/CommentsPanel";
 import ModelSocialBar from "../components/catalog/ModelSocialBar";
 import ProductCard from "../components/catalog/ProductCard";
+import MessageCreatorButton from "../components/messages/MessageCreatorButton";
 import FollowButton from "../components/social/FollowButton";
 import Button from "../components/ui/Button";
 import Notice from "../components/ui/Notice";
@@ -248,6 +249,12 @@ const ModelPostPage = () => {
                 >
                   Pedir impressão à Fabrix
                 </Button>
+                <MessageCreatorButton
+                  creatorId={model.sellerId}
+                  digitalModelId={model.id}
+                  label="Falar com o criador"
+                  fullWidth
+                />
                 <p className="text-xs text-ink-muted">
                   Vendido por {creatorName}. Confira os detalhes antes de
                   finalizar.

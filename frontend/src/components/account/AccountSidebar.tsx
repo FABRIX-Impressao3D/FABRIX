@@ -1,7 +1,9 @@
 import {
+  Ban,
   Bell,
   Heart,
   Layers,
+  MessagesSquare,
   Package,
   ShieldAlert,
   UserRound,
@@ -17,12 +19,14 @@ const items: SideMenuItem[] = [
   { to: "/favoritos", label: "Favoritos", icon: Heart },
   { to: "/impressoes", label: "Minhas impressões", icon: Layers, end: false },
   { to: "/notificacoes", label: "Notificações", icon: Bell },
+  { to: "/mensagens", label: "Mensagens", icon: MessagesSquare, end: false },
   {
     to: "/denuncias",
     label: "Minhas denúncias",
     icon: ShieldAlert,
     end: false,
   },
+  { to: "/conta/bloqueados", label: "Usuários bloqueados", icon: Ban },
 ];
 
 const AccountSidebar = () => {

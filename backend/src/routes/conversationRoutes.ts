@@ -33,6 +33,7 @@ conversationRoutes.post(
 );
 
 conversationRoutes.get("/", conversationController.getConversations);
+conversationRoutes.get("/:id", conversationController.getConversation);
 conversationRoutes.get("/:id/messages", conversationController.getMessages);
 conversationRoutes.post(
   "/:id/messages",

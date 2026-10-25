@@ -252,13 +252,23 @@ const MyReportsPage = () => {
               </p>
             </div>
           )}
-          <div>
+          <div className="flex gap-3">
             <Button
               variant="secondary"
               onClick={() => navigate("/notificacoes?aba=reports")}
             >
               Ver notificações
             </Button>
+            {detail.target?.conversationId && (
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  navigate(`/mensagens/${detail.target?.conversationId}`)
+                }
+              >
+                Abrir conversa
+              </Button>
+            )}
           </div>
         </section>
       )}

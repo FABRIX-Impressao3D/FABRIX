@@ -47,11 +47,16 @@ export const describeNotification = ({
             }
           : undefined,
       };
-    case "new_message":
+    case "new_message": {
+      const conversationId = text(data.conversationId);
       return {
         text: `${who} enviou uma mensagem para você.`,
         kind: "Mensagem",
+        link: conversationId
+          ? { to: `/mensagens/${conversationId}`, label: "Abrir conversa" }
+          : undefined,
       };
+    }
     case "comment_hidden":
       return {
         text: `Seu comentário foi ocultado pela moderação (${

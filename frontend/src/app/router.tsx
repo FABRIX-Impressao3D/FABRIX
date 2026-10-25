@@ -58,6 +58,8 @@ import ModelPostPage from "../pages/ModelPostPage";
 import ReportContentPage from "../pages/ReportContentPage";
 import ReportSentPage from "../pages/ReportSentPage";
 import MyReportsPage from "../pages/MyReportsPage";
+import MessagesPage from "../pages/MessagesPage";
+import BlockedUsersPage from "../pages/BlockedUsersPage";
 
 export const router = createBrowserRouter([
   {
@@ -84,6 +86,8 @@ export const router = createBrowserRouter([
           { path: "imprimir", element: <PrintRequestPage /> },
           { path: "denunciar/:tipo/:id", element: <ReportContentPage /> },
           { path: "denuncias/:id/enviada", element: <ReportSentPage /> },
+          // Sem id abre a conversa mais recente.
+          { path: "mensagens/:id?", element: <MessagesPage /> },
           { path: "impressoes/:id/sucesso", element: <PrintSuccessPage /> },
           { path: "pedidos/:id", element: <OrderRedirect /> },
           {
@@ -136,6 +140,16 @@ export const router = createBrowserRouter([
                   crumbs: () => [
                     { label: "Minha conta", to: "/conta" },
                     { label: "Notificações" },
+                  ],
+                },
+              },
+              {
+                path: "conta/bloqueados",
+                element: <BlockedUsersPage />,
+                handle: {
+                  crumbs: () => [
+                    { label: "Minha conta", to: "/conta" },
+                    { label: "Usuários bloqueados" },
                   ],
                 },
               },
