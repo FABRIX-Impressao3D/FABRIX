@@ -63,6 +63,8 @@ import BlockedUsersPage from "../pages/BlockedUsersPage";
 import HelpPage from "../pages/HelpPage";
 import AdminSupportPage from "../pages/AdminSupportPage";
 import AdminSupportDetailPage from "../pages/AdminSupportDetailPage";
+import PrivacyPage from "../pages/PrivacyPage";
+import TermsPage from "../pages/TermsPage";
 
 export const router = createBrowserRouter([
   {
@@ -72,6 +74,8 @@ export const router = createBrowserRouter([
       { path: "catalogo", element: <CatalogPage /> },
       { path: "comunidade", element: <CommunityPage /> },
       { path: "ajuda", element: <HelpPage /> },
+      { path: "privacidade", element: <PrivacyPage /> },
+      { path: "termos", element: <TermsPage /> },
       { path: "comunidade/modelos/:id", element: <ModelPostPage /> },
       { path: "produto/:id", element: <ProductPage /> },
       { path: "criadores/:id", element: <CreatorProfilePage /> },

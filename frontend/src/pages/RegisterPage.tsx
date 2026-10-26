@@ -181,6 +181,21 @@ const RegisterPage = () => {
           checked={acceptTerms}
           onChange={(e) => setAcceptTerms(e.target.checked)}
         />
+                <p className="-mt-2 pl-7 text-xs text-ink-muted">
+          Leia os{" "}
+          <Link to="/termos" target="_blank" className="font-semibold text-action">
+            Termos de uso
+          </Link>{" "}
+          e a{" "}
+          <Link
+            to="/privacidade"
+            target="_blank"
+            className="font-semibold text-action"
+          >
+            Política de privacidade
+          </Link>
+          .
+        </p>
         <Checkbox
           label="Quero receber novidades e inspirações por e-mail."
           checked={newsletter}

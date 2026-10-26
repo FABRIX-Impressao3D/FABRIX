@@ -13,6 +13,7 @@ import Checkbox from "../ui/Checkbox";
 import TextArea from "../ui/TextArea";
 import TextField from "../ui/TextField";
 import { SUPPORT_SUBJECT_LABELS } from "../../lib/supportStatus";
+import { Link } from "react-router";
 
 const MESSAGE_MIN = 20;
 const MESSAGE_MAX = 4000;
@@ -198,6 +199,18 @@ const ContactForm = ({ category }: ContactFormProps) => {
           disabled={busy}
           onChange={(event) => update("consent", event.target.checked)}
         />
+
+        <p className="-mt-2 pl-7 text-xs text-ink-muted">
+          Saiba como usamos seus dados na{" "}
+          <Link
+            to="/privacidade"
+            target="_blank"
+            className="font-semibold text-action"
+          >
+            Política de privacidade
+          </Link>
+          .
+        </p>
 
         {error && (
           <p role="alert" className="text-xs font-semibold text-warning">

@@ -80,7 +80,8 @@ const forgotPasswordRateLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: {
-    error: "Muitos pedidos de recuperação de senha. Tente novamente mais tarde.",
+    error:
+      "Muitos pedidos de recuperação de senha. Tente novamente mais tarde.",
   },
 });
 
@@ -102,7 +103,8 @@ const newsletterSubscribeRateLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: {
-    error: "Muitas inscrições a partir deste endereço. Tente novamente mais tarde.",
+    error:
+      "Muitas inscrições a partir deste endereço. Tente novamente mais tarde.",
   },
 });
 
@@ -149,8 +151,6 @@ app.post(
   express.raw({ type: "application/json" }),
   new StripeWebhookController().handle,
 );
-
-app.use(express.json({ limit: "1mb" }));
 
 app.use(express.json({ limit: "1mb" }));
 

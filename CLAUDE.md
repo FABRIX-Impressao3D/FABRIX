@@ -4,19 +4,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-FABRIX is a marketplace for 3D-printable digital models (catalog, cart/orders/payments, creator area, social features, print requests, chat). The product copy and all user-facing strings/error messages are in Brazilian Portuguese — keep new messages in Portuguese.
+FABRIX is an academic, demonstrative marketplace for 3D-printable digital models: catalog and search, cart/checkout with Stripe (test mode), digital downloads, a print-on-demand service run by the platform (quote → payment → production → shipping), seller area (applications, model moderation, sales, Pix payouts), community features (posts, likes, favorites, comments, follows, notifications, reports, blocks, real-time chat), help center with support requests, and an admin back office (queues, moderation, users, payouts, coupons, shipping rates, audit activity, support inbox).
+
+**All user-facing text — UI copy, API error messages, e-mails — is Brazilian Portuguese.** Code comments are also written in Portuguese; keep both conventions.
 
 Monorepo with two independent packages (no root `package.json`):
-- `backend/` — Express 5 + TypeScript + Sequelize (PostgreSQL), Socket.IO, S3-compatible storage (MinIO locally).
-- `frontend/` — Vite + React 19 + TypeScript. Currently still the Vite scaffold (`App.tsx` only); the real work is in the backend.
+- `backend/` — Express 5 + TypeScript + Sequelize (PostgreSQL), Socket.IO, Stripe, S3-compatible storage (MinIO locally), Nodemailer.
+- `frontend/` — Vite + React 19 + TypeScript + Tailwind CSS v4 + react-router + Axios + socket.io-client + lucide-react.
+
+The visual source of truth is the Figma file "Projeto-Final" (fileKey `uSF75XwVUVtPf5zLqTRHJv`, numbered 1440px desktop screens). When Figma and the backend disagree, **the backend's real behavior wins**; record the divergence as a pending item instead of faking it in the UI.
 
 ## Commands
 
-Full stack (API + Postgres + MinIO) via Docker from the repo root:
+Full stack from the repo root:
 ```bash
 docker compose up --build
 ```
-The API runs `npm run dev:docker` (nodemon + tsx) with `./backend` bind-mounted. Postgres is on `POSTGRES_PORT`, MinIO on 9000 (console 9001), API on `API_PORT` (default 3333).
+Services: `api` (port `API_PORT`, default 3333; runs `npm run dev:docker` — nodemon + tsx — with `./backend` bind-mounted), `web` (Vite dev server on 5173, `./frontend` bind-mounted, proxies to `http://api:3333`), `db` (Postgres on `POSTGRES_PORT`), `minio` (9000, console 9001), `mailpit` (SMTP 1025, inbox UI at http://localhost:8025 — every e-mail sent in dev lands there). Nodemon does not watch the root `.env`: restart the container (`docker compose restart api`) after changing it.
 
 Backend (run from `backend/`):
 ```bash
@@ -24,36 +28,61 @@ npm run dev               # tsx watch src/server.ts (needs DB reachable at DB_HO
 npm run build             # tsc -> dist/
 npm start                 # node dist/server.js
 npm run typecheck         # tsc --noEmit
-npm run lint              # oxlint src (ESLint não é usado no backend: typescript-eslint ainda não suporta TS 7)
+npm run lint              # oxlint src (no ESLint in the backend: typescript-eslint does not support its TS version)
 npm run db:migrate        # also: db:migrate:status, db:migrate:undo, db:seed, db:seed:undo
 ```
 
-Frontend (run from `frontend/`): `npm run dev`, `npm run build` (`tsc -b && vite build`), `npm run lint`.
+Frontend (run from `frontend/`): `npm run dev`, `npm run build` (`tsc -b && vite build` — also the frontend typecheck), `npm run lint` (ESLint).
 
-Production: `docker compose -f compose.prod.yml up -d --build` builds the `production` stage of `backend/Dockerfile` (compiled, non-root, healthcheck); run migrations with `docker compose -f compose.prod.yml --profile tools run --rm migrate`. CI (`.github/workflows/ci.yml`) runs typecheck, lint and build for backend and frontend plus the production image build.
+Production: `docker compose -f compose.prod.yml up -d --build` builds the `production` stages (backend compiled and non-root with healthcheck; frontend built and served by nginx with `frontend/nginx.conf`). Run migrations with `docker compose -f compose.prod.yml --profile tools run --rm migrate`.
 
-There is no test runner configured yet. `compose.test.yml` only provides a throwaway Postgres (port 55432, db/user/password `fabrix_integration`/`fabrix_test`/`fabrix_test`) intended for integration tests.
+**No CI and no automated tests, by decision of the project owner** — do not propose adding them. Verify changes with typecheck/lint/build plus manual checks in the browser, Swagger and Mailpit. `compose.test.yml` only provides a throwaway Postgres (port 55432, db/user/password `fabrix_integration`/`fabrix_test`/`fabrix_test`), useful for trying migrations or destructive scenarios against a disposable copy.
 
-API docs are served at `/docs` (Swagger UI) and `/openapi.json`; the spec is hand-written in `backend/src/config/openapi.ts` (auth, users, social) and `backend/src/config/openapiMarketplace.ts` (catalog, cart, orders, payments, print, seller, admin; merged into the first) — update them when changing routes.
+API docs: `/docs` (Swagger UI) and `/openapi.json`. The spec is hand-written in `backend/src/config/openapi.ts` (health, auth, users, newsletter, support, conversations, notifications, social) and `backend/src/config/openapiMarketplace.ts` (catalog, cart, orders, payments, print, seller, admin; merged into the first). **Update them whenever a route, body or response changes.**
 
 ## Configuration
 
-- A single `.env` at the **repo root** is used (copy `.env.example`). Both `backend/src/config/env.ts` and `backend/config/config.js` (sequelize-cli) load `../.env` relative to `backend/`, so run backend commands from `backend/`.
-- `env.ts` is the typed, validated config entry point (required/optional/port/boolean/TTL helpers that throw on bad values). Add new env vars there rather than reading `process.env` elsewhere.
-- Outside Docker the example `.env` points at `DB_HOST=localhost`, `DB_PORT=5433`; inside Compose the API overrides `DB_HOST=db` and `S3_ENDPOINT=http://minio:9000`. `S3_PUBLIC_ENDPOINT` is the host embedded in URLs returned to clients outside the Compose network (see the `getPublicUrl` refactor in the storage provider).
-- `STORAGE_DRIVER` selects the storage provider (`providers/StorageProvider/IStorageProvider.ts`; only `S3StorageProvider` implemented).
-- `TRUST_PROXY_HOPS` must be set to the number of reverse proxies in front of the API, otherwise rate limiting keys on the wrong IP.
+- A single `.env` at the **repo root** (copy `.env.example`). Both `backend/src/config/env.ts` and `backend/config/config.js` (sequelize-cli) load `../.env` relative to `backend/`, so run backend commands from `backend/`.
+- `env.ts` is the typed, validated config entry point (required/optional/port/boolean/positive-integer/range/TTL helpers that throw on bad values). Add new env vars there (and to `.env.example`, with a Portuguese comment) instead of reading `process.env` elsewhere. Business defaults live there too: `PLATFORM_COMMISSION_BPS` (1000 = 10%), `PAYOUT_HOLD_DAYS` (7), `ORDER_PENDING_TTL_MINUTES` (60), `PASSWORD_RESET_TTL_MINUTES` (30), queue SLAs, rate limits, printer bed size, Stripe payment methods/installments.
+- Outside Docker the example `.env` uses `DB_HOST=localhost`, `DB_PORT=5433`; inside Compose the API overrides `DB_HOST=db`, `S3_ENDPOINT=http://minio:9000` and SMTP to Mailpit. `S3_PUBLIC_ENDPOINT` is the host embedded in URLs returned to clients outside the Compose network.
+- Without `SMTP_HOST`, e-mails are only logged (dev); in production a missing SMTP is an error. `SUPPORT_EMAIL` receives the "Fale com a Fabrix" messages. `FRONTEND_URL` builds links in e-mails and Stripe redirects.
+- `STORAGE_DRIVER` selects the storage provider (`providers/StorageProvider/IStorageProvider.ts`; only `S3StorageProvider`).
+- `TRUST_PROXY_HOPS` must equal the number of reverse proxies in front of the API, otherwise rate limiting keys on the wrong IP.
 
 ## Backend architecture
 
-Layering: `routes/` → `controllers/` → `services/` → `models/` (Sequelize), with `serializers/` shaping outbound JSON.
+Layering: `routes/` → `controllers/` → `services/` → `models/` (Sequelize); `serializers/` and private `serialize*` controller methods shape outbound JSON.
 
-- `app.ts` wires middleware order (requestId → requestLogger → helmet → CORS allowlist from `CORS_ORIGINS` → JSON body 1mb → rate limiters) and mounts every `*Routes` module under `/api/...`. Note that several modules (`favoriteRoutes`, `followRoutes`, `userBlockRoutes`) mount at bare `/api` and define their own sub-paths, so check the route file rather than assuming a prefix. Login (10 failed attempts/15min) and refresh have dedicated limiters on top of the global `/api` one.
-- `server.ts` creates the HTTP server explicitly so Socket.IO (`realtime/socketServer.ts`, used for conversations/notifications) can share it with Express.
-- `BaseService<TModel>` / `BaseController<TModel>` provide generic `getAll`/`getById` (404 via `AppError`); feature services/controllers extend or sit beside them. Controllers use arrow-function properties and throw `AppError(message, status)`; `middlewares/errorHandler.ts` turns those into responses (async errors propagate natively under Express 5).
-- **Models are registered by side-effect imports** in `models/index.ts`: first all model files, then all `*Associations.ts` files. A new model needs both a model file import and an associations file (if it has relations) added there, and `server.ts` imports `./models` to trigger this.
-- **Schema is owned by migrations**, not `sequelize.sync()`. Any model change needs a new timestamped migration in `backend/migrations/` (CommonJS, sequelize-cli). Seeders live in `backend/seeders/` (categories).
-- Auth: JWT access tokens (`JWT_ACCESS_TOKEN_TTL`) plus DB-backed refresh tokens (`AuthRefreshToken` model, `JWT_REFRESH_TOKEN_TTL_DAYS`); `middlewares/authMiddleware.ts` guards routes. Users carry seller-authorization and `is_admin` flags (added by later migrations); sellers are approved via `SellerApplication`.
-- Uploads go through `multer` (`uploadMiddleware.ts`) and `uploadController` into the storage provider; input validation helpers are in `validation/input.ts`.
+- **Response envelope**: success is `{ data }` (lists add `pagination: { page, limit, totalItems, totalPages }`, sometimes extra keys like `counts`); errors are `{ error, requestId }`. Controllers throw `AppError(message, status)` with a Portuguese message; `middlewares/errorHandler.ts` formats it (async errors propagate natively under Express 5).
+- `app.ts` wires middleware order (requestId → requestLogger → helmet → CORS allowlist from `CORS_ORIGINS` → Stripe webhook with **raw body, before** `express.json` → JSON body 1mb → global `/api` limiter → per-path limiters) and mounts every `*Routes` module under `/api/...`. Several modules (`favoriteRoutes`, `followRoutes`, `userBlockRoutes`) mount at bare `/api` and define their own sub-paths; admin coupon, shipping and support endpoints live in `adminRoutes` but use their feature controllers. Check the route file rather than assuming a prefix.
+- **Rate limiting**: auth/newsletter limiters are in `app.ts`; feature limiters are built with `createLimiter` in `middlewares/rateLimiters.ts`, which keys by user when logged in and by IP otherwise, so they must come **after** `authenticate`/`authenticateOptional` in the route chain. Limits are 10× looser outside production.
+- **Auth**: JWT access tokens plus DB-backed refresh tokens (`AuthRefreshToken`, with a shorter TTL when "lembrar de mim" is off). `AuthMiddleware` provides `authenticate`, `authenticateOptional` (public routes that change when logged in), `requireSellerAuthorization` and `requireAdmin`. Users carry `sellerAuthorized` and `isAdmin`; sellers are approved through `SellerApplication`.
+- **Validation**: use the helpers in `validation/input.ts` (`requireTrimmedString`, `requireEmail`, `requireEnumValue`, `requireUuid`, `requireIntegerInRange`, `optionalTrimmedString`, CPF/CNPJ/phone/CEP/UF, …). Query pagination uses `parsePositiveInt` (exported from `sellerDashboardController.ts`); LIKE searches escape input with `escapeLike` (`services/adminUserService.ts`).
+- **Models are registered by side-effect imports** in `models/index.ts`: first all model files, then all `*Associations.ts` files. A new model needs its import there plus an associations file if it has relations; `server.ts` imports `./models`.
+- **Schema is owned by migrations**, never `sequelize.sync()`. Any model change needs a new timestamped CommonJS migration in `backend/migrations/` (with a working `down`, dropping ENUM types it created). Enum values are exported as `const` arrays from the model file (e.g. `SUPPORT_SUBJECTS`) and reused in validation. Seeders live in `backend/seeders/`.
+- **Admin audit log**: every admin decision calls `AuditLogService.record(entry, transaction)` **inside the same transaction** as the change. Actions and their Portuguese summaries are in `AUDIT_ACTIONS` (`services/auditLogService.ts`), mirrored on the frontend in `lib/auditActions.ts`. Metadata must never contain CPF, Pix keys or e-mails. Admin queues (applications, reports, prints) use `QueueService`/`QueueAssignment` with SLA-based priority.
+- **Notifications and real time**: `NotificationService.create` stores the notification and emits `notification:created` through `emitToUser`. `realtime/socketServer.ts` authenticates sockets with the access token, joins `user:<id>` rooms and handles chat presence/typing (`conversation:watch`, `conversation:typing`, …); `applyBlockToSockets` must be called when users block each other. `server.ts` creates the HTTP server explicitly so Socket.IO shares it with Express, and runs the periodic expiration of pending orders.
+- **Payments**: Stripe Checkout sessions plus the webhook (`stripeWebhookController`) are the source of truth for payment status; paid orders settle seller earnings (`earningsService`) that become available after the hold period and are paid out manually via Pix and recorded through `payoutService`.
+- **E-mail**: `providers/MailProvider` (`mailProvider.send({ to, subject, text, html, replyTo? })`) with templates in `providers/MailProvider/templates/`. User-supplied text must be HTML-escaped in templates. A failed e-mail is logged and must not undo the operation that triggered it.
+- **Files**: uploads go through `multer` (`uploadMiddleware.ts`) and `uploadController` into the storage provider; downloads use short-lived presigned URLs. `utils/mesh` + `meshAnalysisService` analyze STL/OBJ/3MF for print estimates.
 
 Naming quirk: the order-items model/file is spelled `OrdemItem` (`models/OrdemItem.ts`).
+
+## Frontend architecture
+
+- `src/app/router.tsx` declares every route. Public pages hang off `MainLayout`; `RequireAuth`, `RequireSeller` and `RequireAdmin` guard the private branches; `AccountLayout`, `SellerLayout` and `AdminLayout` wrap `SidebarLayout`, which renders the breadcrumb from each route's `handle.crumbs`. Checkout uses `CheckoutLayout`.
+- **Page roots**: pages inside a sidebar layout return a fragment (`<>`); every page **outside** it (public routes and direct children of `RequireAuth`) renders `<Container className="flex flex-col gap-7 pt-9 pb-16">` as root — including its loading and error returns — plus its own `<Breadcrumb>`.
+- **Data access**: `src/services/*` wrap the Axios instance from `lib/api.ts` (base `/api`, unwraps `{ data }`, bearer token from `lib/tokenStorage.ts`, single-flight refresh on 401) and return types from `src/types/*`. Show errors with `getErrorMessage(err, fallback)`.
+- **Loading data in components**: `hooks/useResource(loader, arg, errorMessage)` → `{ data, loading, error, refresh }` (loaders are module-level functions receiving `(arg, signal)`); `usePagedResource` for paged lists. Filters, tabs and page numbers live in the URL (`useSearchParams`, Portuguese param names like `pagina`, `status`, `q`). Keep render pure: no `Date.now()` in render — use `hooks/useNow` or a `now` loaded together with the data.
+- **Real time**: `lib/realtime.ts` exposes the socket singleton and the `useRealtime`/`useSocketEvent`/`useReconnect` hooks; Vite proxies both `/api` and `/socket.io` (`ws: true`).
+- **Shared UI** in `src/components/ui` (Button, Badge, TextField, TextArea, Checkbox, FileField, SearchField, Notice, Pagination, Breadcrumb, Container, InfoField, Logo) and `components/admin/StatCard` — reuse them before writing new markup. Feature components live in `src/components/<feature>`.
+- **Domain labels and pure helpers** live in `src/lib` (status labels/tones, formatters in `format.ts`, static content such as `helpContent.ts` and `legalContent.ts`). Lists that mirror backend enums (audit actions, statuses) must be kept in sync by hand.
+- **Design tokens** are defined in `src/index.css` (`@theme`): `navy`, `action`, `blue-soft`, `ink`, `ink-muted`, `page`, `card`, `line`, `success(-soft)`, `warning(-soft)` and the `*-on-dark` variants. Errors and warnings use the yellow `warning` tokens, not red. Native `<dialog>` with `showModal()` needs `m-auto` because of the Tailwind preflight.
+- The UI is desktop-first (1440px Figma frames); responsiveness is only partial.
+
+## Code style
+
+- Components, hooks and helpers are **arrow functions with `export default` at the end of the file** — never `export default function`. Backend controllers use arrow-function properties.
+- Form handlers type the event as `SubmitEvent<HTMLFormElement>` (imported from `react`), not `FormEvent`.
+- Follow the surrounding code's density of comments (short, in Portuguese, explaining *why*).
+- Files use CRLF line endings (`core.autocrlf=true`); preserve them when editing.
