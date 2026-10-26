@@ -2,6 +2,7 @@ import type { AdminActivity } from "../types/admin";
 import { REPORT_REASON_LABELS, type ReportReason } from "../types/social";
 import { formatPrice } from "./format";
 import { regionName } from "./shippingRegions";
+import { describeStatusChange } from "./supportStatus";
 
 // Espelho de AUDIT_ACTIONS (backend/src/services/auditLogService.ts), usado no
 // filtro. Cada registro já vem com o próprio `summary` pronto.
@@ -26,6 +27,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "coupon.created": "Cupom criado",
   "coupon.updated": "Cupom alterado",
   "shipping_rate.updated": "Tarifa de frete alterada",
+  "support_request.status_changed": "Chamado de suporte atualizado",
   "queue.assigned": "Item da fila atribuído",
   "queue.released": "Item da fila liberado",
 };
@@ -93,6 +95,8 @@ export const activityDetail = ({ action, metadata }: AdminActivity): string => {
       return "Responsável definido";
     case "queue.released":
       return "Item devolvido à fila";
+    case "support_request.status_changed":
+      return join(describeStatusChange(metadata), text(metadata.note));
     default:
       return text(metadata.reason) ?? text(metadata.note) ?? "";
   }
@@ -126,6 +130,10 @@ const TARGETS: Record<
   coupon: { label: "Cupom", to: () => "/admin/cupons" },
   shipping_rate: { label: "Frete", to: () => "/admin/frete" },
   payout: { label: "Repasse", to: () => "/admin/repasses" },
+  support_request: {
+    label: "Chamado de suporte",
+    to: (entry) => `/admin/suporte/${entry.targetId}`,
+  },
 };
 
 export const activityTarget = (entry: AdminActivity) => {

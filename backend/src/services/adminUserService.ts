@@ -52,7 +52,7 @@ const MODERATION_TYPES: NotificationType[] = [
 ];
 
 // % e _ digitados na busca são texto, não curinga.
-const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&");
+export const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&");
 
 export class AdminUserService {
   public async list({ q, role, page, limit }: ListFilters) {

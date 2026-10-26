@@ -61,6 +61,8 @@ import MyReportsPage from "../pages/MyReportsPage";
 import MessagesPage from "../pages/MessagesPage";
 import BlockedUsersPage from "../pages/BlockedUsersPage";
 import HelpPage from "../pages/HelpPage";
+import AdminSupportPage from "../pages/AdminSupportPage";
+import AdminSupportDetailPage from "../pages/AdminSupportDetailPage";
 
 export const router = createBrowserRouter([
   {
@@ -357,6 +359,27 @@ export const router = createBrowserRouter([
                         { label: "Administração", to: "/admin" },
                         { label: "Usuários", to: "/admin/usuarios" },
                         { label: "Detalhe" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/suporte",
+                    element: <AdminSupportPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Suporte" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/suporte/:id",
+                    element: <AdminSupportDetailPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Suporte", to: "/admin/suporte" },
+                        { label: "Chamado" },
                       ],
                     },
                   },

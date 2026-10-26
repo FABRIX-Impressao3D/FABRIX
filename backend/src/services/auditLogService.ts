@@ -24,6 +24,7 @@ export const AUDIT_ACTIONS = {
   "coupon.created": "Cupom criado",
   "coupon.updated": "Cupom alterado",
   "shipping_rate.updated": "Tarifa de frete alterada",
+  "support_request.status_changed": "Chamado de suporte atualizado",
   "queue.assigned": "Item da fila atribuído",
   "queue.released": "Item da fila liberado",
 } as const;
@@ -83,7 +84,12 @@ export class AuditLogService {
     const { count, rows } = await AdminAuditLog.findAndCountAll({
       where: where.length > 0 ? { [Op.and]: where } : undefined,
       include: [
-        { model: User, as: "actor", attributes: ["id", "name"], required: false },
+        {
+          model: User,
+          as: "actor",
+          attributes: ["id", "name"],
+          required: false,
+        },
       ],
       order: [
         ["createdAt", "DESC"],

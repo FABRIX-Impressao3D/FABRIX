@@ -2241,6 +2241,77 @@ export const marketplacePaths = {
       },
     },
   },
+  "/api/admin/support-requests": {
+    get: {
+      tags: ["Admin"],
+      summary: "Caixa de suporte (mensagens do Fale com a Fabrix)",
+      description:
+        "Abertos vêm do mais antigo para o mais novo; os demais, do mais novo. q busca por nome, e-mail, nº do pedido ou protocolo (AJD-XXXXXXXX). " +
+        "counts traz o total por status, respeitando q e subject.",
+      security: bearer,
+      parameters: [
+        {
+          name: "status",
+          in: "query",
+          schema: { type: "string", enum: ["open", "answered", "closed"] },
+        },
+        {
+          name: "subject",
+          in: "query",
+          schema: {
+            type: "string",
+            enum: ["compras", "impressao", "conta", "vender", "outro"],
+          },
+        },
+        { name: "q", in: "query", schema: { type: "string", maxLength: 100 } },
+        ...pageParams,
+      ],
+      responses: {
+        200: { description: "Chamados paginados, com excerpt e counts" },
+        400: { description: "Filtro inválido" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+      },
+    },
+  },
+  "/api/admin/support-requests/{id}": {
+    get: {
+      tags: ["Admin"],
+      summary: "Detalhe do chamado, com a conta ligada e o histórico",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: { description: "Chamado com message, account e history" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Chamado"),
+      },
+    },
+    patch: {
+      tags: ["Admin"],
+      summary: "Muda o status do chamado",
+      description:
+        "Registra support_request.status_changed na auditoria (protocolo, de, para e observação). A resposta à pessoa é enviada por e-mail, fora da API.",
+      security: bearer,
+      parameters: idPath,
+      requestBody: jsonBody({
+        type: "object",
+        required: ["status"],
+        properties: {
+          status: { type: "string", enum: ["open", "answered", "closed"] },
+          note: { type: "string", nullable: true, maxLength: 500 },
+        },
+      }),
+      responses: {
+        200: { description: "Chamado atualizado" },
+        400: { description: "Status ou observação inválidos" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Chamado"),
+        409: conflict("O chamado já está com esse status"),
+      },
+    },
+  },
   "/api/admin/digital-models": {
     get: {
       tags: ["Admin"],

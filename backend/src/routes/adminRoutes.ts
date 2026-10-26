@@ -3,12 +3,14 @@ import { AdminController } from "../controllers/adminController";
 import { CouponController } from "../controllers/couponController";
 import { ShippingController } from "../controllers/shippingController";
 import { AuthMiddleware } from "../middlewares/authMiddleware";
+import { SupportRequestController } from "../controllers/supportRequestController";
 
 const adminRoutes = Router();
 const adminController = new AdminController();
 const couponController = new CouponController();
 const shippingController = new ShippingController();
 const authMiddleware = new AuthMiddleware();
+const supportRequestController = new SupportRequestController();
 
 adminRoutes.use(authMiddleware.authenticate, authMiddleware.requireAdmin);
 
@@ -44,6 +46,14 @@ adminRoutes.patch("/coupons/:id", couponController.adminUpdate);
 // Frete por região (valor fixo e prazo em dias úteis)
 adminRoutes.get("/shipping-rates", shippingController.adminList);
 adminRoutes.patch("/shipping-rates/:region", shippingController.adminUpdate);
+
+// Caixa de suporte ("Fale com a Fabrix"); a resposta é enviada por e-mail
+adminRoutes.get("/support-requests", supportRequestController.adminList);
+adminRoutes.get("/support-requests/:id", supportRequestController.adminGet);
+adminRoutes.patch(
+  "/support-requests/:id",
+  supportRequestController.adminUpdate,
+);
 
 // Papel de vendedor
 adminRoutes.patch("/sellers/:userId/revoke", adminController.revokeSeller);

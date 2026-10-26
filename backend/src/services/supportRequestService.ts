@@ -1,10 +1,21 @@
+import { cast, col, Op, where, type WhereOptions } from "sequelize";
+import { sequelize } from "../config/database";
 import { env } from "../config/env";
-import { SupportRequest, SupportSubject } from "../models/SupportRequest";
+import { AppError } from "../errors/AppError";
+import { AdminAuditLog } from "../models/AdminAuditLog";
+import {
+  SupportRequest,
+  SupportRequestStatus,
+  SupportSubject,
+} from "../models/SupportRequest";
+import { User } from "../models/User";
 import { mailProvider } from "../providers/MailProvider/implementations/NodemailerMailProvider";
 import {
   buildSupportConfirmationEmail,
   buildSupportTeamEmail,
 } from "../providers/MailProvider/templates/supportRequestEmails";
+import { escapeLike } from "./adminUserService";
+import { AuditLogService } from "./auditLogService";
 
 export const SUPPORT_SUBJECT_LABELS: Record<SupportSubject, string> = {
   compras: "Compras e pagamentos",
@@ -21,6 +32,14 @@ export interface CreateSupportRequestInput {
   subject: SupportSubject;
   orderReference: string | null;
   message: string;
+}
+
+export interface SupportListFilters {
+  status: SupportRequestStatus | null;
+  subject: SupportSubject | null;
+  q: string | null;
+  page: number;
+  limit: number;
 }
 
 // Código curto para a pessoa citar ao falar com a equipe; o id real é o UUID.
@@ -66,5 +85,145 @@ export class SupportRequestService {
     }
 
     return { id: request.id, protocol, createdAt: request.createdAt };
+  }
+
+  public async list({ status, subject, q, page, limit }: SupportListFilters) {
+    const conditions: WhereOptions<SupportRequest>[] = [];
+
+    if (subject) conditions.push({ subject });
+
+    if (q) {
+      const pattern = `%${escapeLike(q)}%`;
+      // "AJD-1A2B3C4D" (ou só o código) acha pelo começo do id.
+      const protocol = /^(?:AJD-)?([0-9a-f]{4,8})$/i.exec(q)?.[1];
+
+      conditions.push({
+        [Op.or]: [
+          { name: { [Op.iLike]: pattern } },
+          { email: { [Op.iLike]: pattern } },
+          { orderReference: { [Op.iLike]: pattern } },
+          ...(protocol
+            ? [
+                where(cast(col("SupportRequest.id"), "text"), {
+                  [Op.like]: `${protocol.toLowerCase()}%`,
+                }),
+              ]
+            : []),
+        ],
+      });
+    }
+
+    const [{ count, rows }, grouped] = await Promise.all([
+      SupportRequest.findAndCountAll({
+        where: { [Op.and]: status ? [...conditions, { status }] : conditions },
+        // Abertos funcionam como fila: o mais antigo primeiro.
+        order: [["createdAt", status === "open" ? "ASC" : "DESC"]],
+        limit,
+        offset: (page - 1) * limit,
+      }),
+      // Contadores das abas: respeitam busca e assunto, mas não o status.
+      SupportRequest.count({
+        where: { [Op.and]: conditions },
+        group: ["status"],
+      }),
+    ]);
+
+    const counts: Record<SupportRequestStatus, number> = {
+      open: 0,
+      answered: 0,
+      closed: 0,
+    };
+    for (const row of grouped) {
+      counts[row.status as SupportRequestStatus] = row.count;
+    }
+
+    return {
+      items: rows,
+      counts,
+      pagination: {
+        page,
+        limit,
+        totalItems: count,
+        totalPages: Math.ceil(count / limit),
+      },
+    };
+  }
+
+  public async getById(id: string) {
+    const request = await SupportRequest.findByPk(id, {
+      include: [
+        {
+          model: User,
+          as: "user",
+          attributes: ["id", "name", "email"],
+          required: false,
+        },
+      ],
+    });
+
+    if (!request) {
+      throw new AppError("Chamado não encontrado.", 404);
+    }
+
+    const history = await AdminAuditLog.findAll({
+      where: { targetType: "support_request", targetId: id },
+      include: [
+        {
+          model: User,
+          as: "actor",
+          attributes: ["id", "name"],
+          required: false,
+        },
+      ],
+      order: [["createdAt", "DESC"]],
+    });
+
+    return { request, history };
+  }
+
+  public async updateStatus(
+    id: string,
+    status: SupportRequestStatus,
+    note: string | null,
+    adminId: string,
+  ) {
+    return sequelize.transaction(async (transaction) => {
+      // Trava a linha: dois admins mudando ao mesmo tempo não gravam um
+      // "de → para" errado no histórico.
+      const request = await SupportRequest.findByPk(id, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!request) {
+        throw new AppError("Chamado não encontrado.", 404);
+      }
+
+      if (request.status === status) {
+        throw new AppError("O chamado já está com esse status.", 409);
+      }
+
+      const from = request.status;
+      await request.update({ status }, { transaction });
+
+      await new AuditLogService().record(
+        {
+          actorId: adminId,
+          action: "support_request.status_changed",
+          targetType: "support_request",
+          targetId: request.id,
+          // Sem nome nem e-mail: só o protocolo identifica o chamado.
+          metadata: {
+            protocol: formatSupportProtocol(request.id),
+            from,
+            to: status,
+            ...(note && { note }),
+          },
+        },
+        transaction,
+      );
+
+      return request;
+    });
   }
 }

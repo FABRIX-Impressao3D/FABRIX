@@ -2,7 +2,7 @@ import { CheckCircle2 } from "lucide-react";
 import { useState, type SubmitEvent } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { getErrorMessage } from "../../lib/api";
-import { HELP_CATEGORIES, type HelpCategory } from "../../lib/helpContent";
+import { type HelpCategory } from "../../lib/helpContent";
 import { sendSupportRequest } from "../../services/supportService";
 import type {
   SupportRequestReceipt,
@@ -12,14 +12,14 @@ import Button from "../ui/Button";
 import Checkbox from "../ui/Checkbox";
 import TextArea from "../ui/TextArea";
 import TextField from "../ui/TextField";
+import { SUPPORT_SUBJECT_LABELS } from "../../lib/supportStatus";
 
 const MESSAGE_MIN = 20;
 const MESSAGE_MAX = 4000;
 
-const SUBJECTS: { value: SupportSubject; label: string }[] = [
-  ...HELP_CATEGORIES.map(({ value, label }) => ({ value, label })),
-  { value: "outro", label: "Outro assunto" },
-];
+const SUBJECTS = Object.entries(SUPPORT_SUBJECT_LABELS).map(
+  ([value, label]) => ({ value: value as SupportSubject, label }),
+);
 
 const cardClass = "rounded-xl border border-line bg-card p-6";
 const selectClass =

@@ -1,18 +1,30 @@
 import { Response } from "express";
 import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
-import { SUPPORT_SUBJECTS } from "../models/SupportRequest";
-import { SupportRequestService } from "../services/supportRequestService";
+import {
+  SUPPORT_REQUEST_STATUSES,
+  SUPPORT_SUBJECTS,
+  SupportRequest,
+} from "../models/SupportRequest";
+import { User } from "../models/User";
+import {
+  formatSupportProtocol,
+  SupportRequestService,
+} from "../services/supportRequestService";
 import {
   optionalTrimmedString,
   requireEmail,
   requireEnumValue,
   requireTrimmedString,
+  requireUuid,
 } from "../validation/input";
+import { parsePositiveInt } from "./sellerDashboardController";
 
 const NAME_MAX = 120;
 const MESSAGE_MIN = 20;
 const MESSAGE_MAX = 4000;
+const EXCERPT_LENGTH = 140;
+const NOTE_MAX = 500;
 
 export class SupportRequestController {
   private readonly supportRequestService = new SupportRequestService();
@@ -70,5 +82,122 @@ export class SupportRequestController {
     });
 
     res.status(201).json({ data: result });
+  };
+
+  // ----- Admin -----
+
+  private serialize(request: SupportRequest) {
+    return {
+      id: request.id,
+      protocol: formatSupportProtocol(request.id),
+      userId: request.userId,
+      name: request.name,
+      email: request.email,
+      subject: request.subject,
+      orderReference: request.orderReference,
+      status: request.status,
+      createdAt: request.createdAt,
+      updatedAt: request.updatedAt,
+    };
+  }
+
+  private optionalEnum<T extends string>(
+    value: unknown,
+    allowed: readonly T[],
+    message: string,
+  ): T | null {
+    return typeof value === "string" && value
+      ? requireEnumValue(value, allowed, message)
+      : null;
+  }
+
+  public adminList = async (req: AuthenticatedRequest, res: Response) => {
+    const q =
+      typeof req.query.q === "string" && req.query.q.trim()
+        ? req.query.q.trim().slice(0, 100)
+        : null;
+
+    const result = await this.supportRequestService.list({
+      status: this.optionalEnum(
+        req.query.status,
+        SUPPORT_REQUEST_STATUSES,
+        "Status inválido.",
+      ),
+      subject: this.optionalEnum(
+        req.query.subject,
+        SUPPORT_SUBJECTS,
+        "Assunto inválido.",
+      ),
+      q,
+      page: parsePositiveInt(req.query.page, 1, 100000),
+      limit: parsePositiveInt(req.query.limit, 20, 100),
+    });
+
+    return res.status(200).json({
+      data: result.items.map((request) => ({
+        ...this.serialize(request),
+        excerpt:
+          request.message.length > EXCERPT_LENGTH
+            ? `${request.message.slice(0, EXCERPT_LENGTH).trimEnd()}…`
+            : request.message,
+      })),
+      pagination: result.pagination,
+      counts: result.counts,
+    });
+  };
+
+  public adminGet = async (req: AuthenticatedRequest, res: Response) => {
+    const id = requireUuid(req.params.id, "Identificador do chamado inválido.");
+    const { request, history } = await this.supportRequestService.getById(id);
+    const account = request.get("user") as User | undefined;
+
+    return res.status(200).json({
+      data: {
+        ...this.serialize(request),
+        message: request.message,
+        consentedAt: request.consentedAt,
+        account: account
+          ? { id: account.id, name: account.name, email: account.email }
+          : null,
+        history: history.map((entry) => {
+          const actor = entry.get("actor") as User | undefined;
+
+          return {
+            id: entry.id,
+            summary: entry.summary,
+            actor: actor ? { id: actor.id, name: actor.name } : null,
+            metadata: entry.metadata,
+            createdAt: entry.createdAt,
+          };
+        }),
+      },
+    });
+  };
+
+  public adminUpdate = async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.userId) {
+      throw new AppError("Usuário não autenticado.", 401);
+    }
+
+    const id = requireUuid(req.params.id, "Identificador do chamado inválido.");
+    const status = requireEnumValue(
+      req.body?.status,
+      SUPPORT_REQUEST_STATUSES,
+      "Status inválido.",
+    );
+    const note = optionalTrimmedString(
+      req.body?.note,
+      NOTE_MAX,
+      `A observação pode ter no máximo ${NOTE_MAX} caracteres.`,
+    );
+
+    const request = await this.supportRequestService.updateStatus(
+      id,
+      status,
+      note,
+      req.userId,
+    );
+
+    return res.status(200).json({ data: this.serialize(request) });
   };
 }

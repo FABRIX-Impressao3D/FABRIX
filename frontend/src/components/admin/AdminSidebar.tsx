@@ -4,6 +4,7 @@ import {
   History,
   Layers,
   LayoutDashboard,
+  LifeBuoy,
   PackageCheck,
   ShieldAlert,
   Store,
@@ -30,6 +31,7 @@ const items: SideMenuItem[] = [
     end: false,
   },
   { to: "/admin/denuncias", label: "Denúncias", icon: ShieldAlert, end: false },
+  { to: "/admin/suporte", label: "Suporte", icon: LifeBuoy, end: false },
   { to: "/admin/usuarios", label: "Usuários", icon: Users, end: false },
   {
     to: "/admin/impressoes",

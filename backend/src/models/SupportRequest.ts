@@ -11,7 +11,9 @@ export const SUPPORT_SUBJECTS = [
 
 export type SupportSubject = (typeof SUPPORT_SUBJECTS)[number];
 
-export type SupportRequestStatus = "open" | "answered" | "closed";
+export const SUPPORT_REQUEST_STATUSES = ["open", "answered", "closed"] as const;
+
+export type SupportRequestStatus = (typeof SUPPORT_REQUEST_STATUSES)[number];
 
 interface SupportRequestAttributes {
   id: string;
@@ -84,7 +86,7 @@ SupportRequest.init(
       allowNull: false,
     },
     status: {
-      type: DataTypes.ENUM("open", "answered", "closed"),
+      type: DataTypes.ENUM(...SUPPORT_REQUEST_STATUSES),
       allowNull: false,
       defaultValue: "open",
     },

@@ -27,6 +27,13 @@ import type {
   ApplicationStatus,
   SellerApplication,
 } from "../types/sellerApplication";
+import type {
+  AdminSupportRequest,
+  AdminSupportRequestDetail,
+  SupportCounts,
+  SupportRequestStatus,
+  SupportSubject,
+} from "../types/support";
 
 type Paged<T> = { data: T[]; pagination: PagedResult<T>["pagination"] };
 
@@ -383,4 +390,45 @@ export const updateShippingRate = async (
   changes: Partial<Omit<ShippingRate, "region">>,
 ) => {
   await api.patch(`/admin/shipping-rates/${region}`, changes);
+};
+
+export type SupportRequestPage = PagedResult<AdminSupportRequest> & {
+  counts: SupportCounts;
+};
+
+export const listSupportRequests = async (
+  filters: {
+    status: SupportRequestStatus | undefined;
+    subject: SupportSubject | undefined;
+    q: string;
+    page: number;
+    limit: number;
+  },
+  signal?: AbortSignal,
+): Promise<SupportRequestPage> => {
+  const { data } = await api.get<
+    Paged<AdminSupportRequest> & { counts: SupportCounts }
+  >("/admin/support-requests", {
+    params: { ...filters, q: filters.q || undefined },
+    signal,
+  });
+  return { ...toPaged(data), counts: data.counts };
+};
+
+export const getSupportRequest = async (
+  id: string,
+  signal?: AbortSignal,
+): Promise<AdminSupportRequestDetail> => {
+  const { data } = await api.get<{ data: AdminSupportRequestDetail }>(
+    `/admin/support-requests/${id}`,
+    { signal },
+  );
+  return data.data;
+};
+
+export const updateSupportRequest = async (
+  id: string,
+  body: { status: SupportRequestStatus; note: string | null },
+) => {
+  await api.patch(`/admin/support-requests/${id}`, body);
 };
