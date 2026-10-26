@@ -235,7 +235,10 @@ export const env = {
   // Validar cupom: limite por usuário contra adivinhação de códigos.
   couponValidateRateLimit: {
     max: getPositiveInteger("COUPON_VALIDATE_RATE_LIMIT", 20),
-    windowMinutes: getPositiveInteger("COUPON_VALIDATE_RATE_WINDOW_MINUTES", 15),
+    windowMinutes: getPositiveInteger(
+      "COUPON_VALIDATE_RATE_WINDOW_MINUTES",
+      15,
+    ),
   },
 
   // Prazo de atendimento (horas) das filas do admin: define a prioridade
@@ -275,6 +278,7 @@ export const env = {
     user: getOptionalEnv("SMTP_USER"),
     password: getOptionalEnv("SMTP_PASSWORD"),
     from: getOptionalEnv("MAIL_FROM") || "FABRIX <nao-responda@fabrix.local>",
+    supportTo: getOptionalEnv("SUPPORT_EMAIL") || "ajuda@fabrix.local",
   },
 
   stripe: {

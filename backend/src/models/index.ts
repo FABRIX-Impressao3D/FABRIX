@@ -32,6 +32,7 @@ import "./CouponRedemption";
 import "./Upload";
 import "./SellerPayoutProfile";
 import "./Payout";
+import "./SupportRequest";
 
 // Associations
 import "./categoryAssociations";
@@ -53,3 +54,4 @@ import "./couponAssociations";
 import "./adminAuditLogAssociations";
 import "./queueAssignmentAssociations";
 import "./payoutAssociations";
+import "./supportRequestAssociations";

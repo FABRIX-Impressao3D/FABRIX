@@ -33,7 +33,8 @@ const HOUR = 60 * MINUTE;
 export const signupLimiter = createLimiter({
   windowMs: HOUR,
   limit: 10,
-  message: "Muitos cadastros a partir deste endereço. Tente novamente mais tarde.",
+  message:
+    "Muitos cadastros a partir deste endereço. Tente novamente mais tarde.",
 });
 
 // Edição do próprio perfil (por usuário: vem depois do authenticate).
@@ -101,4 +102,12 @@ export const printRequestLimiter = createLimiter({
   windowMs: HOUR,
   limit: 20,
   message: "Muitas solicitações de impressão. Tente novamente mais tarde.",
+});
+
+// Cada contato manda dois e-mails. Por conta quando logado, por IP para
+// visitantes (vem depois do authenticateOptional).
+export const supportRequestLimiter = createLimiter({
+  windowMs: HOUR,
+  limit: 5,
+  message: "Muitas mensagens em pouco tempo. Tente novamente mais tarde.",
 });

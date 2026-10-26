@@ -21,6 +21,7 @@ export const openApiSpec = {
       name: "Newsletter",
       description: "Inscrição por e-mail (com confirmação) e cancelamento",
     },
+    { name: "Support", description: "Contato com a equipe (Ajuda e contato)" },
     {
       name: "Conversations",
       description: "Chat direto entre usuário e criador",
@@ -368,6 +369,82 @@ export const openApiSpec = {
         },
       },
     },
+    "/api/support-requests": {
+      post: {
+        tags: ["Support"],
+        summary: "Envia uma mensagem para a equipe (Fale com a Fabrix)",
+        description:
+          "Pública; com token, o chamado fica ligado à conta. Salva o chamado e envia dois e-mails: um para SUPPORT_EMAIL (com Reply-To de quem escreveu) " +
+          "e uma confirmação com o protocolo, sem repetir a mensagem. Falha no envio de e-mail não desfaz o chamado.",
+        security: [{}, { bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["name", "email", "subject", "message", "consent"],
+                properties: {
+                  name: { type: "string", maxLength: 120 },
+                  email: { type: "string", format: "email" },
+                  subject: {
+                    type: "string",
+                    enum: ["compras", "impressao", "conta", "vender", "outro"],
+                  },
+                  orderReference: {
+                    type: "string",
+                    nullable: true,
+                    maxLength: 40,
+                    example: "FBX-1A2B3C4D",
+                  },
+                  message: { type: "string", minLength: 20, maxLength: 4000 },
+                  consent: {
+                    type: "boolean",
+                    enum: [true],
+                    description: "Precisa ser true.",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: {
+            description: "Chamado registrado",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    data: {
+                      type: "object",
+                      properties: {
+                        id: { type: "string", format: "uuid" },
+                        protocol: { type: "string", example: "AJD-1A2B3C4D" },
+                        createdAt: { type: "string", format: "date-time" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          400: {
+            description: "Campo inválido ou consentimento ausente",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+          401: { description: "Token enviado, mas inválido ou expirado" },
+          429: {
+            description:
+              "Muitas mensagens (5 por hora por conta ou IP em produção; 10x fora dela)",
+          },
+        },
+      },
+    },
     "/api/auth/refresh": {
       post: {
         tags: ["Auth"],
@@ -652,7 +729,7 @@ export const openApiSpec = {
     "/api/conversations/{id}": {
       get: {
         tags: ["Conversations"],
-        summary: "Detalhe de uma conversa (painel \"Sobre a conversa\")",
+        summary: 'Detalhe de uma conversa (painel "Sobre a conversa")',
         description:
           "Mesmo formato da listagem, mais messagesCount, blockedByMe (só quem bloqueou desbloqueia) e purchased (o comprador já pagou pelo modelo de origem).",
         security: [{ bearerAuth: [] }],

@@ -51,6 +51,7 @@ class NodemailerMailProvider implements IMailProvider {
     await transporter.sendMail({
       from: env.mail.from,
       to: message.to,
+      replyTo: message.replyTo,
       subject: message.subject,
       text: message.text,
       html: message.html,

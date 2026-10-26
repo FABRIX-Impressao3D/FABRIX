@@ -11,6 +11,7 @@ import {
   normalizeSearch,
   type HelpCategory,
 } from "../lib/helpContent";
+import ContactForm from "../components/help/ContactForm";
 
 const cardClass = "rounded-xl border border-line bg-card p-6";
 
@@ -121,6 +122,12 @@ const HelpPage = () => {
               >
                 Limpar busca e filtros
               </button>
+              <a
+                href="#fale-conosco"
+                className="text-[13px] font-semibold text-action"
+              >
+                Não achou? Fale com a Fabrix →
+              </a>
             </div>
           ) : (
             visible.map((item, index) => (
@@ -156,7 +163,7 @@ const HelpPage = () => {
         </section>
 
         <aside className="flex flex-col gap-6">
-          {/* Sub-etapa 2: o formulário "Fale com a Fabrix" entra aqui. */}
+          <ContactForm category={category} />
 
           <section className={`${cardClass} flex flex-col gap-4`}>
             <h2 className="text-xl font-semibold text-ink">Outros canais</h2>
