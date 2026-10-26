@@ -60,6 +60,7 @@ import ReportSentPage from "../pages/ReportSentPage";
 import MyReportsPage from "../pages/MyReportsPage";
 import MessagesPage from "../pages/MessagesPage";
 import BlockedUsersPage from "../pages/BlockedUsersPage";
+import HelpPage from "../pages/HelpPage";
 
 export const router = createBrowserRouter([
   {
@@ -68,6 +69,7 @@ export const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       { path: "catalogo", element: <CatalogPage /> },
       { path: "comunidade", element: <CommunityPage /> },
+      { path: "ajuda", element: <HelpPage /> },
       { path: "comunidade/modelos/:id", element: <ModelPostPage /> },
       { path: "produto/:id", element: <ProductPage /> },
       { path: "criadores/:id", element: <CreatorProfilePage /> },
