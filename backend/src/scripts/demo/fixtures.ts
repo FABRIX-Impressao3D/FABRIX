@@ -1,5 +1,11 @@
 import type { DigitalModelStatus } from "../../models/DigitalModel";
 import type { PixKeyType } from "../../models/SellerPayoutProfile";
+import type { AddressFields } from "../../models/Address";
+import type { CouponType } from "../../models/Coupon";
+import type {
+  PrintMaterial,
+  PrintRequestStatus,
+} from "../../models/PrintRequest";
 
 // Dados fictícios da demonstração. Todas as contas usam o domínio
 // fabrix.demo e a mesma senha (documentada no README).
@@ -364,5 +370,270 @@ export const DEMO_MODELS: DemoModel[] = [
     daysAgo: 38,
     tone: "sand",
     sizeMm: [200, 180, 90],
+  },
+];
+
+export interface DemoCoupon {
+  code: string;
+  type: CouponType;
+  value: number;
+  minOrderCents: number;
+  maxRedemptions: number | null;
+  maxPerUser: number;
+  // Dias a partir de hoje (negativo = passado); null = sem limite.
+  startsInDays: number | null;
+  expiresInDays: number | null;
+  active: boolean;
+}
+
+// Um cupom de cada estado da tela de cupons.
+export const DEMO_COUPONS: DemoCoupon[] = [
+  {
+    code: "BEMVINDO10",
+    type: "percent",
+    value: 10,
+    minOrderCents: 0,
+    maxRedemptions: 500,
+    maxPerUser: 1,
+    startsInDays: -60,
+    expiresInDays: 60,
+    active: true,
+  },
+  {
+    code: "MAKER15",
+    type: "percent",
+    value: 15,
+    minOrderCents: 5000,
+    maxRedemptions: 100,
+    maxPerUser: 1,
+    startsInDays: -40,
+    expiresInDays: -5,
+    active: true,
+  },
+  {
+    code: "PRIMAVERA5",
+    type: "fixed",
+    value: 500,
+    minOrderCents: 2000,
+    maxRedemptions: null,
+    maxPerUser: 2,
+    startsInDays: 10,
+    expiresInDays: 40,
+    active: true,
+  },
+  {
+    code: "PAUSADO20",
+    type: "percent",
+    value: 20,
+    minOrderCents: 0,
+    maxRedemptions: 50,
+    maxPerUser: 1,
+    startsInDays: null,
+    expiresInDays: null,
+    active: false,
+  },
+];
+
+export interface DemoAddress {
+  user: DemoUserKey;
+  label: string;
+  fields: AddressFields;
+}
+
+export const DEMO_ADDRESSES: DemoAddress[] = [
+  {
+    user: "julia",
+    label: "Casa",
+    fields: {
+      recipient: "Júlia Costa",
+      phone: "11987650002",
+      cep: "01310100",
+      street: "Avenida Paulista",
+      number: "1000",
+      complement: "Apto 52",
+      district: "Bela Vista",
+      city: "São Paulo",
+      state: "SP",
+    },
+  },
+  {
+    user: "pedro",
+    label: "Casa",
+    fields: {
+      recipient: "Pedro Santos",
+      phone: "21987650003",
+      cep: "22070011",
+      street: "Avenida Atlântica",
+      number: "2000",
+      complement: null,
+      district: "Copacabana",
+      city: "Rio de Janeiro",
+      state: "RJ",
+    },
+  },
+];
+
+export interface DemoOrder {
+  buyer: DemoUserKey;
+  items: string[];
+  daysAgo: number;
+  status: "paid" | "canceled";
+  coupon?: string;
+}
+
+// Pagos há mais de 7 dias = saldo liberado; pagos há 2–3 dias = em carência.
+export const DEMO_ORDERS: DemoOrder[] = [
+  {
+    buyer: "julia",
+    items: ["vaso-aurora", "luminaria-lua"],
+    daysAgo: 40,
+    status: "paid",
+  },
+  {
+    buyer: "pedro",
+    items: ["vaso-aurora", "miniatura-castelo", "porta-canetas-hex"],
+    daysAgo: 36,
+    status: "paid",
+  },
+  {
+    buyer: "julia",
+    items: ["miniatura-castelo", "mascara-cosplay"],
+    daysAgo: 20,
+    status: "paid",
+    coupon: "BEMVINDO10",
+  },
+  // Expirou sem pagamento (o item voltou para o carrinho).
+  { buyer: "julia", items: ["jogo-da-velha"], daysAgo: 15, status: "canceled" },
+  {
+    buyer: "pedro",
+    items: ["cachepo-geometrico", "jogo-da-velha", "suporte-headset"],
+    daysAgo: 12,
+    status: "paid",
+  },
+  {
+    buyer: "julia",
+    items: ["gancho-ferramentas", "porta-canetas-hex"],
+    daysAgo: 3,
+    status: "paid",
+  },
+  {
+    buyer: "pedro",
+    items: ["luminaria-lua", "mascara-cosplay"],
+    daysAgo: 2,
+    status: "paid",
+  },
+];
+
+export interface DemoPayout {
+  seller: DemoUserKey;
+  paidBy: DemoUserKey;
+  daysAgo: number;
+  note: string;
+}
+
+// Cada repasse leva os itens do vendedor já liberados naquela data.
+export const DEMO_PAYOUTS: DemoPayout[] = [
+  {
+    seller: "marina",
+    paidBy: "bruno",
+    daysAgo: 25,
+    note: "Pix enviado às 11h. Comprovante E2E demonstrativo.",
+  },
+  {
+    seller: "lucas",
+    paidBy: "carolina",
+    daysAgo: 10,
+    note: "Pix enviado às 11h. Comprovante E2E demonstrativo.",
+  },
+];
+
+// Itens que a Júlia deixou no carrinho (para demonstrar o checkout).
+export const DEMO_CART: { user: DemoUserKey; items: string[] } = {
+  user: "julia",
+  items: ["jogo-da-velha"],
+};
+
+export interface DemoPrint {
+  user: DemoUserKey;
+  model: string;
+  status: PrintRequestStatus;
+  // Precisa ser >= posição do status na linha do tempo (1 dia por etapa).
+  daysAgo: number;
+  material: PrintMaterial;
+  color: string;
+  infillPercentage: number;
+  layerHeightMm: number;
+  quantity: number;
+  // Os STL da demo são sólidos: a escala deixa o preço realista.
+  scalePercent: number;
+  notes?: string;
+  operatorNote?: string;
+  trackingCode?: string;
+}
+
+export const DEMO_PRINTS: DemoPrint[] = [
+  {
+    user: "julia",
+    model: "vaso-aurora",
+    status: "requested",
+    daysAgo: 1,
+    material: "pla",
+    color: "Branco",
+    infillPercentage: 20,
+    layerHeightMm: 0.2,
+    quantity: 1,
+    scalePercent: 50,
+    notes: "Se possível, acabamento fosco.",
+  },
+  {
+    user: "julia",
+    model: "luminaria-lua",
+    status: "quoted",
+    daysAgo: 4,
+    material: "pla",
+    color: "Branco",
+    infillPercentage: 15,
+    layerHeightMm: 0.2,
+    quantity: 1,
+    scalePercent: 60,
+    operatorNote: "Cotação inclui lixamento leve da emenda.",
+  },
+  {
+    user: "pedro",
+    model: "miniatura-castelo",
+    status: "in_production",
+    daysAgo: 6,
+    material: "resin",
+    color: "Cinza",
+    infillPercentage: 20,
+    layerHeightMm: 0.05,
+    quantity: 1,
+    scalePercent: 30,
+  },
+  {
+    user: "julia",
+    model: "mascara-cosplay",
+    status: "shipped",
+    daysAgo: 12,
+    material: "pla",
+    color: "Laranja",
+    infillPercentage: 20,
+    layerHeightMm: 0.16,
+    quantity: 1,
+    scalePercent: 40,
+    trackingCode: "BR123456785BR",
+  },
+  {
+    user: "pedro",
+    model: "vaso-aurora",
+    status: "delivered",
+    daysAgo: 25,
+    material: "petg",
+    color: "Azul",
+    infillPercentage: 20,
+    layerHeightMm: 0.2,
+    quantity: 2,
+    scalePercent: 50,
+    trackingCode: "BR987654321BR",
   },
 ];

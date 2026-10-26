@@ -6,6 +6,8 @@ import { Transaction } from "sequelize";
 import { Upload, UploadKind } from "../../models/Upload";
 import { storageProvider } from "../../providers/StorageProvider/implementations/S3StorageProvider";
 import type { DemoTone } from "./fixtures";
+import { MeshAnalysis } from "../../utils/mesh/meshAccumulator";
+import { MeshAnalysisService } from "../../services/meshAnalysisService";
 
 type Point = [number, number, number];
 
@@ -86,21 +88,28 @@ interface DemoFile {
   originalName: string;
   contentType: string;
   content: string;
+  // Modelos: mede a malha como o upload real faz (a impressão usa as medidas).
+  analyze?: boolean;
 }
 
 export const uploadDemoFile = async (
   file: DemoFile,
   transaction: Transaction,
-): Promise<string> => {
+): Promise<{ fileKey: string; analysis: MeshAnalysis | null }> => {
+  const extension = path.extname(file.originalName);
   const tempPath = path.join(
     tmpdir(),
-    `fabrix-demo-${randomUUID()}${path.extname(file.originalName)}`,
+    `fabrix-demo-${randomUUID()}${extension}`,
   );
   const size = Buffer.byteLength(file.content, "utf8");
 
   await writeFile(tempPath, file.content, "utf8");
 
   try {
+    const analysis = file.analyze
+      ? await new MeshAnalysisService().analyze(tempPath, extension)
+      : null;
+
     const fileKey = await storageProvider.uploadFile(
       {
         path: tempPath,
@@ -119,12 +128,12 @@ export const uploadDemoFile = async (
         originalName: file.originalName,
         contentType: file.contentType,
         sizeBytes: size,
-        analysis: null,
+        analysis,
       },
       { transaction },
     );
 
-    return fileKey;
+    return { fileKey, analysis };
   } finally {
     await rm(tempPath, { force: true });
   }

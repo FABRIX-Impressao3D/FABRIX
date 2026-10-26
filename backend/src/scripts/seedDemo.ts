@@ -13,28 +13,19 @@ import { User } from "../models/User";
 import { storageProvider } from "../providers/StorageProvider/implementations/S3StorageProvider";
 import { getContentType } from "../validation/fileSignature";
 import { buildBoxStl, buildThumbnailSvg, uploadDemoFile } from "./demo/assets";
+import { seedCommerce } from "./demo/commerce";
 import {
   DEMO_MODELS,
   DEMO_PASSWORD,
   DEMO_SELLERS,
   DEMO_USERS,
-  type DemoUserKey,
 } from "./demo/fixtures";
-
-const DAY_IN_MS = 24 * 60 * 60 * 1000;
-
-// Datas relativas a hoje: carências, filas e "há X dias" continuam coerentes
-// em qualquer dia em que a demo for carregada.
-export const daysAgo = (days: number, hour = 10): Date => {
-  const date = new Date(Date.now() - days * DAY_IN_MS);
-  date.setHours(hour, 0, 0, 0);
-  return date;
-};
-
-// Com { silent: true } o Sequelize mantém o updatedAt informado.
-const stamp = (date: Date) => ({ createdAt: date, updatedAt: date });
-
-type DemoUsers = Record<DemoUserKey, User>;
+import {
+  daysAgo,
+  stamp,
+  type DemoModels,
+  type DemoUsers,
+} from "./demo/helpers";
 
 const seedUsers = async (transaction: Transaction): Promise<DemoUsers> => {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
@@ -134,12 +125,15 @@ const seedSellers = async (users: DemoUsers, transaction: Transaction) => {
   }
 };
 
-const seedModels = async (users: DemoUsers, transaction: Transaction) => {
+const seedModels = async (
+  users: DemoUsers,
+  transaction: Transaction,
+): Promise<DemoModels> => {
   const categories = await Category.findAll({ transaction });
   const categoryBySlug = new Map(
     categories.map((category) => [category.slug, category]),
   );
-  const models: Record<string, DigitalModel> = {};
+  const models: DemoModels = {};
 
   for (const demo of DEMO_MODELS) {
     const seller = users[demo.seller];
@@ -151,7 +145,7 @@ const seedModels = async (users: DemoUsers, transaction: Transaction) => {
       );
     }
 
-    const fileKey = await uploadDemoFile(
+    const { fileKey, analysis } = await uploadDemoFile(
       {
         ownerId: seller.id,
         folder: "models",
@@ -159,10 +153,11 @@ const seedModels = async (users: DemoUsers, transaction: Transaction) => {
         originalName: `${demo.key}.stl`,
         contentType: getContentType(".stl"),
         content: buildBoxStl(demo.key, demo.sizeMm),
+        analyze: true,
       },
       transaction,
     );
-    const thumbnailKey = await uploadDemoFile(
+    const thumbnail = await uploadDemoFile(
       {
         ownerId: seller.id,
         folder: "thumbnails",
@@ -183,7 +178,7 @@ const seedModels = async (users: DemoUsers, transaction: Transaction) => {
         description: demo.description,
         priceCents: demo.priceCents,
         fileKey,
-        thumbnailUrl: storageProvider.getPublicUrl(thumbnailKey),
+        thumbnailUrl: storageProvider.getPublicUrl(thumbnail.fileKey),
         status: demo.status,
         reviewNote: demo.reviewNote ?? null,
         reviewedBy: reviewed ? users.carolina.id : null,
@@ -200,7 +195,7 @@ const seedModels = async (users: DemoUsers, transaction: Transaction) => {
       { transaction },
     );
 
-    models[demo.key] = model;
+    models[demo.key] = { model, analysis };
   }
 
   return models;
@@ -227,9 +222,9 @@ const main = async () => {
   await sequelize.transaction(async (transaction) => {
     const users = await seedUsers(transaction);
     await seedSellers(users, transaction);
-    await seedModels(users, transaction);
-    // Próximas partes: pedidos, ganhos, repasses e impressões (2b);
-    // comunidade, mensagens, denúncias, notificações e suporte (2c).
+    const models = await seedModels(users, transaction);
+    await seedCommerce(users, models, transaction);
+    // Próxima parte (2c): comunidade, mensagens, denúncias, notificações e suporte.
   });
 
   console.info(
