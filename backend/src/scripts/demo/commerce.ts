@@ -36,8 +36,7 @@ import {
   type DemoModels,
   type DemoUsers,
 } from "./helpers";
-
-const MINUTE_IN_MS = 60 * 1000;
+import { MINUTE_IN_MS } from "./helpers";
 
 // Ordem das etapas da impressão: cada uma acontece um dia depois da anterior.
 const PRINT_TIMELINE: PrintRequestStatus[] = [

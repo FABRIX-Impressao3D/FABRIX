@@ -6,6 +6,8 @@ import type {
   PrintMaterial,
   PrintRequestStatus,
 } from "../../models/PrintRequest";
+import { ContentReportReason } from "../../models/ContentReport";
+import { SupportSubject } from "../../models/SupportRequest";
 
 // Dados fictícios da demonstração. Todas as contas usam o domínio
 // fabrix.demo e a mesma senha (documentada no README).
@@ -183,6 +185,354 @@ export const DEMO_SELLERS: DemoSeller[] = [
   },
 ];
 
+// [quem segue, criador, há quantos dias]
+export const DEMO_FOLLOWS: [DemoUserKey, DemoUserKey, number][] = [
+  ["julia", "marina", 39],
+  ["julia", "rafael", 38],
+  ["julia", "lucas", 19],
+  ["pedro", "marina", 35],
+  ["pedro", "lucas", 35],
+  ["pedro", "camila", 2],
+  ["marina", "rafael", 60],
+  ["rafael", "marina", 59],
+  ["lucas", "camila", 30],
+];
+
+// [usuário, modelo, há quantos dias]
+export const DEMO_LIKES: [DemoUserKey, string, number][] = [
+  ["julia", "vaso-aurora", 39],
+  ["julia", "luminaria-lua", 38],
+  ["julia", "cachepo-geometrico", 10],
+  ["julia", "mascara-cosplay", 19],
+  ["pedro", "vaso-aurora", 35],
+  ["pedro", "miniatura-castelo", 30],
+  ["pedro", "suporte-headset", 11],
+  ["pedro", "jogo-da-velha", 11],
+  ["marina", "luminaria-lua", 45],
+  ["rafael", "vaso-aurora", 50],
+  ["lucas", "porta-canetas-hex", 28],
+];
+
+export const DEMO_FAVORITES: [DemoUserKey, string, number][] = [
+  ["julia", "jogo-da-velha", 16],
+  ["julia", "suporte-headset", 9],
+  ["julia", "miniatura-castelo", 22],
+  ["pedro", "mascara-cosplay", 5],
+  ["pedro", "luminaria-lua", 4],
+];
+
+export interface DemoComment {
+  key: string;
+  model: string;
+  author: DemoUserKey;
+  body: string;
+  daysAgo: number;
+  hour?: number;
+  // Ocultado pela moderação (o motivo usa os códigos de denúncia).
+  hidden?: { by: DemoUserKey; reason: ContentReportReason; daysAgo: number };
+}
+
+export const DEMO_COMMENTS: DemoComment[] = [
+  {
+    key: "vaso-julia",
+    model: "vaso-aurora",
+    author: "julia",
+    body: "Imprimi em PLA translúcido e ficou lindo com luz de fundo!",
+    daysAgo: 30,
+  },
+  {
+    key: "vaso-marina",
+    model: "vaso-aurora",
+    author: "marina",
+    body: "Que bom, Júlia! Com camada de 0,16 mm a torção fica ainda mais suave.",
+    daysAgo: 29,
+  },
+  {
+    key: "vaso-pedro",
+    model: "vaso-aurora",
+    author: "pedro",
+    body: "Funciona com um copo de vidro por dentro? Queria usar com flores naturais.",
+    daysAgo: 20,
+  },
+  {
+    key: "vaso-marina-2",
+    model: "vaso-aurora",
+    author: "marina",
+    body: "Funciona sim, Pedro: o diâmetro interno comporta um copo de até 7 cm.",
+    daysAgo: 19,
+  },
+  {
+    key: "lua-julia",
+    model: "luminaria-lua",
+    author: "julia",
+    body: "Qual fita de LED vocês recomendam?",
+    daysAgo: 25,
+  },
+  {
+    key: "lua-rafael",
+    model: "luminaria-lua",
+    author: "rafael",
+    body: "Uma fita 5 V de 30 cm em branco quente cabe certinho na base.",
+    daysAgo: 24,
+  },
+  {
+    key: "castelo-pedro",
+    model: "miniatura-castelo",
+    author: "pedro",
+    body: "Detalhes incríveis, saiu perfeito em resina.",
+    daysAgo: 18,
+  },
+  {
+    key: "headset-julia",
+    model: "suporte-headset",
+    author: "julia",
+    body: "Aguenta headset pesado?",
+    daysAgo: 10,
+  },
+  {
+    key: "headset-lucas",
+    model: "suporte-headset",
+    author: "lucas",
+    body: "Aguenta, testei com fones de até 400 g.",
+    daysAgo: 9,
+  },
+  {
+    key: "canetas-lucas",
+    model: "porta-canetas-hex",
+    author: "lucas",
+    body: "Ficaria ótimo com uma tampa para os clipes.",
+    daysAgo: 7,
+  },
+  {
+    key: "mascara-spam",
+    model: "mascara-cosplay",
+    author: "thiago",
+    body: "Vendo esse mesmo modelo mais barato, me chama no privado.",
+    daysAgo: 5,
+    hidden: { by: "bruno", reason: "spam", daysAgo: 4 },
+  },
+  {
+    key: "cachepo-spam",
+    model: "cachepo-geometrico",
+    author: "thiago",
+    body: "Compre seguidores e curtidas baratos, link no meu perfil!!!",
+    daysAgo: 2,
+  },
+];
+
+export interface DemoMessage {
+  from: "user" | "creator";
+  body: string;
+  daysAgo: number;
+  hour: number;
+  minute?: number;
+  unread?: boolean;
+}
+
+export interface DemoConversation {
+  key: string;
+  user: DemoUserKey;
+  creator: DemoUserKey;
+  model: string | null;
+  messages: DemoMessage[];
+}
+
+export const DEMO_CONVERSATIONS: DemoConversation[] = [
+  {
+    key: "julia-marina",
+    user: "julia",
+    creator: "marina",
+    model: "vaso-aurora",
+    messages: [
+      { from: "user", body: "Oi, Marina! O Vaso Aurora fica bom em PETG?", daysAgo: 6, hour: 10 },
+      {
+        from: "creator",
+        body: "Fica sim! Use uns 240 °C e a ventoinha em 30%.",
+        daysAgo: 6,
+        hour: 10,
+        minute: 20,
+      },
+      { from: "user", body: "Perfeito, vou testar. Obrigada!", daysAgo: 6, hour: 10, minute: 25 },
+      {
+        from: "creator",
+        body: "Depois me manda uma foto de como ficou!",
+        daysAgo: 0,
+        hour: 8,
+        unread: true,
+      },
+    ],
+  },
+  {
+    key: "pedro-lucas",
+    user: "pedro",
+    creator: "lucas",
+    model: "miniatura-castelo",
+    messages: [
+      { from: "user", body: "Lucas, você tem a porta do castelo separada?", daysAgo: 15, hour: 21 },
+      {
+        from: "creator",
+        body: "Tenho! Vou incluir no arquivo na próxima atualização.",
+        daysAgo: 14,
+        hour: 9,
+      },
+      { from: "user", body: "Show, obrigado!", daysAgo: 14, hour: 9, minute: 30 },
+    ],
+  },
+  {
+    key: "thiago-rafael",
+    user: "thiago",
+    creator: "rafael",
+    model: null,
+    messages: [
+      {
+        from: "user",
+        body: "Oi, faço modelos iguais aos seus pela metade do preço.",
+        daysAgo: 2,
+        hour: 22,
+      },
+      {
+        from: "user",
+        body: "Me chama no WhatsApp que te passo o catálogo completo.",
+        daysAgo: 1,
+        hour: 7,
+      },
+    ],
+  },
+];
+
+// [quem bloqueia, bloqueado, há quantos dias]
+export const DEMO_BLOCKS: [DemoUserKey, DemoUserKey, number][] = [
+  ["rafael", "thiago", 1],
+];
+
+export type DemoReportTarget =
+  | { type: "comment"; key: string }
+  | { type: "model"; key: string }
+  | { type: "message"; conversation: string };
+
+export interface DemoReport {
+  reporter: DemoUserKey;
+  target: DemoReportTarget;
+  reason: ContentReportReason;
+  details?: string;
+  daysAgo: number;
+  review?: {
+    by: DemoUserKey;
+    status: "reviewed" | "dismissed";
+    note: string;
+    daysAgo: number;
+  };
+}
+
+export const DEMO_REPORTS: DemoReport[] = [
+  {
+    reporter: "julia",
+    target: { type: "comment", key: "cachepo-spam" },
+    reason: "spam",
+    daysAgo: 1,
+  },
+  {
+    reporter: "pedro",
+    target: { type: "model", key: "suporte-headset" },
+    reason: "intellectual_property",
+    details: "Parece igual a um suporte publicado em outro site, com outro autor.",
+    daysAgo: 2,
+  },
+  {
+    reporter: "rafael",
+    target: { type: "message", conversation: "thiago-rafael" },
+    reason: "spam",
+    details: "Oferecendo cópias dos meus modelos fora da plataforma.",
+    daysAgo: 1,
+  },
+  {
+    reporter: "pedro",
+    target: { type: "comment", key: "mascara-spam" },
+    reason: "spam",
+    daysAgo: 5,
+    review: {
+      by: "bruno",
+      status: "reviewed",
+      note: "Divulgação de venda fora da plataforma. Comentário ocultado.",
+      daysAgo: 4,
+    },
+  },
+  {
+    reporter: "julia",
+    target: { type: "model", key: "organizador-grid" },
+    reason: "intellectual_property",
+    details: "O desenho é o mesmo de um organizador gratuito conhecido.",
+    daysAgo: 35,
+    review: {
+      by: "carolina",
+      status: "reviewed",
+      note: "Confirmado que é derivado de projeto de terceiros. Modelo suspenso.",
+      daysAgo: 34,
+    },
+  },
+  {
+    reporter: "pedro",
+    target: { type: "comment", key: "canetas-lucas" },
+    reason: "other",
+    daysAgo: 6,
+    review: {
+      by: "carolina",
+      status: "dismissed",
+      note: "Comentário legítimo sobre o modelo.",
+      daysAgo: 6,
+    },
+  },
+];
+
+export interface DemoSupportRequest {
+  user: DemoUserKey | null;
+  name: string;
+  email: string;
+  subject: SupportSubject;
+  orderReference: string | null;
+  message: string;
+  daysAgo: number;
+  answered?: { by: DemoUserKey; note: string; daysAgo: number };
+}
+
+export const DEMO_SUPPORT_REQUESTS: DemoSupportRequest[] = [
+  {
+    user: null,
+    name: "Ana Ribeiro",
+    email: "ana.ribeiro@example.com",
+    subject: "compras",
+    orderReference: null,
+    message:
+      "Paguei um modelo e ainda não apareceu em Meus pedidos. Quanto tempo leva para o pagamento ser confirmado?",
+    daysAgo: 1,
+  },
+  {
+    user: "julia",
+    name: "Júlia Costa",
+    email: "julia@fabrix.demo",
+    subject: "impressao",
+    orderReference: null,
+    message:
+      "Minha máscara de cosplay aparece como enviada, mas o código de rastreio ainda não tem movimentação. Está tudo certo?",
+    daysAgo: 2,
+  },
+  {
+    user: "pedro",
+    name: "Pedro Santos",
+    email: "pedro@fabrix.demo",
+    subject: "vender",
+    orderReference: null,
+    message:
+      "Quero começar a vender meus modelos. Vocês aceitam arquivos 3MF com várias peças no mesmo projeto?",
+    daysAgo: 6,
+    answered: {
+      by: "carolina",
+      note: "Respondido por e-mail: 3MF aceito, uma peça por anúncio.",
+      daysAgo: 5,
+    },
+  },
+];
+
 export type DemoTone = "sky" | "sand" | "graphite";
 
 export interface DemoModel {
@@ -249,7 +599,7 @@ export const DEMO_MODELS: DemoModel[] = [
     status: "suspended",
     reviewNote:
       "Suspenso após denúncia procedente de direitos autorais (modelo derivado de projeto de terceiros).",
-    daysAgo: 35,
+    daysAgo: 36,
     tone: "sand",
     sizeMm: [126, 84, 42],
   },

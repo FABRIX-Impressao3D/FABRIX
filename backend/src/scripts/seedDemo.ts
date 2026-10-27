@@ -26,6 +26,8 @@ import {
   type DemoModels,
   type DemoUsers,
 } from "./demo/helpers";
+import { seedBackoffice } from "./demo/backoffice";
+import { seedCommunity } from "./demo/community";
 
 const seedUsers = async (transaction: Transaction): Promise<DemoUsers> => {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
@@ -224,7 +226,8 @@ const main = async () => {
     await seedSellers(users, transaction);
     const models = await seedModels(users, transaction);
     await seedCommerce(users, models, transaction);
-    // Próxima parte (2c): comunidade, mensagens, denúncias, notificações e suporte.
+    await seedCommunity(users, models, transaction);
+    await seedBackoffice(users, models, transaction);
   });
 
   console.info(
