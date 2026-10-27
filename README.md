@@ -1,55 +1,88 @@
-# 🖨️ FABRIX
+# FABRIX
 
-> **Conectando criatividade, tecnologia e fabricação digital em um só lugar.**
+> Marketplace de modelos 3D para impressão: descubra, compre, imprima e venda.
 
----
+A **FABRIX** aproxima criadores de modelos 3D e quem imprime. O catálogo vende arquivos digitais, a própria plataforma oferece impressão sob cotação, os criadores têm loja, vendas e repasses via Pix, e a comunidade tem posts, comentários, seguidores, mensagens e denúncias. Uma área administrativa cuida da moderação, das filas e da operação.
 
-## 🌟 O que é a FABRIX?
+> Projeto acadêmico demonstrativo: lojas, produtos, pedidos e valores são fictícios, e os pagamentos rodam em modo de teste.
 
-A **FABRIX** é uma plataforma e ecossistema digital desenvolvido para aproximar criadores, designers 3D, makers e entusiastas da impressão 3D. 
+## Tecnologias
 
-Nosso objetivo é transformar a maneira como modelos tridimensionais são compartilhados, descobertos e comercializados, oferecendo um ambiente moderno, acessível e intuitivo para quem cria e para quem imprime.
+| Parte    | Stack                                                                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------- |
+| Frontend | React 19, Vite, TypeScript, Tailwind CSS v4, React Router, Axios, Socket.IO                             |
+| Backend  | Node.js, Express 5, TypeScript, Sequelize, PostgreSQL, Socket.IO                                        |
+| Serviços | Stripe (pagamentos de teste), MinIO (arquivos, compatível com S3), Mailpit (e-mails de desenvolvimento) |
 
----
+## Como rodar
 
-## 🎯 Nossa Missão e Visão
+Pré-requisitos: Docker e Docker Compose.
 
-- **Democratizar a Fabricação Digital:** Tornar o acesso a projetos e arquivos 3D de qualidade simples e direto para qualquer pessoa ou laboratório maker.
-- **Valorizar Designers e Criadores:** Proporcionar uma vitrine justa e eficiente para que modeladores e artistas 3D monetizem suas criações e alcancem novos públicos.
-- **Fortalecer a Comunidade Maker:** Estimular a inovação, o aprendizado contínuo e a troca de conhecimento no universo da impressão 3D.
+1. Copie as variáveis de ambiente e preencha as chaves do Stripe de teste:
+   ```bash
+   cp .env.example .env
+   ```
+2. Suba os serviços:
+   ```bash
+   docker compose up -d --build
+   ```
+3. Crie as tabelas, as categorias e a demonstração:
+   ```bash
+   docker compose exec api npm run db:migrate
+   docker compose exec api npm run db:seed
+   docker compose exec api npm run seed:demo
+   ```
 
----
+| Endereço                   | O que é                                                                           |
+| -------------------------- | --------------------------------------------------------------------------------- |
+| http://localhost:5173      | Aplicação                                                                         |
+| http://localhost:3333/docs | Documentação da API (Swagger)                                                     |
+| http://localhost:8025      | Caixa de e-mails de desenvolvimento (Mailpit)                                     |
+| http://localhost:9001      | Console do MinIO (usuário e senha em `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY`) |
 
-## ✨ O que você encontra na FABRIX?
+### Pagamentos de teste
 
-| Recurso | Descrição |
-| :--- | :--- |
-| 🛍️ **Marketplace de Modelos 3D** | Catálogo diversificado com modelos digitais prontos para impressão. |
-| 🗂️ **Categorias Variadas** | Projetos organizados em Decoração, Ferramentas, Jogos, Miniaturas, Utilidades, Cosplay e muito mais. |
-| 🎨 **Área do Criador** | Ferramentas para upload, precificação, gestão de portfólio e acompanhamento de vendas. |
-| 💳 **Experiência Ágil de Compra** | Carrinho de compras, checkout simplificado e acesso rápido aos arquivos digitais adquiridos. |
+Use o cartão `4242 4242 4242 4242`, com qualquer validade futura e qualquer CVC. Para o pedido virar pago, o webhook do Stripe precisa chegar à API. Em desenvolvimento, use a [Stripe CLI](https://docs.stripe.com/stripe-cli):
 
----
+```bash
+stripe listen --forward-to localhost:3333/api/webhooks/stripe
+```
 
-## 🏗️ Estrutura do Ecossistema
+e coloque o `whsec_...` exibido em `STRIPE_WEBHOOK_SECRET`.
 
-A organização FABRIX é composta por diferentes módulos integrados que garantem uma experiência fluida:
+## Contas da demonstração
 
-- **🌐 Interface Web (Frontend):** Aplicação interativa, responsiva e amigável para navegação, busca de modelos e gerenciamento de perfil.
-- **⚙️ Serviços & API (Backend):** Núcleo de gerenciamento de usuários, catálogo de modelos, processamento de pedidos e autenticação segura.
+Todas usam a senha **`Fabrix@2026`**.
 
----
+| Conta                      | E-mail                    | Para mostrar                                                               |
+| -------------------------- | ------------------------- | -------------------------------------------------------------------------- |
+| Administradora             | `admin@fabrix.demo`       | Painel, filas, moderação, denúncias, repasses, cupons, suporte e atividade |
+| Administrador              | `bruno.admin@fabrix.demo` | Segundo responsável das filas                                              |
+| Compradora                 | `julia@fabrix.demo`       | Pedidos, downloads, impressões, carrinho, mensagens e notificações         |
+| Comprador                  | `pedro@fabrix.demo`       | Pedidos, impressões e denúncias com resultado                              |
+| Vendedora (Oficina Camada) | `marina@fabrix.demo`      | Painel do vendedor, vendas, repasse recebido e modelo suspenso             |
+| Vendedor (Forma Nova)      | `rafael@fabrix.demo`      | Saldo para repasse, modelo em análise e usuário bloqueado                  |
+| Vendedor (Estúdio Prisma)  | `lucas@fabrix.demo`       | Modelo recusado e repasse recebido                                         |
+| Vendedora (Ateliê Duarte)  | `camila@fabrix.demo`      | Saldo sem chave Pix cadastrada                                             |
+| Solicitante                | `thiago@fabrix.demo`      | Solicitação de vendedor pendente                                           |
 
-## 🤝 Faça Parte da Comunidade
+Cupom ativo para testar o checkout: `BEMVINDO10` (10% em modelos digitais, um uso por conta).
 
-A FABRIX acredita no poder da colaboração e da cultura maker. Seja você um designer experiente, um operador de impressora 3D ou um entusiasta dando os primeiros passos no mundo 3D:
+### Recomeçar a demonstração
 
-- Compartilhe suas ideias e feedbacks.
-- Explore novas possibilidades de fabricação digital.
-- Ajude a moldar o futuro da impressão 3D com a gente!
+Atenção: este comando apaga todos os dados locais (banco e arquivos).
 
----
+```bash
+docker compose down -v
+```
 
-<div align="center">
-  <sub>Feito com paixão pela impressão 3D e fabricação digital • <strong>FABRIX</strong></sub>
-</div>
+Depois repita os passos 2 e 3 de "Como rodar".
+
+## Estrutura
+
+```
+backend/    API (rotas → controllers → services → models), migrations, seeders e src/scripts/seedDemo.ts
+frontend/   Aplicação React (pages, components, services, hooks, lib)
+```
+
+Detalhes de arquitetura e convenções estão em [CLAUDE.md](CLAUDE.md).
