@@ -463,9 +463,58 @@ export class AdminController {
     _req: AuthenticatedRequest,
     res: Response,
   ) => {
-    const summary = await this.payoutService.getSummary();
+    const { rows, stats } = await this.payoutService.getSummary();
 
-    return res.status(200).json({ data: summary });
+    return res.status(200).json({ data: rows, stats });
+  };
+
+  public getPayoutSeller = async (
+    req: AuthenticatedRequest,
+    res: Response,
+  ) => {
+    const detail = await this.payoutService.getSellerDetail(
+      this.getId(req, "userId"),
+    );
+    const { seller, profile } = detail;
+
+    return res.status(200).json({
+      data: {
+        seller: { id: seller.id, name: seller.name, email: seller.email },
+        pix: profile
+          ? { type: profile.pixKeyType, key: profile.pixKey }
+          : null,
+        availableCents: detail.availableCents,
+        pendingCents: detail.pendingCents,
+        nextReleaseAt: detail.nextReleaseAt,
+        orderCount: detail.orderCount,
+        commissionBps: detail.commissionBps,
+        items: detail.items,
+        history: detail.history.map((payout) => ({
+          id: payout.id,
+          amountCents: payout.amountCents,
+          paidAt: payout.paidAt,
+          paidByName:
+            (payout.get("paidByUser") as User | undefined)?.name ?? null,
+        })),
+      },
+    });
+  };
+
+  public exportPayouts = async (req: AuthenticatedRequest, res: Response) => {
+    const sellerId =
+      typeof req.query.sellerId === "string"
+        ? requireUuid(req.query.sellerId, "Identificador do vendedor inválido.")
+        : undefined;
+
+    const csv = await this.payoutService.exportHistoryCsv(sellerId);
+
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      'attachment; filename="repasses-fabrix.csv"',
+    );
+
+    return res.status(200).send(csv);
   };
 
   public createPayout = async (req: AuthenticatedRequest, res: Response) => {

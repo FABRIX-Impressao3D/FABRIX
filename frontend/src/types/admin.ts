@@ -219,6 +219,39 @@ export type PayoutSummaryRow = {
   pendingCents: number;
 };
 
+export type PayoutStats = {
+  availableCents: number;
+  pendingCents: number;
+  nextReleaseAt: string | null;
+  sellersWithBalance: number;
+  sellersWithoutPix: number;
+  paidThisMonthCents: number;
+  paidThisMonthCount: number;
+};
+
+export type PayoutSellerDetail = {
+  seller: { id: string; name: string; email: string };
+  pix: { type: PixKeyType; key: string } | null;
+  availableCents: number;
+  pendingCents: number;
+  nextReleaseAt: string | null;
+  orderCount: number;
+  commissionBps: number;
+  items: {
+    id: string;
+    orderId: string;
+    title: string;
+    earningCents: number;
+    availableAt: string;
+  }[];
+  history: {
+    id: string;
+    amountCents: number;
+    paidAt: string;
+    paidByName: string | null;
+  }[];
+};
+
 export type AdminPayout = Payout & {
   sellerId: string;
   seller: { id: string; name: string; email: string } | null;

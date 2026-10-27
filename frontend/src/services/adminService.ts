@@ -17,6 +17,8 @@ import type {
   AdminUserRole,
   ContentReport,
   ContentReportDetail,
+  PayoutSellerDetail,
+  PayoutStats,
   PayoutSummaryRow,
   ReportReviewResult,
   ReportStatus,
@@ -333,12 +335,38 @@ export const restoreModel = async (id: string) => {
 
 export const getPayoutSummary = async (
   signal?: AbortSignal,
-): Promise<PayoutSummaryRow[]> => {
-  const { data } = await api.get<{ data: PayoutSummaryRow[] }>(
-    "/admin/payouts/summary",
+): Promise<{ rows: PayoutSummaryRow[]; stats: PayoutStats }> => {
+  const { data } = await api.get<{
+    data: PayoutSummaryRow[];
+    stats: PayoutStats;
+  }>("/admin/payouts/summary", { signal });
+  return { rows: data.data, stats: data.stats };
+};
+
+export const getPayoutSeller = async (
+  sellerId: string,
+  signal?: AbortSignal,
+): Promise<PayoutSellerDetail> => {
+  const { data } = await api.get<{ data: PayoutSellerDetail }>(
+    `/admin/payouts/sellers/${sellerId}`,
     { signal },
   );
   return data.data;
+};
+
+// CSV do histórico: baixa pelo Axios (com o token) e entrega como arquivo.
+export const downloadPayoutsCsv = async (sellerId?: string) => {
+  const { data } = await api.get<Blob>("/admin/payouts/export", {
+    params: { sellerId },
+    responseType: "blob",
+  });
+  const url = URL.createObjectURL(data);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "repasses-fabrix.csv";
+  link.click();
+  URL.revokeObjectURL(url);
 };
 
 export const listAdminPayouts = async (

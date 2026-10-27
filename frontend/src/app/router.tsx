@@ -48,6 +48,7 @@ import AdminUsersPage from "../pages/AdminUsersPage";
 import AdminUserDetailPage from "../pages/AdminUserDetailPage";
 import AdminModelDetailPage from "../pages/AdminModelDetailPage";
 import AdminModelsPage from "../pages/AdminModelsPage";
+import AdminPayoutRegisterPage from "../pages/AdminPayoutRegisterPage";
 import AdminPayoutsPage from "../pages/AdminPayoutsPage";
 import AdminCouponsPage from "../pages/AdminCouponsPage";
 import AdminShippingPage from "../pages/AdminShippingPage";
@@ -429,6 +430,17 @@ export const router = createBrowserRouter([
                       crumbs: () => [
                         { label: "Administração", to: "/admin" },
                         { label: "Repasses" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/repasses/:sellerId",
+                    element: <AdminPayoutRegisterPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Repasses", to: "/admin/repasses" },
+                        { label: "Registrar repasse" },
                       ],
                     },
                   },
