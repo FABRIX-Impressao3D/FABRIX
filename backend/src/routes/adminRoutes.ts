@@ -38,6 +38,8 @@ adminRoutes.patch("/digital-models/:id/restore", adminController.restoreModel);
 adminRoutes.get("/users", adminController.listUsers);
 adminRoutes.get("/users/:userId", adminController.getUser);
 adminRoutes.patch("/users/:userId/admin", adminController.setUserAdmin);
+adminRoutes.patch("/users/:userId/block", adminController.blockUser);
+adminRoutes.patch("/users/:userId/unblock", adminController.unblockUser);
 
 // Cupons de desconto (o código não muda; para parar de usar, desative)
 adminRoutes.get("/coupons", couponController.adminList);

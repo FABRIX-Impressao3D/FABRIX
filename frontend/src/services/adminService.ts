@@ -265,6 +265,14 @@ export const revokeSeller = async (userId: string, reason: string) => {
   await api.patch(`/admin/sellers/${userId}/revoke`, { reason });
 };
 
+export const blockUser = async (userId: string, reason: string) => {
+  await api.patch(`/admin/users/${userId}/block`, { reason });
+};
+
+export const unblockUser = async (userId: string, note?: string) => {
+  await api.patch(`/admin/users/${userId}/unblock`, { note: note || undefined });
+};
+
 export const setUserAdmin = async (userId: string, isAdmin: boolean) => {
   await api.patch(`/admin/users/${userId}/admin`, { isAdmin });
 };

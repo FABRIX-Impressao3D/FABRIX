@@ -1,6 +1,7 @@
 import { Info } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
+import AccountBlockPanel from "../components/admin/AccountBlockPanel";
 import AdminAccessPanel from "../components/admin/AdminAccessPanel";
 import SellerAccessPanel from "../components/admin/SellerAccessPanel";
 import Badge from "../components/ui/Badge";
@@ -228,13 +229,15 @@ const AdminUserDetailPage = () => {
 
           <AdminAccessPanel user={user} onChanged={handleChanged} />
 
+          <AccountBlockPanel user={user} onChanged={handleChanged} />
+
           <Notice
             compact
             icon={<Info size={20} className="text-action" aria-hidden />}
             title="O que a moderação alcança hoje"
           >
-            O papel de vendedor, os modelos e os comentários. Bloquear a conta
-            inteira (login e compras) ainda não está disponível.
+            O papel de vendedor, os modelos, os comentários, o acesso de
+            administrador e o bloqueio da conta inteira (login e compras).
           </Notice>
         </aside>
       </div>

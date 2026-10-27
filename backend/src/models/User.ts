@@ -12,6 +12,9 @@ interface UserAttributes {
   newsletterConsentAt: Date | null;
   sellerAuthorized: boolean;
   isAdmin: boolean;
+  blockedAt: Date | null;
+  blockedReason: string | null;
+  blockedRevokedSeller: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,7 +26,9 @@ type UserCreationAttributes = Optional<
   | "cpf"
   | "newsletter"
   | "newsletterConsentAt"
-  | "sellerAuthorized" | "isAdmin" | "createdAt" | "updatedAt"
+  | "sellerAuthorized" | "isAdmin"
+  | "blockedAt" | "blockedReason" | "blockedRevokedSeller"
+  | "createdAt" | "updatedAt"
 >;
 
 export class User
@@ -40,6 +45,9 @@ export class User
   declare newsletterConsentAt: Date | null;
   declare sellerAuthorized: boolean;
   declare isAdmin: boolean;
+  declare blockedAt: Date | null;
+  declare blockedReason: string | null;
+  declare blockedRevokedSeller: boolean;
   declare createdAt: Date;
   declare updatedAt: Date;
 }
@@ -95,6 +103,22 @@ User.init(
       allowNull: false,
       defaultValue: false,
       field: "is_admin",
+    },
+    blockedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "blocked_at",
+    },
+    blockedReason: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: "blocked_reason",
+    },
+    blockedRevokedSeller: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+      field: "blocked_revoked_seller",
     },
     createdAt: {
       type: DataTypes.DATE,

@@ -122,6 +122,8 @@ export type AdminUser = {
   phone: string | null;
   sellerAuthorized: boolean;
   isAdmin: boolean;
+  blockedAt: string | null;
+  blockedReason: string | null;
   createdAt: string;
   hasPendingApplication: boolean;
   hasApprovedApplication: boolean;

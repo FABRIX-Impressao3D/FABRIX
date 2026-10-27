@@ -184,6 +184,10 @@ export const openApiSpec = {
             },
           },
           401: { description: "Credenciais inválidas" },
+          403: {
+            description:
+              "Conta bloqueada pela administração (só depois de a senha conferir). A mensagem traz o motivo. Em rotas autenticadas e no refresh, uma conta bloqueada recebe 401 e a sessão é encerrada.",
+          },
           429: {
             description:
               "Muitas tentativas de login falhas (10 a cada 15 minutos por IP)",

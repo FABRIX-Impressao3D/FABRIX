@@ -23,6 +23,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "model.restored": "Modelo restaurado",
   "seller.revoked": "Autorização de vendedor revogada",
   "seller.restored": "Autorização de vendedor restaurada",
+  "user.blocked": "Conta bloqueada",
+  "user.unblocked": "Conta desbloqueada",
   "admin.granted": "Acesso de administrador concedido",
   "admin.revoked": "Acesso de administrador removido",
   "payout.created": "Repasse registrado",

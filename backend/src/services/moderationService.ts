@@ -1,11 +1,18 @@
 import path from "node:path";
 import { sequelize } from "../config/database";
+import { env } from "../config/env";
 import { AppError } from "../errors/AppError";
 import { Category } from "../models/Category";
 import { DigitalModel, DigitalModelStatus } from "../models/DigitalModel";
 import { NotificationType } from "../models/Notification";
 import { SellerApplication } from "../models/SellerApplication";
 import { User } from "../models/User";
+import { mailProvider } from "../providers/MailProvider/implementations/NodemailerMailProvider";
+import {
+  buildAccountBlockedEmail,
+  buildAccountUnblockedEmail,
+} from "../providers/MailProvider/templates/accountBlockEmails";
+import { disconnectUserSockets } from "../realtime/socketServer";
 import { storageProvider } from "../providers/StorageProvider/implementations/S3StorageProvider";
 import { PaginatedResult } from "./digitalModelService";
 import { AuditLogService, type AuditAction } from "./auditLogService";
@@ -181,6 +188,13 @@ export class ModerationService {
       throw new AppError("Usuário não encontrado.", 404);
     }
 
+    if (user.blockedAt) {
+      throw new AppError(
+        "Esta conta está bloqueada: desbloqueie antes de restaurar o vendedor.",
+        400,
+      );
+    }
+
     if (user.sellerAuthorized) {
       throw new AppError("Este usuário já é um vendedor autorizado.", 400);
     }
@@ -213,6 +227,161 @@ export class ModerationService {
     await this.notify(user.id, adminId, "seller_restored", user.id, {});
 
     return user;
+  }
+
+  // Bloqueia a conta: não entra, não renova a sessão e, se era vendedor, perde
+  // o papel (os modelos saem das vendas). Nada é apagado; o desbloqueio devolve
+  // o papel de vendedor tirado por aqui.
+  public async blockUser(
+    adminId: string,
+    userId: string,
+    reason: string,
+  ): Promise<User> {
+    if (adminId === userId) {
+      throw new AppError("Você não pode bloquear a própria conta.", 400);
+    }
+
+    const user = await sequelize.transaction(async (transaction) => {
+      const target = await User.findByPk(userId, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!target) {
+        throw new AppError("Usuário não encontrado.", 404);
+      }
+
+      if (target.isAdmin) {
+        throw new AppError(
+          "Administradores não podem ser bloqueados: remova o acesso de administrador antes.",
+          400,
+        );
+      }
+
+      if (target.blockedAt) {
+        throw new AppError("Esta conta já está bloqueada.", 409);
+      }
+
+      const wasSeller = target.sellerAuthorized;
+
+      await target.update(
+        {
+          blockedAt: new Date(),
+          blockedReason: reason,
+          blockedRevokedSeller: wasSeller,
+          sellerAuthorized: wasSeller ? false : target.sellerAuthorized,
+        },
+        { transaction },
+      );
+
+      await this.auditLogService.record(
+        {
+          actorId: adminId,
+          action: "user.blocked",
+          targetType: "user",
+          targetId: target.id,
+          metadata: { reason, sellerRevoked: wasSeller },
+        },
+        transaction,
+      );
+
+      return target;
+    });
+
+    logAudit("user_blocked", { adminId, userId, reason });
+    disconnectUserSockets(user.id);
+    await this.sendMail(
+      "account_blocked_email_failed",
+      user.id,
+      buildAccountBlockedEmail(
+        user.email,
+        user.name,
+        reason,
+        `${env.frontendUrl}/ajuda`,
+      ),
+    );
+
+    return user;
+  }
+
+  public async unblockUser(
+    adminId: string,
+    userId: string,
+    note: string | null,
+  ): Promise<User> {
+    const user = await sequelize.transaction(async (transaction) => {
+      const target = await User.findByPk(userId, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!target) {
+        throw new AppError("Usuário não encontrado.", 404);
+      }
+
+      if (!target.blockedAt) {
+        throw new AppError("Esta conta não está bloqueada.", 409);
+      }
+
+      const restoreSeller = target.blockedRevokedSeller;
+
+      await target.update(
+        {
+          blockedAt: null,
+          blockedReason: null,
+          blockedRevokedSeller: false,
+          sellerAuthorized: restoreSeller ? true : target.sellerAuthorized,
+        },
+        { transaction },
+      );
+
+      await this.auditLogService.record(
+        {
+          actorId: adminId,
+          action: "user.unblocked",
+          targetType: "user",
+          targetId: target.id,
+          metadata: { sellerRestored: restoreSeller, note },
+        },
+        transaction,
+      );
+
+      return target;
+    });
+
+    logAudit("user_unblocked", { adminId, userId });
+    await this.sendMail(
+      "account_unblocked_email_failed",
+      user.id,
+      buildAccountUnblockedEmail(
+        user.email,
+        user.name,
+        `${env.frontendUrl}/login`,
+      ),
+    );
+
+    return user;
+  }
+
+  // E-mail é aviso: falhar não desfaz a decisão, só vai para o log.
+  private async sendMail(
+    event: string,
+    userId: string,
+    message: Parameters<typeof mailProvider.send>[0],
+  ): Promise<void> {
+    try {
+      await mailProvider.send(message);
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          timestamp: new Date().toISOString(),
+          level: "error",
+          event,
+          userId,
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      );
+    }
   }
 
   // Promove ou rebaixa um administrador. Trava todas as linhas de admin na

@@ -53,6 +53,21 @@ export class AdminController {
     return requireUuid(req.params[name], "Identificador inválido.");
   }
 
+  // Justificativa opcional (ex.: desbloqueio): vazia vira null.
+  private getOptionalNote(req: AuthenticatedRequest): string | null {
+    const note = req.body?.note;
+
+    if (note === undefined || note === null || note === "") {
+      return null;
+    }
+
+    if (typeof note !== "string" || note.trim().length > 500) {
+      throw new AppError("A observação pode ter no máximo 500 caracteres.", 400);
+    }
+
+    return note.trim() || null;
+  }
+
   private getReason(req: AuthenticatedRequest): string {
     const reason = requireTrimmedString(
       req.body.reason,
@@ -274,6 +289,30 @@ export class AdminController {
     });
   };
 
+  public blockUser = async (req: AuthenticatedRequest, res: Response) => {
+    const user = await this.moderationService.blockUser(
+      this.getAdminId(req),
+      this.getId(req, "userId"),
+      this.getReason(req),
+    );
+
+    return res.status(200).json({
+      data: { id: user.id, blockedAt: user.blockedAt },
+    });
+  };
+
+  public unblockUser = async (req: AuthenticatedRequest, res: Response) => {
+    const user = await this.moderationService.unblockUser(
+      this.getAdminId(req),
+      this.getId(req, "userId"),
+      this.getOptionalNote(req),
+    );
+
+    return res.status(200).json({
+      data: { id: user.id, blockedAt: user.blockedAt },
+    });
+  };
+
   public setUserAdmin = async (req: AuthenticatedRequest, res: Response) => {
     const { isAdmin } = (req.body ?? {}) as { isAdmin?: unknown };
 
@@ -298,6 +337,8 @@ export class AdminController {
       phone: user.phone,
       sellerAuthorized: user.sellerAuthorized,
       isAdmin: user.isAdmin,
+      blockedAt: user.blockedAt,
+      blockedReason: user.blockedReason,
       createdAt: user.createdAt,
       hasPendingApplication: Boolean(user.get("hasPendingApplication")),
       hasApprovedApplication: Boolean(user.get("hasApprovedApplication")),

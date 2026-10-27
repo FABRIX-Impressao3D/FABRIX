@@ -2466,6 +2466,65 @@ export const marketplacePaths = {
     },
   },
 
+  // ----- Admin: bloqueio de conta -----
+  "/api/admin/users/{userId}/block": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Bloqueia uma conta",
+      description:
+        "A pessoa não entra, não renova a sessão e perde as conexões em tempo real; se era vendedora, perde o papel e os modelos saem das vendas. Nada é apagado. Administradores não podem ser bloqueados (rebaixe antes) e ninguém bloqueia a própria conta. O motivo vai para a pessoa por e-mail e aparece quando ela tenta entrar.",
+      security: bearer,
+      parameters: [pathParam("userId")],
+      requestBody: reasonBody,
+      responses: {
+        200: ok(
+          "Conta bloqueada",
+          data({
+            type: "object",
+            properties: { id: uuid, blockedAt: { type: "string", format: "date-time" } },
+          }),
+        ),
+        400: { description: "Motivo ausente, conta de admin ou a própria conta" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Usuário"),
+        409: { description: "A conta já está bloqueada" },
+      },
+    },
+  },
+  "/api/admin/users/{userId}/unblock": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Desbloqueia uma conta",
+      description:
+        "Devolve o papel de vendedor se ele foi tirado pelo bloqueio. A observação (note, até 500 caracteres) é opcional e fica na atividade do admin.",
+      security: bearer,
+      parameters: [pathParam("userId")],
+      requestBody: {
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              properties: { note: { type: "string", maxLength: 500 } },
+            },
+          },
+        },
+      },
+      responses: {
+        200: ok(
+          "Conta desbloqueada",
+          data({
+            type: "object",
+            properties: { id: uuid, blockedAt: { type: "string", nullable: true } },
+          }),
+        ),
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Usuário"),
+        409: { description: "A conta não está bloqueada" },
+      },
+    },
+  },
   // ----- Admin: papel de administrador -----
   "/api/admin/users/{userId}/admin": {
     patch: {

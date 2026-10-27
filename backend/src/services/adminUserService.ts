@@ -26,6 +26,8 @@ const USER_ATTRIBUTES = [
   "phone",
   "sellerAuthorized",
   "isAdmin",
+  "blockedAt",
+  "blockedReason",
   "createdAt",
 ];
 

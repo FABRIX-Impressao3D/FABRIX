@@ -155,9 +155,11 @@ export const initializeSocketServer = (httpServer: HttpServer) => {
     }
 
     try {
-      const user = await User.findByPk(userId, { attributes: ["id"] });
+      const user = await User.findByPk(userId, {
+        attributes: ["id", "blockedAt"],
+      });
 
-      if (!user) {
+      if (!user || user.blockedAt) {
         return next(new Error("Token inválido ou expirado."));
       }
 
@@ -208,6 +210,11 @@ export const initializeSocketServer = (httpServer: HttpServer) => {
 
 export const emitToUser = (userId: string, event: string, payload: unknown) => {
   io?.to(`user:${userId}`).emit(event, payload);
+};
+
+// Conta bloqueada pela administração: derruba as conexões abertas na hora.
+export const disconnectUserSockets = (userId: string) => {
+  io?.in(`user:${userId}`).disconnectSockets(true);
 };
 
 // Bloqueio novo: corta na hora a presença e o "digitando" entre os dois, sem
