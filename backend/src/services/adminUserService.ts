@@ -44,6 +44,8 @@ const APPLICATION_FLAGS: [ReturnType<typeof literal>, string][] = [
 const MODERATION_TYPES: NotificationType[] = [
   "seller_revoked",
   "seller_restored",
+  "admin_granted",
+  "admin_revoked",
   "model_approved",
   "model_rejected",
   "model_suspended",

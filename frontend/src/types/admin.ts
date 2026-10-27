@@ -130,6 +130,8 @@ export type AdminUser = {
 export type ModerationEventType =
   | "seller_revoked"
   | "seller_restored"
+  | "admin_granted"
+  | "admin_revoked"
   | "model_approved"
   | "model_rejected"
   | "model_suspended"

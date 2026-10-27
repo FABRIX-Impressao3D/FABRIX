@@ -28,6 +28,8 @@ export const NOTIFICATION_CATEGORIES = {
     "model_restored",
     "seller_revoked",
     "seller_restored",
+    "admin_granted",
+    "admin_revoked",
     "payout_registered",
     "seller_application_approved",
     "seller_application_rejected",

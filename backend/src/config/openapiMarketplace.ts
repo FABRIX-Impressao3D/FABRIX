@@ -2466,6 +2466,43 @@ export const marketplacePaths = {
     },
   },
 
+  // ----- Admin: papel de administrador -----
+  "/api/admin/users/{userId}/admin": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Promove ou rebaixa um administrador",
+      description:
+        "Um administrador não altera o próprio acesso. A decisão é gravada na atividade do admin e o usuário recebe uma notificação. A mudança vale na próxima requisição do usuário afetado.",
+      security: bearer,
+      parameters: [pathParam("userId")],
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              required: ["isAdmin"],
+              properties: { isAdmin: { type: "boolean" } },
+            },
+          },
+        },
+      },
+      responses: {
+        200: ok(
+          "Acesso atualizado",
+          data({
+            type: "object",
+            properties: { id: uuid, isAdmin: { type: "boolean" } },
+          }),
+        ),
+        400: { description: "isAdmin inválido ou tentativa de alterar o próprio acesso" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Usuário"),
+        409: { description: "O usuário já está nesse estado" },
+      },
+    },
+  },
   // ----- Admin: papel de vendedor -----
   "/api/admin/sellers/{userId}/revoke": {
     patch: {

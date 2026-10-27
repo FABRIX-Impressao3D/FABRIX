@@ -274,6 +274,22 @@ export class AdminController {
     });
   };
 
+  public setUserAdmin = async (req: AuthenticatedRequest, res: Response) => {
+    const { isAdmin } = (req.body ?? {}) as { isAdmin?: unknown };
+
+    if (typeof isAdmin !== "boolean") {
+      throw new AppError("Informe isAdmin como verdadeiro ou falso.", 400);
+    }
+
+    const user = await this.moderationService.setAdmin(
+      this.getAdminId(req),
+      this.getId(req, "userId"),
+      isAdmin,
+    );
+
+    return res.status(200).json({ data: { id: user.id, isAdmin: user.isAdmin } });
+  };
+
   private serializeAdminUser(user: User) {
     return {
       id: user.id,

@@ -1,6 +1,7 @@
 import { Info } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
+import AdminAccessPanel from "../components/admin/AdminAccessPanel";
 import SellerAccessPanel from "../components/admin/SellerAccessPanel";
 import Badge from "../components/ui/Badge";
 import Notice from "../components/ui/Notice";
@@ -224,6 +225,8 @@ const AdminUserDetailPage = () => {
             user={user}
             onChanged={handleChanged}
           />
+
+          <AdminAccessPanel user={user} onChanged={handleChanged} />
 
           <Notice
             compact

@@ -265,6 +265,10 @@ export const revokeSeller = async (userId: string, reason: string) => {
   await api.patch(`/admin/sellers/${userId}/revoke`, { reason });
 };
 
+export const setUserAdmin = async (userId: string, isAdmin: boolean) => {
+  await api.patch(`/admin/users/${userId}/admin`, { isAdmin });
+};
+
 export const restoreSeller = async (userId: string) => {
   await api.patch(`/admin/sellers/${userId}/restore`);
 };

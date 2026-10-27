@@ -215,6 +215,81 @@ export class ModerationService {
     return user;
   }
 
+  // Promove ou rebaixa um administrador. Trava todas as linhas de admin na
+  // transação: duas decisões simultâneas (A rebaixa B e B rebaixa A) não
+  // deixam o sistema sem nenhum administrador.
+  public async setAdmin(
+    adminId: string,
+    userId: string,
+    makeAdmin: boolean,
+  ): Promise<User> {
+    if (adminId === userId) {
+      throw new AppError(
+        "Você não pode alterar o seu próprio acesso de administrador.",
+        400,
+      );
+    }
+
+    const user = await sequelize.transaction(async (transaction) => {
+      const admins = await User.findAll({
+        where: { isAdmin: true },
+        attributes: ["id"],
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!admins.some((admin) => admin.id === adminId)) {
+        throw new AppError(
+          "Acesso negado. Apenas administradores podem executar esta ação.",
+          403,
+        );
+      }
+
+      const target = await User.findByPk(userId, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!target) {
+        throw new AppError("Usuário não encontrado.", 404);
+      }
+
+      if (target.isAdmin === makeAdmin) {
+        throw new AppError(
+          makeAdmin
+            ? "Este usuário já é administrador."
+            : "Este usuário não é administrador.",
+          409,
+        );
+      }
+
+      // Quem pede é admin e é outra pessoa, então sempre sobra pelo menos um.
+      await target.update({ isAdmin: makeAdmin }, { transaction });
+      await this.auditLogService.record(
+        {
+          actorId: adminId,
+          action: makeAdmin ? "admin.granted" : "admin.revoked",
+          targetType: "user",
+          targetId: target.id,
+        },
+        transaction,
+      );
+
+      return target;
+    });
+
+    logAudit(makeAdmin ? "admin_granted" : "admin_revoked", { adminId, userId });
+    await this.notify(
+      user.id,
+      adminId,
+      makeAdmin ? "admin_granted" : "admin_revoked",
+      user.id,
+      {},
+    );
+
+    return user;
+  }
+
   private async transition(
     id: string,
     adminId: string,
@@ -295,7 +370,10 @@ export class ModerationService {
         recipientId,
         actorId,
         type,
-        entityType: type.startsWith("seller_") ? "user" : "digital_model",
+        entityType:
+          type.startsWith("seller_") || type.startsWith("admin_")
+            ? "user"
+            : "digital_model",
         entityId,
         data,
       });

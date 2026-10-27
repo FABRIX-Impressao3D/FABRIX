@@ -32,6 +32,8 @@ export const userAccessInfo = (
 export const MODERATION_EVENT_LABELS: Record<ModerationEventType, string> = {
   seller_revoked: "Acesso de vendedor revogado",
   seller_restored: "Acesso de vendedor restaurado",
+  admin_granted: "Acesso de administrador concedido",
+  admin_revoked: "Acesso de administrador removido",
   model_approved: "Modelo aprovado",
   model_rejected: "Modelo recusado",
   model_suspended: "Modelo suspenso",
