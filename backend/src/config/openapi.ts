@@ -1807,7 +1807,7 @@ export const openApiSpec = {
         tags: ["Safety"],
         summary: "Analisa uma denúncia como administrador",
         description:
-          "Status reviewed significa denúncia procedente: por padrão o comentário é ocultado na mesma operação, as outras denúncias pendentes do mesmo comentário são resolvidas junto, e o autor recebe a notificação comment_hidden. Em denúncia de mensagem (conversa), a mensagem é removida da conversa para os dois participantes. Use hideContent = false para só registrar a análise.",
+          "Status reviewed significa denúncia procedente: por padrão o comentário é ocultado na mesma operação, as outras denúncias pendentes do mesmo comentário são resolvidas junto, e o autor recebe a notificação comment_hidden. Os denunciantes (inclusive os das denúncias resolvidas junto) recebem a notificação report_reviewed, cujo data traz status e, quando informada, a justificativa em resolutionNote. Em denúncia de mensagem (conversa), a mensagem é removida da conversa para os dois participantes. Use hideContent = false para só registrar a análise.",
         security: [{ bearerAuth: [] }],
         parameters: [
           {

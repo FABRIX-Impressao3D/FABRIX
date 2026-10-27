@@ -188,7 +188,7 @@ const ReportDecision = ({ report, onDecided }: ReportDecisionProps) => {
           maxLength={suspendsModel ? SUSPEND_NOTE_LIMIT : 2000}
           value={note}
           disabled={busy}
-          placeholder="Por que esta decisão. Fica registrada na denúncia."
+          placeholder="Por que esta decisão. Fica registrada na denúncia e é enviada ao denunciante."
           onChange={(event) => setNote(event.target.value)}
         />
       </section>
@@ -200,8 +200,8 @@ const ReportDecision = ({ report, onDecided }: ReportDecisionProps) => {
         <p className="text-sm font-semibold text-ink">Denunciante</p>
         <p className="text-[13px] text-ink-muted">
           Aviso de denúncia analisada (
-          {action === "dismiss" ? "não procedente" : "procedente"}). A
-          justificativa fica só no registro interno.
+          {action === "dismiss" ? "não procedente" : "procedente"}), com a
+          justificativa acima. Escreva o texto pensando em quem vai lê-lo.
         </p>
         <p className="text-sm font-semibold text-ink">
           {report.target?.type === "model"

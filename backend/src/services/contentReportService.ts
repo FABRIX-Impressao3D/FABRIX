@@ -704,9 +704,11 @@ export class ContentReportService {
       entityId: report.id,
       data: {
         status,
+        ...(resolutionNote ? { resolutionNote } : {}),
       },
     });
 
+    // As denúncias resolvidas junto herdam a justificativa da análise.
     for (const related of resolvedReports) {
       await this.notificationService.create({
         recipientId: related.reporterId,
@@ -716,6 +718,7 @@ export class ContentReportService {
         entityId: related.id,
         data: {
           status: "reviewed",
+          ...(resolutionNote ? { resolutionNote } : {}),
         },
       });
     }
