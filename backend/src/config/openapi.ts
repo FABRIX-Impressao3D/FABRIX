@@ -1759,6 +1759,19 @@ export const openApiSpec = {
             },
           },
           {
+            name: "targetType",
+            in: "query",
+            description: "Filtra pelo tipo de conteúdo denunciado.",
+            schema: { type: "string", enum: ["comment", "model", "message"] },
+          },
+          {
+            name: "q",
+            in: "query",
+            description:
+              "Busca pelo protocolo (ex.: DEN-2026-AB12), só pelo início do identificador (AB12) ou pelo id completo. Valor fora desse formato devolve 400.",
+            schema: { type: "string", maxLength: 40 },
+          },
+          {
             name: "page",
             in: "query",
             schema: { type: "integer", minimum: 1, default: 1 },
@@ -1772,7 +1785,7 @@ export const openApiSpec = {
         responses: {
           200: {
             description:
-              "Denúncias encontradas, cada uma com `target`: resumo do conteúdo denunciado (comentário com texto completo e status, ou modelo). `null` quando o alvo não existe mais ou é uma mensagem de chat (privada).",
+              "Denúncias encontradas (a resposta traz também `counts` por situação, que respeita `q` e `targetType`, mas não `status`), cada uma com `target`: resumo do conteúdo denunciado (comentário com texto completo e status, ou modelo). `null` quando o alvo não existe mais ou é uma mensagem de chat (privada).",
           },
           403: { description: "Apenas administradores" },
         },
