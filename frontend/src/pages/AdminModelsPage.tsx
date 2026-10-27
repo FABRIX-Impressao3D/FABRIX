@@ -1,80 +1,169 @@
 import { Box, Info } from "lucide-react";
-import { Fragment, useState } from "react";
-import { useSearchParams } from "react-router";
-import ModelReviewPanel from "../components/admin/ModelReviewPanel";
+import { useState, type SubmitEvent } from "react";
+import { Link, useSearchParams } from "react-router";
+import StatCard from "../components/admin/StatCard";
 import Badge from "../components/ui/Badge";
+import Button from "../components/ui/Button";
 import Notice from "../components/ui/Notice";
 import Pagination from "../components/ui/Pagination";
+import SearchField from "../components/ui/SearchField";
+import useCategories from "../hooks/useCategories";
 import useResource from "../hooks/useResource";
 import { formatDate, formatPrice } from "../lib/format";
+import { modelStatusInfo } from "../lib/modelStatus";
 import { listModerationModels } from "../services/adminService";
-import type { ModelStatus } from "../types/seller";
+import type { AdminModel, ModerationStatus } from "../types/admin";
 
 const PAGE_SIZE = 10;
 
-const TABS: { value: ModelStatus; label: string }[] = [
-  { value: "pending_review", label: "Aguardando análise" },
+type Tab = ModerationStatus | "all";
+
+const TABS: { value: Tab; label: string }[] = [
+  { value: "all", label: "Todos" },
+  { value: "pending_review", label: "Em análise" },
   { value: "published", label: "Publicados" },
+  { value: "rejected", label: "Rejeitados" },
   { value: "suspended", label: "Suspensos" },
-  { value: "rejected", label: "Recusados" },
 ];
 
-const loadCounts = async (_: null, signal: AbortSignal) => {
-  const pages = await Promise.all(
-    TABS.map(({ value }) => listModerationModels(value, 1, 1, signal)),
-  );
-  return Object.fromEntries(
-    TABS.map(({ value }, index) => [value, pages[index].pagination.totalItems]),
-  ) as Partial<Record<ModelStatus, number>>;
+const selectClass =
+  "h-11 rounded-lg border border-line bg-card px-3.5 text-sm text-ink";
+
+type Arg = {
+  tab: Tab;
+  page: number;
+  q: string;
+  category: string;
+  sort: "oldest" | "newest";
 };
 
-const loadPage = (
-  arg: { status: ModelStatus; page: number },
-  signal: AbortSignal,
-) => listModerationModels(arg.status, arg.page, PAGE_SIZE, signal);
+const loadPage = (arg: Arg, signal: AbortSignal) =>
+  listModerationModels(
+    {
+      status: arg.tab,
+      q: arg.q,
+      category: arg.category || undefined,
+      sort: arg.sort,
+      page: arg.page,
+      limit: PAGE_SIZE,
+    },
+    signal,
+  );
 
-const parseStatus = (value: string | null): ModelStatus =>
+const parseTab = (value: string | null): Tab =>
   TABS.find((tab) => tab.value === value)?.value ?? "pending_review";
+
+// Observação da linha: o que a equipe registrou na última decisão.
+const observation = (model: AdminModel): string => {
+  if (model.status === "pending_review") return "Aguardando análise";
+  if (model.reviewNote) return model.reviewNote;
+  if (model.status === "published") {
+    return model.reviewedByName
+      ? `Aprovado por ${model.reviewedByName}${model.reviewedAt ? ` em ${formatDate(model.reviewedAt)}` : ""}`
+      : "Aprovado";
+  }
+  return "—";
+};
+
+const actionLabel = (status: ModerationStatus): string =>
+  status === "pending_review"
+    ? "Analisar"
+    : status === "published"
+      ? "Suspender"
+      : status === "suspended"
+        ? "Restaurar"
+        : "Ver motivo";
 
 const AdminModelsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const status = parseStatus(searchParams.get("status"));
+  const tab = parseTab(searchParams.get("status"));
   const page = Math.max(1, Number(searchParams.get("pagina")) || 1);
+  const q = searchParams.get("q") ?? "";
+  const category = searchParams.get("categoria") ?? "";
+  const sort = searchParams.get("ordem") === "newest" ? "newest" : "oldest";
 
-  const counts = useResource(loadCounts, null, "");
+  const categories = useCategories();
+  const [term, setTerm] = useState(q);
+
   const { data, loading, error, refresh } = useResource(
     loadPage,
-    { status, page },
+    { tab, page, q, category, sort },
     "Não foi possível carregar os modelos.",
   );
 
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  const changeTab = (value: ModelStatus) => {
-    setNotice(null);
-    setOpenId(null);
-    setSearchParams({ status: value });
+  // Mudar aba, busca, categoria ou ordem volta para a primeira página.
+  const updateFilters = (changes: Record<string, string>) => {
+    const next = new URLSearchParams(searchParams);
+    Object.entries(changes).forEach(([key, value]) =>
+      value ? next.set(key, value) : next.delete(key),
+    );
+    next.delete("pagina");
+    setSearchParams(next);
   };
 
-  const handleChanged = (message: string) => {
-    setNotice(message);
-    setOpenId(null);
-    refresh();
-    counts.refresh();
+  const handleSearch = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    updateFilters({ q: term.trim() });
   };
+
+  const counts = data?.counts;
+  const total = counts
+    ? counts.pending_review +
+      counts.published +
+      counts.rejected +
+      counts.suspended
+    : undefined;
+  const tabCount = (value: Tab) =>
+    value === "all" ? total : counts?.[value];
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-[40px] leading-[1.2] font-bold text-ink">
-          Moderação de modelos
-        </h1>
-        <p className="text-[15px] text-ink-muted">
-          Revise arquivo, descrição e preço antes de publicar. O envio mais
-          antigo aparece primeiro.
-        </p>
+      <div className="flex items-start justify-between gap-6">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-[40px] leading-[1.2] font-bold text-ink">
+            Moderação de modelos
+          </h1>
+          <p className="text-[15px] text-ink-muted">
+            Revise envios e edições antes de entrarem no catálogo.
+          </p>
+        </div>
+        <Button variant="secondary" disabled={loading} onClick={refresh}>
+          Atualizar fila
+        </Button>
       </div>
+
+      {data && counts && (
+        <section aria-label="Resumo" className="grid grid-cols-4 gap-4">
+          <StatCard
+            label="Em análise"
+            value={counts.pending_review}
+            icon={Box}
+            hint={
+              data.summary.overdue > 0
+                ? `${data.summary.overdue} aguardam há mais de ${data.summary.overdueHours}h`
+                : "Nenhum parado há mais de 48h"
+            }
+          />
+          <StatCard
+            label="Publicados no mês"
+            value={data.summary.publishedThisMonth}
+            icon={Box}
+            hint={`${counts.published} no catálogo agora`}
+          />
+          <StatCard
+            label="Rejeitados"
+            value={counts.rejected}
+            icon={Box}
+            hint="aguardando ajustes do criador"
+          />
+          <StatCard
+            label="Suspensos"
+            value={counts.suspended}
+            icon={Box}
+            hint="fora do catálogo"
+          />
+        </section>
+      )}
 
       <div
         role="group"
@@ -82,13 +171,14 @@ const AdminModelsPage = () => {
         className="flex flex-wrap gap-x-6 border-b border-line"
       >
         {TABS.map(({ value, label }) => {
-          const active = value === status;
+          const active = value === tab;
+          const count = tabCount(value);
           return (
             <button
               key={value}
               type="button"
               aria-pressed={active}
-              onClick={() => changeTab(value)}
+              onClick={() => updateFilters({ status: value })}
               className={`-mb-px border-b-2 pb-3 text-[15px] ${
                 active
                   ? "border-action font-semibold text-action"
@@ -96,20 +186,60 @@ const AdminModelsPage = () => {
               }`}
             >
               {label}
-              {counts.data && ` (${counts.data[value] ?? 0})`}
+              {count !== undefined && ` (${count})`}
             </button>
           );
         })}
       </div>
 
-      {notice && (
-        <p
-          role="status"
-          className="rounded-lg bg-success-soft px-4 py-3 text-[13px] font-semibold text-success"
-        >
-          {notice}
-        </p>
-      )}
+      <div className="grid grid-cols-[1fr_240px_240px] items-end gap-4">
+        <form onSubmit={handleSearch} className="flex gap-3">
+          <label className="flex flex-1 flex-col gap-1.75 text-[13px] font-semibold text-ink">
+            Buscar
+            <SearchField
+              aria-label="Buscar modelos"
+              placeholder="Nome do modelo ou criador"
+              value={term}
+              onChange={(event) => setTerm(event.target.value)}
+            />
+          </label>
+          <Button type="submit" variant="secondary" className="self-end">
+            Buscar
+          </Button>
+        </form>
+
+        <label className="flex flex-col gap-1.75 text-[13px] font-semibold text-ink">
+          Categoria
+          <select
+            value={category}
+            onChange={(event) => updateFilters({ categoria: event.target.value })}
+            className={selectClass}
+          >
+            <option value="">Todas as categorias</option>
+            {categories.map((item) => (
+              <option key={item.id} value={item.slug}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="flex flex-col gap-1.75 text-[13px] font-semibold text-ink">
+          Ordenar por
+          <select
+            value={sort}
+            onChange={(event) =>
+              updateFilters({
+                ordem: event.target.value === "newest" ? "newest" : "",
+              })
+            }
+            className={selectClass}
+          >
+            <option value="oldest">Mais antigos primeiro</option>
+            <option value="newest">Mais recentes primeiro</option>
+          </select>
+        </label>
+      </div>
 
       {error && (
         <p
@@ -130,7 +260,9 @@ const AdminModelsPage = () => {
           </p>
         ) : data.items.length === 0 ? (
           <p className="p-6 text-[15px] text-ink-muted">
-            Nenhum modelo nesta situação.
+            {q || category
+              ? "Nenhum modelo encontrado com esses filtros."
+              : "Nenhum modelo nesta situação."}
           </p>
         ) : (
           <table
@@ -138,89 +270,72 @@ const AdminModelsPage = () => {
           >
             <thead className="bg-page text-xs text-ink-muted">
               <tr>
-                <th className="px-4 py-3 font-semibold">Modelo</th>
-                <th className="px-4 py-3 font-semibold">Vendedor</th>
-                <th className="px-4 py-3 font-semibold">Preço</th>
-                <th className="px-4 py-3 font-semibold">Atualizado em</th>
+                <th className="px-4 py-3 font-semibold">Modelo / criador</th>
+                <th className="px-4 py-3 font-semibold">Enviado em</th>
+                <th className="px-4 py-3 font-semibold">Estado</th>
+                <th className="px-4 py-3 font-semibold">Observação</th>
                 <th className="px-4 py-3 font-semibold">Ação</th>
               </tr>
             </thead>
             <tbody>
               {data.items.map((model) => {
-                const isOpen = openId === model.id;
+                const info = modelStatusInfo[model.status];
                 return (
-                  <Fragment key={model.id}>
-                    <tr className="border-t border-line">
-                      <td className="px-4 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-blue-soft">
-                            {model.thumbnailUrl ? (
-                              <img
-                                src={model.thumbnailUrl}
-                                alt=""
-                                className="size-full object-cover"
-                              />
-                            ) : (
-                              <Box
-                                size={20}
-                                className="text-action/40"
-                                aria-hidden
-                              />
-                            )}
-                          </div>
-                          <div>
-                            <p className="font-semibold text-ink">
-                              {model.title}
-                            </p>
-                            <p className="text-xs text-ink-muted">
-                              {model.categories
-                                .map((category) => category.name)
-                                .join(", ") || "Sem categoria"}
-                            </p>
-                          </div>
+                  <tr key={model.id} className="border-t border-line">
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-blue-soft">
+                          {model.thumbnailUrl ? (
+                            <img
+                              src={model.thumbnailUrl}
+                              alt=""
+                              className="size-full object-cover"
+                            />
+                          ) : (
+                            <Box
+                              size={20}
+                              className="text-action/40"
+                              aria-hidden
+                            />
+                          )}
                         </div>
-                      </td>
-                      <td className="px-4 py-4">
-                        <p className="text-ink">{model.seller?.name ?? "—"}</p>
-                        {model.seller && !model.seller.sellerAuthorized && (
-                          <Badge tone="warning">Venda revogada</Badge>
-                        )}
-                      </td>
-                      <td className="px-4 py-4 text-ink">
-                        {formatPrice(model.priceCents)}
-                      </td>
-                      <td className="px-4 py-4 text-ink-muted">
-                        {formatDate(model.updatedAt)}
-                      </td>
-                      <td className="px-4 py-4">
-                        <button
-                          type="button"
-                          aria-expanded={isOpen}
-                          onClick={() => setOpenId(isOpen ? null : model.id)}
-                          className="font-semibold text-action"
-                        >
-                          {isOpen
-                            ? "Fechar"
-                            : status === "pending_review"
-                              ? "Analisar"
-                              : "Abrir"}
-                        </button>
-                      </td>
-                    </tr>
-                    {isOpen && (
-                      <tr>
-                        <td
-                          colSpan={5}
-                          className="border-t border-line bg-page p-4"
-                        >
-                          <ModelReviewPanel
-                            model={model}
-                            onChanged={handleChanged}
-                          />
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
+                        <div>
+                          <p className="font-semibold text-ink">
+                            {model.title}
+                          </p>
+                          <p className="text-xs text-ink-muted">
+                            {[
+                              model.seller?.name,
+                              model.fileFormat,
+                              formatPrice(model.priceCents),
+                            ]
+                              .filter(Boolean)
+                              .join(" • ")}
+                          </p>
+                          {model.seller && !model.seller.sellerAuthorized && (
+                            <Badge tone="warning">Venda revogada</Badge>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-4 text-ink-muted">
+                      {formatDate(model.createdAt)}
+                    </td>
+                    <td className="px-4 py-4">
+                      <Badge tone={info.tone}>{info.label}</Badge>
+                    </td>
+                    <td className="max-w-64 px-4 py-4 text-ink-muted">
+                      {observation(model)}
+                    </td>
+                    <td className="px-4 py-4">
+                      <Link
+                        to={`/admin/modelos/${model.id}`}
+                        className="font-semibold text-action"
+                      >
+                        {actionLabel(model.status as ModerationStatus)} →
+                      </Link>
+                    </td>
+                  </tr>
                 );
               })}
             </tbody>
@@ -232,21 +347,41 @@ const AdminModelsPage = () => {
             <Pagination
               page={page}
               totalPages={data.pagination.totalPages}
-              onChange={(next) =>
-                setSearchParams({ status, pagina: String(next) })
-              }
+              onChange={(next) => {
+                const params = new URLSearchParams(searchParams);
+                params.set("pagina", String(next));
+                setSearchParams(params);
+              }}
             />
           </div>
         )}
+        {data && (
+          <p className="border-t border-line px-4 py-3 text-xs text-ink-muted">
+            Mostrando {data.items.length} de {data.pagination.totalItems}{" "}
+            {data.pagination.totalItems === 1 ? "modelo" : "modelos"}
+          </p>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-xl border border-line bg-card p-6">
+        <h2 className="text-xl font-semibold text-ink">
+          Critérios de aprovação
+        </h2>
+        <p className="text-[15px] text-ink-muted">
+          Aprove quando o arquivo abre sem erros, a descrição representa o
+          modelo, a licença permite a venda e não há indícios de cópia.
+          Modelos de quem teve a venda revogada não aparecem no catálogo, mesmo
+          publicados.
+        </p>
       </section>
 
       <Notice
         compact
         icon={<Info size={20} className="text-action" aria-hidden />}
-        title="Vendedor sem autorização"
+        title="Toda decisão notifica o criador"
       >
-        Modelos de quem teve a venda revogada não aparecem no catálogo, mesmo
-        publicados. Para isso, restaure o acesso em Usuários.
+        A observação escrita na análise aparece para o criador em Notificações
+        e na página do modelo no painel do vendedor.
       </Notice>
     </>
   );

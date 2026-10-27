@@ -28,6 +28,7 @@ adminRoutes.put(
 
 // Moderação de modelos
 adminRoutes.get("/digital-models", adminController.listModels);
+adminRoutes.get("/digital-models/:id", adminController.getModel);
 adminRoutes.get("/digital-models/:id/file", adminController.getModelFile);
 adminRoutes.patch("/digital-models/:id/approve", adminController.approveModel);
 adminRoutes.patch("/digital-models/:id/reject", adminController.rejectModel);

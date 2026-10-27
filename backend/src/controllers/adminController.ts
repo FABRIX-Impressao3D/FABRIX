@@ -197,18 +197,70 @@ export class AdminController {
   public listModels = async (req: AuthenticatedRequest, res: Response) => {
     const status =
       typeof req.query.status === "string"
-        ? requireEnumValue(req.query.status, MODEL_STATUSES, "Status inválido.")
+        ? requireEnumValue(
+            req.query.status,
+            [...MODEL_STATUSES, "all"] as const,
+            "Status inválido.",
+          )
         : "pending_review";
 
+    const search =
+      typeof req.query.q === "string" && req.query.q.trim()
+        ? req.query.q.trim().slice(0, 100)
+        : null;
+
+    const category =
+      typeof req.query.category === "string" && req.query.category.trim()
+        ? req.query.category.trim().slice(0, 100)
+        : null;
+
+    const sort =
+      req.query.sort === undefined
+        ? "oldest"
+        : requireEnumValue(
+            req.query.sort,
+            ["oldest", "newest"] as const,
+            "Ordenação inválida.",
+          );
+
     const result = await this.moderationService.listModels(
-      status,
+      { status, search, category, sort },
       this.parsePositiveInt(req.query.page, 1, 100000),
       this.parsePositiveInt(req.query.limit, 20, 100),
     );
 
     return res.status(200).json({
-      data: result.items.map((model) => this.serializeModel(model)),
+      data: result.items.map((model) => ({
+        ...this.serializeModel(model),
+        reviewedByName: model.reviewedBy
+          ? (result.reviewers.get(model.reviewedBy) ?? null)
+          : null,
+      })),
       pagination: result.pagination,
+      counts: result.counts,
+      summary: result.summary,
+    });
+  };
+
+  public getModel = async (req: AuthenticatedRequest, res: Response) => {
+    const detail = await this.moderationService.getDetail(
+      this.getId(req, "id"),
+    );
+
+    return res.status(200).json({
+      data: {
+        ...this.serializeModel(detail.model),
+        reviewedByName: detail.reviewerName,
+        file: detail.upload
+          ? {
+              originalName: detail.upload.originalName,
+              sizeBytes: Number(detail.upload.sizeBytes),
+              analysis: detail.upload.analysis,
+            }
+          : null,
+        creator: detail.creator,
+        history: detail.history,
+      },
     });
   };
 

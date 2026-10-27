@@ -1,5 +1,5 @@
 import type { ReportReason } from "./social";
-import type { PrintMaterial, PrintRequestStatus } from "./print";
+import type { MeshAnalysis, PrintMaterial, PrintRequestStatus } from "./print";
 import type { ModelStatus, Payout, PixKeyType, SellerModel } from "./seller";
 import type { ApplicationStatus } from "./sellerApplication";
 
@@ -59,6 +59,43 @@ export type AdminModel = Omit<SellerModel, "seller"> & {
     email: string;
     sellerAuthorized: boolean;
   } | null;
+  // Só na lista e no detalhe da moderação.
+  reviewedByName?: string | null;
+};
+
+export type ModerationStatus =
+  | "pending_review"
+  | "published"
+  | "rejected"
+  | "suspended";
+
+export type ModerationCounts = Record<ModerationStatus, number>;
+
+export type ModerationSummary = {
+  publishedThisMonth: number;
+  overdue: number;
+  overdueHours: number;
+};
+
+export type AdminModelDetail = AdminModel & {
+  file: {
+    originalName: string;
+    sizeBytes: number;
+    analysis: MeshAnalysis | null;
+  } | null;
+  creator: {
+    storeName: string | null;
+    sellerSince: string | null;
+    publishedCount: number;
+    upheldReports: number;
+  };
+  history: {
+    id: string;
+    at: string;
+    summary: string;
+    actor: string | null;
+    note: string | null;
+  }[];
 };
 
 export type ReportCommentStatus = "active" | "hidden" | "deleted";

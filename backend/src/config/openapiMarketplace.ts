@@ -2427,19 +2427,60 @@ export const marketplacePaths = {
     get: {
       tags: ["Admin"],
       summary: "Fila de moderação de modelos",
+      description:
+        "Além da página, devolve counts por situação (respeitando q e category, mas não status) e summary (publicados no mês, parados há mais de overdueHours).",
       security: bearer,
       parameters: [
         {
           name: "status",
           in: "query",
-          schema: { ...ref("DigitalModelStatus"), default: "pending_review" },
+          description: "all = todas as situações da fila.",
+          schema: {
+            type: "string",
+            enum: ["pending_review", "published", "rejected", "suspended", "all"],
+            default: "pending_review",
+          },
+        },
+        {
+          name: "q",
+          in: "query",
+          description: "Busca pelo título do modelo ou pelo nome do criador.",
+          schema: { type: "string", maxLength: 100 },
+        },
+        {
+          name: "category",
+          in: "query",
+          description: "Slug da categoria.",
+          schema: { type: "string" },
+        },
+        {
+          name: "sort",
+          in: "query",
+          schema: { type: "string", enum: ["oldest", "newest"], default: "oldest" },
         },
         ...pageParams,
       ],
       responses: {
         200: ok("Modelos", paginated(ref("AdminDigitalModel"))),
+        400: { description: "Status ou ordenação inválidos" },
         401: unauthorized,
         403: forbiddenAdmin,
+      },
+    },
+  },
+  "/api/admin/digital-models/{id}": {
+    get: {
+      tags: ["Admin"],
+      summary: "Detalhe do modelo para análise",
+      description:
+        "Modelo com o arquivo enviado (nome, tamanho e análise da malha), resumo do criador e o histórico de decisões da equipe.",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Modelo", data(ref("AdminDigitalModel"))),
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Modelo"),
       },
     },
   },

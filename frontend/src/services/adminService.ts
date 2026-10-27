@@ -6,6 +6,10 @@ import type {
   AdminOverviewData,
   QueueTargetType,
   AdminModel,
+  AdminModelDetail,
+  ModerationCounts,
+  ModerationStatus,
+  ModerationSummary,
   AdminPayout,
   AdminPrintRequest,
   AdminUser,
@@ -22,7 +26,6 @@ import type {
   ShippingRegion,
 } from "../types/admin";
 import type { PrintRequestStatus } from "../types/print";
-import type { ModelStatus } from "../types/seller";
 import type {
   ApplicationStatus,
   SellerApplication,
@@ -114,17 +117,45 @@ export const listAdminPrintRequests = async (
   return toPaged(data);
 };
 
+export type ModerationFilters = {
+  status: ModerationStatus | "all";
+  q?: string;
+  category?: string;
+  sort?: "oldest" | "newest";
+  page: number;
+  limit: number;
+};
+
+export type ModerationPage = PagedResult<AdminModel> & {
+  counts: ModerationCounts;
+  summary: ModerationSummary;
+};
+
 export const listModerationModels = async (
-  status: ModelStatus,
-  page: number,
-  limit: number,
+  filters: ModerationFilters,
   signal?: AbortSignal,
-): Promise<PagedResult<AdminModel>> => {
-  const { data } = await api.get<Paged<AdminModel>>("/admin/digital-models", {
-    params: { status, page, limit },
+): Promise<ModerationPage> => {
+  const { data } = await api.get<
+    Paged<AdminModel> & {
+      counts: ModerationCounts;
+      summary: ModerationSummary;
+    }
+  >("/admin/digital-models", {
+    params: { ...filters, q: filters.q || undefined },
     signal,
   });
-  return toPaged(data);
+  return { ...toPaged(data), counts: data.counts, summary: data.summary };
+};
+
+export const getModerationModel = async (
+  id: string,
+  signal?: AbortSignal,
+): Promise<AdminModelDetail> => {
+  const { data } = await api.get<{ data: AdminModelDetail }>(
+    `/admin/digital-models/${id}`,
+    { signal },
+  );
+  return data.data;
 };
 
 export const getSellerApplication = async (

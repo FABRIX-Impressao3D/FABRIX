@@ -46,6 +46,7 @@ import AdminReportsPage from "../pages/AdminReportsPage";
 import AdminReportDetailPage from "../pages/AdminReportDetailPage";
 import AdminUsersPage from "../pages/AdminUsersPage";
 import AdminUserDetailPage from "../pages/AdminUserDetailPage";
+import AdminModelDetailPage from "../pages/AdminModelDetailPage";
 import AdminModelsPage from "../pages/AdminModelsPage";
 import AdminPayoutsPage from "../pages/AdminPayoutsPage";
 import AdminCouponsPage from "../pages/AdminCouponsPage";
@@ -407,6 +408,17 @@ export const router = createBrowserRouter([
                       crumbs: () => [
                         { label: "Administração", to: "/admin" },
                         { label: "Moderação de modelos" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/modelos/:id",
+                    element: <AdminModelDetailPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Moderação de modelos", to: "/admin/modelos" },
+                        { label: "Análise" },
                       ],
                     },
                   },
