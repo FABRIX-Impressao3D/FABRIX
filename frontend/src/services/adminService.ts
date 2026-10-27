@@ -6,10 +6,6 @@ import type {
   AdminOverviewData,
   QueueTargetType,
   AdminModel,
-  AdminModelDetail,
-  ModerationCounts,
-  ModerationStatus,
-  ModerationSummary,
   AdminPayout,
   AdminPrintRequest,
   AdminUser,
@@ -26,6 +22,9 @@ import type {
   CouponPayload,
   ShippingRate,
   ShippingRegion,
+  ModerationStatus,
+  ModerationSort,
+  AdminModelDetail,
 } from "../types/admin";
 import type { PrintRequestStatus } from "../types/print";
 import type {
@@ -119,45 +118,40 @@ export const listAdminPrintRequests = async (
   return toPaged(data);
 };
 
-export type ModerationFilters = {
-  status: ModerationStatus | "all";
-  q?: string;
-  category?: string;
-  sort?: "oldest" | "newest";
-  page: number;
-  limit: number;
-};
-
 export type ModerationPage = PagedResult<AdminModel> & {
-  counts: ModerationCounts;
-  summary: ModerationSummary;
+  counts: Record<ModerationStatus, number>;
+  pendingOverdue: number;
 };
 
 export const listModerationModels = async (
-  filters: ModerationFilters,
+  filters: {
+    status: ModerationStatus | "all";
+    q: string;
+    category: string;
+    sort: ModerationSort;
+    page: number;
+    limit: number;
+  },
   signal?: AbortSignal,
 ): Promise<ModerationPage> => {
   const { data } = await api.get<
     Paged<AdminModel> & {
-      counts: ModerationCounts;
-      summary: ModerationSummary;
+      counts: Record<ModerationStatus, number>;
+      pendingOverdue: number;
     }
   >("/admin/digital-models", {
-    params: { ...filters, q: filters.q || undefined },
+    params: {
+      ...filters,
+      q: filters.q || undefined,
+      category: filters.category || undefined,
+    },
     signal,
   });
-  return { ...toPaged(data), counts: data.counts, summary: data.summary };
-};
-
-export const getModerationModel = async (
-  id: string,
-  signal?: AbortSignal,
-): Promise<AdminModelDetail> => {
-  const { data } = await api.get<{ data: AdminModelDetail }>(
-    `/admin/digital-models/${id}`,
-    { signal },
-  );
-  return data.data;
+  return {
+    ...toPaged(data),
+    counts: data.counts,
+    pendingOverdue: data.pendingOverdue,
+  };
 };
 
 export const getSellerApplication = async (
@@ -321,8 +315,19 @@ export const getModelFileUrl = async (id: string): Promise<string> => {
   return data.data.downloadUrl;
 };
 
-export const approveModel = async (id: string) => {
-  await api.patch(`/admin/digital-models/${id}/approve`);
+export const getModerationModel = async (
+  id: string,
+  signal?: AbortSignal,
+): Promise<AdminModelDetail> => {
+  const { data } = await api.get<{ data: AdminModelDetail }>(
+    `/admin/digital-models/${id}`,
+    { signal },
+  );
+  return data.data;
+};
+
+export const approveModel = async (id: string, note: string | null) => {
+  await api.patch(`/admin/digital-models/${id}/approve`, { note });
 };
 
 export const rejectModel = async (id: string, reason: string) => {

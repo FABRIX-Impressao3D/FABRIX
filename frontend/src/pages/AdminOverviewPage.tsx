@@ -56,7 +56,10 @@ const AdminOverviewPage = () => {
   const [assigning, setAssigning] = useState(false);
   const [assignError, setAssignError] = useState<string | null>(null);
 
-  const handleAssume = async (targetType: QueueTargetType, targetId: string) => {
+  const handleAssume = async (
+    targetType: QueueTargetType,
+    targetId: string,
+  ) => {
     setAssigning(true);
     setAssignError(null);
 
@@ -352,7 +355,9 @@ const AdminOverviewPage = () => {
                   <div>
                     <Button
                       variant="secondary"
-                      onClick={() => navigate("/admin/modelos")}
+                      onClick={() =>
+                        navigate("/admin/modelos?status=pending_review")
+                      }
                     >
                       Moderar modelos
                     </Button>

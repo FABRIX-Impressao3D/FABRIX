@@ -46,7 +46,6 @@ import AdminReportsPage from "../pages/AdminReportsPage";
 import AdminReportDetailPage from "../pages/AdminReportDetailPage";
 import AdminUsersPage from "../pages/AdminUsersPage";
 import AdminUserDetailPage from "../pages/AdminUserDetailPage";
-import AdminModelDetailPage from "../pages/AdminModelDetailPage";
 import AdminModelsPage from "../pages/AdminModelsPage";
 import AdminPayoutRegisterPage from "../pages/AdminPayoutRegisterPage";
 import AdminPayoutsPage from "../pages/AdminPayoutsPage";
@@ -69,6 +68,7 @@ import AdminSupportPage from "../pages/AdminSupportPage";
 import AdminSupportDetailPage from "../pages/AdminSupportDetailPage";
 import PrivacyPage from "../pages/PrivacyPage";
 import TermsPage from "../pages/TermsPage";
+import AdminModelReviewPage from "../pages/AdminModelReviewPage";
 
 export const router = createBrowserRouter([
   {
@@ -414,7 +414,7 @@ export const router = createBrowserRouter([
                   },
                   {
                     path: "admin/modelos/:id",
-                    element: <AdminModelDetailPage />,
+                    element: <AdminModelReviewPage />,
                     handle: {
                       crumbs: () => [
                         { label: "Administração", to: "/admin" },

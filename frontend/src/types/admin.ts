@@ -1,5 +1,5 @@
 import type { ReportReason } from "./social";
-import type { MeshAnalysis, PrintMaterial, PrintRequestStatus } from "./print";
+import type { MeshWarning, PrintMaterial, PrintRequestStatus } from "./print";
 import type { ModelStatus, Payout, PixKeyType, SellerModel } from "./seller";
 import type { ApplicationStatus } from "./sellerApplication";
 
@@ -52,50 +52,24 @@ export type AdminPrintRequest = {
   updatedAt: string;
 };
 
-export type AdminModel = Omit<SellerModel, "seller"> & {
-  seller: {
-    id: string;
-    name: string;
-    email: string;
-    sellerAuthorized: boolean;
-  } | null;
-  // Só na lista e no detalhe da moderação.
-  reviewedByName?: string | null;
-};
-
 export type ModerationStatus =
   | "pending_review"
   | "published"
   | "rejected"
   | "suspended";
 
-export type ModerationCounts = Record<ModerationStatus, number>;
+export type ModerationSort = "oldest" | "newest";
 
-export type ModerationSummary = {
-  publishedThisMonth: number;
-  overdue: number;
-  overdueHours: number;
-};
-
-export type AdminModelDetail = AdminModel & {
-  file: {
-    originalName: string;
-    sizeBytes: number;
-    analysis: MeshAnalysis | null;
-  } | null;
-  creator: {
-    storeName: string | null;
-    sellerSince: string | null;
-    publishedCount: number;
-    upheldReports: number;
-  };
-  history: {
+export type AdminModel = Omit<SellerModel, "seller"> & {
+  // Só em análise: primeiro envio ou reenvio após análise anterior.
+  submission: "first" | "resubmission" | null;
+  seller: {
     id: string;
-    at: string;
-    summary: string;
-    actor: string | null;
-    note: string | null;
-  }[];
+    name: string;
+    storeName: string | null;
+    email: string;
+    sellerAuthorized: boolean;
+  } | null;
 };
 
 export type ReportCommentStatus = "active" | "hidden" | "deleted";
@@ -356,4 +330,35 @@ export type ShippingRate = {
   priceCents: number;
   deliveryDays: number;
   active: boolean;
+};
+
+export type ModerationHistoryEntry = {
+  id: string;
+  action: string;
+  summary: string;
+  actor: { id: string; name: string } | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+};
+
+export type AdminModelDetail = Omit<AdminModel, "seller"> & {
+  seller:
+    | (NonNullable<AdminModel["seller"]> & {
+        // Aprovação da solicitação de vendedor ("vendedor desde").
+        joinedAt: string | null;
+        createdAt: string;
+      })
+    | null;
+  // Análise feita no upload do arquivo (null se o arquivo não foi registrado).
+  file: {
+    name: string;
+    sizeBytes: number;
+    dimensionsMm: { x: number; y: number; z: number } | null;
+    watertight: boolean | null;
+    triangleCount: number | null;
+    warnings: MeshWarning[];
+  } | null;
+  sellerStats: { publishedModels: number; upheldReports: number };
+  openReports: number;
+  history: ModerationHistoryEntry[];
 };
