@@ -52,10 +52,21 @@ export type AdminPrintRequest = {
   updatedAt: string;
 };
 
+export type ModerationStatus =
+  | "pending_review"
+  | "published"
+  | "rejected"
+  | "suspended";
+
+export type ModerationSort = "oldest" | "newest";
+
 export type AdminModel = Omit<SellerModel, "seller"> & {
+  // Só em análise: primeiro envio ou reenvio após análise anterior.
+  submission: "first" | "resubmission" | null;
   seller: {
     id: string;
     name: string;
+    storeName: string | null;
     email: string;
     sellerAuthorized: boolean;
   } | null;

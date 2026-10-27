@@ -1,11 +1,16 @@
 import { Response } from "express";
 import { AppError } from "../errors/AppError";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
-import { DigitalModel, DigitalModelStatus } from "../models/DigitalModel";
+import { DigitalModel } from "../models/DigitalModel";
 import { User } from "../models/User";
 import { serializeSellerDigitalModel } from "../serializers/digitalModelSerializer";
-import { ModerationService } from "../services/moderationService";
 import {
+  MODERATION_STATUSES,
+  ModerationService,
+  type ModerationSort,
+} from "../services/moderationService";
+import {
+  optionalTrimmedString,
   requireEnumValue,
   requireIsoDate,
   requireTrimmedString,
@@ -20,15 +25,6 @@ import { PrintRequest, PrintRequestStatus } from "../models/PrintRequest";
 import { parsePositiveInt, serializePayout } from "./sellerDashboardController";
 import { AdminUserRole, AdminUserService } from "../services/adminUserService";
 import { Notification } from "../models/Notification";
-
-const MODEL_STATUSES: DigitalModelStatus[] = [
-  "draft",
-  "pending_review",
-  "published",
-  "rejected",
-  "suspended",
-  "archived",
-];
 
 const USER_ROLES: AdminUserRole[] = ["buyer", "applicant", "seller", "admin"];
 
@@ -74,15 +70,23 @@ export class AdminController {
       : fallback;
   }
 
-  private serializeModel(model: DigitalModel) {
+  private serializeModel(model: DigitalModel, storeName: string | null = null) {
     const seller = model.get("seller") as User | undefined;
 
     return {
       ...serializeSellerDigitalModel(model),
+      // Em análise com uma análise anterior = reenvio (após recusa ou edição).
+      submission:
+        model.status === "pending_review"
+          ? model.reviewedAt
+            ? "resubmission"
+            : "first"
+          : null,
       seller: seller
         ? {
             id: seller.id,
             name: seller.name,
+            storeName,
             email: seller.email,
             sellerAuthorized: seller.sellerAuthorized,
           }
@@ -156,7 +160,10 @@ export class AdminController {
       QUEUE_TARGET_TYPES,
       "Tipo de fila inválido.",
     );
-    const targetId = requireUuid(req.params.targetId, "Identificador inválido.");
+    const targetId = requireUuid(
+      req.params.targetId,
+      "Identificador inválido.",
+    );
 
     const raw = (req.body ?? {}).assigneeId;
     let assigneeId: string | null;
@@ -166,7 +173,10 @@ export class AdminController {
     } else if (raw === "me") {
       assigneeId = req.userId;
     } else {
-      assigneeId = requireUuid(raw, "Responsável inválido. Use um id, \"me\" ou null.");
+      assigneeId = requireUuid(
+        raw,
+        'Responsável inválido. Use um id, "me" ou null.',
+      );
     }
 
     const result = await this.queueService.assign({
@@ -180,20 +190,109 @@ export class AdminController {
   };
 
   public listModels = async (req: AuthenticatedRequest, res: Response) => {
-    const status =
+    // Sem status: fila de análise (compatível com o front antigo); "all" = todos.
+    const statusParam =
       typeof req.query.status === "string"
-        ? requireEnumValue(req.query.status, MODEL_STATUSES, "Status inválido.")
+        ? req.query.status
         : "pending_review";
+    const status =
+      statusParam === "all"
+        ? null
+        : requireEnumValue(
+            statusParam,
+            MODERATION_STATUSES,
+            "Status inválido.",
+          );
 
-    const result = await this.moderationService.listModels(
+    const q =
+      typeof req.query.q === "string" && req.query.q.trim()
+        ? req.query.q.trim().slice(0, 100)
+        : null;
+
+    const category =
+      typeof req.query.category === "string" && req.query.category
+        ? req.query.category
+        : null;
+
+    if (category && !/^[a-z0-9-]{1,60}$/.test(category)) {
+      throw new AppError("Categoria inválida.", 400);
+    }
+
+    const sort: ModerationSort =
+      req.query.sort === undefined
+        ? "oldest"
+        : requireEnumValue(
+            req.query.sort,
+            ["oldest", "newest"] as const,
+            "Ordenação inválida.",
+          );
+
+    const result = await this.moderationService.listModels({
       status,
-      this.parsePositiveInt(req.query.page, 1, 100000),
-      this.parsePositiveInt(req.query.limit, 20, 100),
-    );
+      q,
+      category,
+      sort,
+      page: this.parsePositiveInt(req.query.page, 1, 100000),
+      limit: this.parsePositiveInt(req.query.limit, 20, 100),
+    });
 
     return res.status(200).json({
-      data: result.items.map((model) => this.serializeModel(model)),
+      data: result.items.map((model) =>
+        this.serializeModel(
+          model,
+          result.storeNames.get(model.sellerId) ?? null,
+        ),
+      ),
       pagination: result.pagination,
+      counts: result.counts,
+      pendingOverdue: result.pendingOverdue,
+    });
+  };
+
+  public getModel = async (req: AuthenticatedRequest, res: Response) => {
+    const detail = await this.moderationService.getModelDetail(
+      this.getId(req, "id"),
+    );
+    const { model, application, upload } = detail;
+    const seller = model.get("seller") as User | undefined;
+    const base = this.serializeModel(model, application?.storeName ?? null);
+
+    return res.status(200).json({
+      data: {
+        ...base,
+        seller:
+          base.seller && seller
+            ? {
+                ...base.seller,
+                joinedAt: application?.reviewedAt ?? null,
+                createdAt: seller.createdAt,
+              }
+            : null,
+        file: upload
+          ? {
+              name: upload.originalName,
+              sizeBytes: upload.sizeBytes,
+              dimensionsMm: upload.analysis?.boundingBoxMm ?? null,
+              watertight: upload.analysis?.watertight ?? null,
+              triangleCount: upload.analysis?.triangleCount ?? null,
+              warnings: upload.analysis?.warnings ?? [],
+            }
+          : null,
+        sellerStats: detail.sellerStats,
+        openReports: detail.openReports,
+        history: detail.history.map((entry) => {
+          const actor = entry.get("actor") as User | undefined;
+
+          return {
+            id: entry.id,
+            action: entry.action,
+            summary: entry.summary,
+            actor: actor ? { id: actor.id, name: actor.name } : null,
+            metadata: entry.metadata,
+            createdAt: entry.createdAt,
+          };
+        }),
+      },
     });
   };
 
@@ -214,9 +313,16 @@ export class AdminController {
   };
 
   public approveModel = async (req: AuthenticatedRequest, res: Response) => {
+    const note = optionalTrimmedString(
+      req.body?.note,
+      500,
+      "A observação pode ter no máximo 500 caracteres.",
+    );
+
     const model = await this.moderationService.approve(
       this.getId(req, "id"),
       this.getAdminId(req),
+      note,
     );
 
     return res.status(200).json({ data: this.serializeModel(model) });
@@ -451,8 +557,7 @@ export class AdminController {
       analysis: request.analysis,
       scalePercent: Number(request.scalePercent),
       finalSizeMm: request.finalSizeMm,
-      volumeCm3:
-        request.volumeCm3 === null ? null : Number(request.volumeCm3),
+      volumeCm3: request.volumeCm3 === null ? null : Number(request.volumeCm3),
       trackingCode: request.trackingCode,
       estimatedPriceCents: request.estimatedPriceCents,
       quotedPriceCents: request.quotedPriceCents,

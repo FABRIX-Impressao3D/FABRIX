@@ -20,9 +20,10 @@ import type {
   CouponPayload,
   ShippingRate,
   ShippingRegion,
+  ModerationStatus,
+  ModerationSort,
 } from "../types/admin";
 import type { PrintRequestStatus } from "../types/print";
-import type { ModelStatus } from "../types/seller";
 import type {
   ApplicationStatus,
   SellerApplication,
@@ -104,17 +105,40 @@ export const listAdminPrintRequests = async (
   return toPaged(data);
 };
 
+export type ModerationPage = PagedResult<AdminModel> & {
+  counts: Record<ModerationStatus, number>;
+  pendingOverdue: number;
+};
+
 export const listModerationModels = async (
-  status: ModelStatus,
-  page: number,
-  limit: number,
+  filters: {
+    status: ModerationStatus | "all";
+    q: string;
+    category: string;
+    sort: ModerationSort;
+    page: number;
+    limit: number;
+  },
   signal?: AbortSignal,
-): Promise<PagedResult<AdminModel>> => {
-  const { data } = await api.get<Paged<AdminModel>>("/admin/digital-models", {
-    params: { status, page, limit },
+): Promise<ModerationPage> => {
+  const { data } = await api.get<
+    Paged<AdminModel> & {
+      counts: Record<ModerationStatus, number>;
+      pendingOverdue: number;
+    }
+  >("/admin/digital-models", {
+    params: {
+      ...filters,
+      q: filters.q || undefined,
+      category: filters.category || undefined,
+    },
     signal,
   });
-  return toPaged(data);
+  return {
+    ...toPaged(data),
+    counts: data.counts,
+    pendingOverdue: data.pendingOverdue,
+  };
 };
 
 export const getSellerApplication = async (

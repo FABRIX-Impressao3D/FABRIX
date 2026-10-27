@@ -810,7 +810,15 @@ export const marketplaceSchemas = {
               email: { type: "string", format: "email" },
               sellerAuthorized: { type: "boolean" },
             },
+            storeName: { type: "string", nullable: true },
           }),
+          submission: {
+            type: "string",
+            nullable: true,
+            enum: ["first", "resubmission"],
+            description:
+              "Só em pending_review: primeiro envio ou reenvio após análise anterior.",
+          },
         },
       },
     ],
@@ -2317,16 +2325,49 @@ export const marketplacePaths = {
       tags: ["Admin"],
       summary: "Fila de moderação de modelos",
       security: bearer,
+      description:
+        "Fila e histórico da moderação. Sem status = pending_review; status=all = os quatro estados moderados. " +
+        "q busca no título e no nome do criador ou da loja; category filtra pelo slug. counts traz o total por status " +
+        "(respeitando q e category) e pendingOverdue, os em análise há mais de 48h desde o último envio.",
       parameters: [
         {
           name: "status",
           in: "query",
-          schema: { ...ref("DigitalModelStatus"), default: "pending_review" },
+          schema: {
+            type: "string",
+            enum: [
+              "all",
+              "pending_review",
+              "published",
+              "rejected",
+              "suspended",
+            ],
+            default: "pending_review",
+          },
+        },
+        { name: "q", in: "query", schema: { type: "string", maxLength: 100 } },
+        {
+          name: "category",
+          in: "query",
+          schema: { type: "string", example: "iluminacao" },
+        },
+        {
+          name: "sort",
+          in: "query",
+          schema: {
+            type: "string",
+            enum: ["oldest", "newest"],
+            default: "oldest",
+          },
         },
         ...pageParams,
       ],
       responses: {
-        200: ok("Modelos", paginated(ref("AdminDigitalModel"))),
+        200: ok(
+          "Modelos, paginação, counts e pendingOverdue",
+          paginated(ref("AdminDigitalModel")),
+        ),
+        400: invalid,
         401: unauthorized,
         403: forbiddenAdmin,
       },
@@ -2356,12 +2397,44 @@ export const marketplacePaths = {
       },
     },
   },
+  "/api/admin/digital-models/{id}": {
+    get: {
+      tags: ["Admin"],
+      summary: "Detalhe para a análise do modelo",
+      description:
+        "Modelo com loja do criador (joinedAt = aprovação da solicitação), arquivo (nome, tamanho, medidas e malha fechada vindos da análise do upload), " +
+        "sellerStats (modelos publicados e denúncias procedentes contra o conteúdo do criador), openReports (denúncias pendentes contra o modelo) " +
+        "e history (decisões registradas no audit log, da mais antiga para a mais nova).",
+      security: bearer,
+      parameters: idPath,
+      responses: {
+        200: ok("Detalhe do modelo", data(ref("AdminDigitalModel"))),
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Modelo"),
+      },
+    },
+  },
   "/api/admin/digital-models/{id}/approve": {
     patch: {
       tags: ["Admin"],
       summary: "Aprova e publica (pending_review para published)",
       security: bearer,
       parameters: idPath,
+      requestBody: jsonBody(
+        {
+          type: "object",
+          properties: {
+            note: {
+              type: "string",
+              maxLength: 500,
+              description:
+                "Observação opcional enviada ao criador junto com a aprovação.",
+            },
+          },
+        },
+        false,
+      ),
       responses: {
         200: ok("Modelo publicado", data(ref("AdminDigitalModel"))),
         401: unauthorized,

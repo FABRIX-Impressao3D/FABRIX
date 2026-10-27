@@ -1,13 +1,17 @@
 import path from "node:path";
+import { literal, Op, QueryTypes, type WhereOptions } from "sequelize";
 import { sequelize } from "../config/database";
 import { AppError } from "../errors/AppError";
+import { AdminAuditLog } from "../models/AdminAuditLog";
 import { Category } from "../models/Category";
+import { ContentReport } from "../models/ContentReport";
 import { DigitalModel, DigitalModelStatus } from "../models/DigitalModel";
 import { NotificationType } from "../models/Notification";
 import { SellerApplication } from "../models/SellerApplication";
+import { Upload } from "../models/Upload";
 import { User } from "../models/User";
 import { storageProvider } from "../providers/StorageProvider/implementations/S3StorageProvider";
-import { PaginatedResult } from "./digitalModelService";
+import { escapeLike } from "./adminUserService";
 import { AuditLogService, type AuditAction } from "./auditLogService";
 import { NotificationService } from "./notificationService";
 
@@ -30,22 +34,160 @@ const MODEL_ACTIONS: Partial<Record<NotificationType, AuditAction>> = {
   model_restored: "model.restored",
 };
 
+// Estados que passam pela moderação ("Todos" = estes quatro; rascunho e
+// arquivado não são assunto da equipe).
+export const MODERATION_STATUSES = [
+  "pending_review",
+  "published",
+  "rejected",
+  "suspended",
+] as const;
+
+export type ModerationStatus = (typeof MODERATION_STATUSES)[number];
+
+export type ModerationSort = "oldest" | "newest";
+
+const OVERDUE_MS = 48 * 60 * 60 * 1000;
+
+export interface ModerationListFilters {
+  status: ModerationStatus | null;
+  q: string | null;
+  category: string | null;
+  sort: ModerationSort;
+  page: number;
+  limit: number;
+}
+
 export class ModerationService {
   private readonly notificationService = new NotificationService();
   private readonly auditLogService = new AuditLogService();
 
-  public async listModels(
-    status: DigitalModelStatus,
-    page: number,
-    limit: number,
-  ): Promise<PaginatedResult<DigitalModel>> {
-    const { count, rows } = await DigitalModel.findAndCountAll({
-      where: { status },
+  public async listModels(filters: ModerationListFilters) {
+    const { status, q, category, sort, page, limit } = filters;
+    const conditions: WhereOptions<DigitalModel>[] = [];
+
+    if (q) {
+      const pattern = `%${escapeLike(q)}%`;
+      const quoted = sequelize.escape(pattern);
+
+      conditions.push({
+        [Op.or]: [
+          { title: { [Op.iLike]: pattern } },
+          // Criador pelo nome da pessoa ou da loja. Subconsulta em vez de
+          // include: não quebra a paginação nem corta a lista de categorias.
+          literal(
+            `"DigitalModel"."seller_id" IN (
+              SELECT u.id FROM users u
+              LEFT JOIN seller_applications sa
+                ON sa.user_id = u.id AND sa.status = 'approved'
+              WHERE u.name ILIKE ${quoted} OR sa.store_name ILIKE ${quoted}
+            )`,
+          ),
+        ],
+      });
+    }
+
+    if (category) {
+      conditions.push(
+        literal(
+          `EXISTS (
+            SELECT 1 FROM digital_model_categories dmc
+            JOIN categories c ON c.id = dmc.category_id
+            WHERE dmc.digital_model_id = "DigitalModel"."id"
+              AND c.slug = ${sequelize.escape(category)}
+          )`,
+        ),
+      );
+    }
+
+    const statusCondition = { status: status ?? [...MODERATION_STATUSES] };
+
+    const [{ count, rows }, grouped, pendingOverdue] = await Promise.all([
+      DigitalModel.findAndCountAll({
+        where: { [Op.and]: [...conditions, statusCondition] },
+        include: [
+          {
+            model: User,
+            as: "seller",
+            attributes: ["id", "name", "email", "sellerAuthorized"],
+          },
+          {
+            model: Category,
+            as: "categories",
+            attributes: ["id", "name", "slug"],
+            through: { attributes: [] },
+          },
+        ],
+        order: [
+          ["createdAt", sort === "oldest" ? "ASC" : "DESC"],
+          ["id", "ASC"],
+        ],
+        limit,
+        offset: (page - 1) * limit,
+        distinct: true,
+      }),
+      // Contadores das abas: respeitam busca e categoria, não o status.
+      DigitalModel.count({
+        where: {
+          [Op.and]: [...conditions, { status: [...MODERATION_STATUSES] }],
+        },
+        group: ["status"],
+      }),
+      // Em análise há mais de 48h, contando do último envio (updatedAt).
+      DigitalModel.count({
+        where: {
+          [Op.and]: [
+            ...conditions,
+            {
+              status: "pending_review",
+              updatedAt: { [Op.lt]: new Date(Date.now() - OVERDUE_MS) },
+            },
+          ],
+        },
+      }),
+    ]);
+
+    const counts = Object.fromEntries(
+      MODERATION_STATUSES.map((value) => [value, 0]),
+    ) as Record<ModerationStatus, number>;
+
+    for (const row of grouped) {
+      counts[row.status as ModerationStatus] = row.count;
+    }
+
+    const sellerIds = [...new Set(rows.map((model) => model.sellerId))];
+    const stores =
+      sellerIds.length > 0
+        ? await SellerApplication.findAll({
+            where: { userId: sellerIds, status: "approved" },
+            attributes: ["userId", "storeName"],
+          })
+        : [];
+
+    return {
+      items: rows,
+      storeNames: new Map(
+        stores.map((store) => [store.userId, store.storeName]),
+      ),
+      counts,
+      pendingOverdue,
+      pagination: {
+        page,
+        limit,
+        totalItems: count,
+        totalPages: Math.ceil(count / limit),
+      },
+    };
+  }
+
+  // Tudo o que a tela de análise precisa numa chamada só.
+  public async getModelDetail(id: string) {
+    const model = await DigitalModel.findByPk(id, {
       include: [
         {
           model: User,
           as: "seller",
-          attributes: ["id", "name", "email", "sellerAuthorized"],
+          attributes: ["id", "name", "email", "sellerAuthorized", "createdAt"],
         },
         {
           model: Category,
@@ -54,20 +196,66 @@ export class ModerationService {
           through: { attributes: [] },
         },
       ],
-      // Fila: o mais antigo primeiro.
-      order: [["createdAt", "ASC"]],
-      limit,
-      offset: (page - 1) * limit,
-      distinct: true,
     });
 
+    if (!model) {
+      throw new AppError("Modelo digital não encontrado.", 404);
+    }
+
+    const [application, upload, history, publishedModels, openReports, upheld] =
+      await Promise.all([
+        SellerApplication.findOne({
+          where: { userId: model.sellerId, status: "approved" },
+          attributes: ["storeName", "reviewedAt"],
+        }),
+        // A análise da malha foi feita no upload do arquivo.
+        Upload.findOne({
+          where: { fileKey: model.fileKey },
+          attributes: ["originalName", "sizeBytes", "analysis"],
+        }),
+        AdminAuditLog.findAll({
+          where: { targetType: "digital_model", targetId: id },
+          include: [
+            {
+              model: User,
+              as: "actor",
+              attributes: ["id", "name"],
+              required: false,
+            },
+          ],
+          order: [["createdAt", "ASC"]],
+        }),
+        DigitalModel.count({
+          where: { sellerId: model.sellerId, status: "published" },
+        }),
+        ContentReport.count({
+          where: { targetType: "model", targetId: id, status: "pending" },
+        }),
+        // Denúncias procedentes contra o conteúdo do criador (modelos e comentários).
+        sequelize.query<{ total: string }>(
+          `SELECT COUNT(*) AS total FROM content_reports cr
+           WHERE cr.status = 'reviewed' AND (
+             (cr.target_type = 'model' AND cr.target_id IN (
+               SELECT dm.id FROM digital_models dm WHERE dm.seller_id = :sellerId))
+             OR (cr.target_type = 'comment' AND cr.target_id IN (
+               SELECT mc.id FROM model_comments mc WHERE mc.author_id = :sellerId))
+           )`,
+          {
+            replacements: { sellerId: model.sellerId },
+            type: QueryTypes.SELECT,
+          },
+        ),
+      ]);
+
     return {
-      items: rows,
-      pagination: {
-        page,
-        limit,
-        totalItems: count,
-        totalPages: Math.ceil(count / limit),
+      model,
+      application,
+      upload,
+      history,
+      openReports,
+      sellerStats: {
+        publishedModels,
+        upheldReports: Number(upheld[0]?.total ?? 0),
       },
     };
   }
@@ -89,13 +277,13 @@ export class ModerationService {
     return { digitalModelId: model.id, title: model.title, downloadUrl };
   }
 
-  public approve(id: string, adminId: string) {
+  public approve(id: string, adminId: string, note: string | null = null) {
     return this.transition(
       id,
       adminId,
       ["pending_review"],
       "published",
-      null,
+      note,
       "model_approved",
     );
   }
