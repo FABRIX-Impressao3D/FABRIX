@@ -65,6 +65,7 @@ import AdminSupportPage from "../pages/AdminSupportPage";
 import AdminSupportDetailPage from "../pages/AdminSupportDetailPage";
 import PrivacyPage from "../pages/PrivacyPage";
 import TermsPage from "../pages/TermsPage";
+import AdminModelReviewPage from "../pages/AdminModelReviewPage";
 
 export const router = createBrowserRouter([
   {
@@ -394,6 +395,17 @@ export const router = createBrowserRouter([
                       crumbs: () => [
                         { label: "Administração", to: "/admin" },
                         { label: "Moderação de modelos" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/modelos/:id",
+                    element: <AdminModelReviewPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Moderação de modelos", to: "/admin/modelos" },
+                        { label: "Análise" },
                       ],
                     },
                   },

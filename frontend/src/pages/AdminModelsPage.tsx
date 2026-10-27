@@ -1,7 +1,6 @@
 import { Box, Clock, Info, PackageCheck, PackageX, Ban } from "lucide-react";
-import { Fragment, useState, type SubmitEvent } from "react";
-import { useSearchParams } from "react-router";
-import ModelReviewPanel from "../components/admin/ModelReviewPanel";
+import { useState, type SubmitEvent } from "react";
+import { Link, useSearchParams } from "react-router";
 import StatCard from "../components/admin/StatCard";
 import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
@@ -71,8 +70,6 @@ const AdminModelsPage = () => {
   const page = Math.max(1, Number(searchParams.get("pagina")) || 1);
 
   const [term, setTerm] = useState(q);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const { data, loading, error, refresh } = useResource(
     loadPage,
@@ -87,15 +84,12 @@ const AdminModelsPage = () => {
       value ? next.set(key, value) : next.delete(key),
     );
     next.delete("pagina");
-    setOpenId(null);
-    setNotice(null);
     setSearchParams(next);
   };
 
   const changePage = (next: number) => {
     const params = new URLSearchParams(searchParams);
     params.set("pagina", String(next));
-    setOpenId(null);
     setSearchParams(params);
   };
 
@@ -104,26 +98,23 @@ const AdminModelsPage = () => {
     updateFilters({ q: term.trim() });
   };
 
-  const handleChanged = (message: string) => {
-    setNotice(message);
-    setOpenId(null);
-    refresh();
-  };
-
   const counts = data?.counts;
   const total = counts
     ? MODERATION_STATUSES.reduce((sum, value) => sum + counts[value], 0)
     : undefined;
 
-  const tabs: { value: ModerationStatus | "all"; label: string; count?: number }[] =
-    [
-      { value: "all", label: "Todos", count: total },
-      ...MODERATION_STATUSES.map((value) => ({
-        value,
-        label: MODERATION_STATUS_INFO[value].plural,
-        count: counts?.[value],
-      })),
-    ];
+  const tabs: {
+    value: ModerationStatus | "all";
+    label: string;
+    count?: number;
+  }[] = [
+    { value: "all", label: "Todos", count: total },
+    ...MODERATION_STATUSES.map((value) => ({
+      value,
+      label: MODERATION_STATUS_INFO[value].plural,
+      count: counts?.[value],
+    })),
+  ];
 
   const overdue = data?.pendingOverdue ?? 0;
 
@@ -220,7 +211,9 @@ const AdminModelsPage = () => {
           Categoria
           <select
             value={category}
-            onChange={(event) => updateFilters({ categoria: event.target.value })}
+            onChange={(event) =>
+              updateFilters({ categoria: event.target.value })
+            }
             className={selectClass}
           >
             <option value="">Todas as categorias</option>
@@ -244,15 +237,6 @@ const AdminModelsPage = () => {
           </select>
         </label>
       </div>
-
-      {notice && (
-        <p
-          role="status"
-          className="rounded-lg bg-success-soft px-4 py-3 text-[13px] font-semibold text-success"
-        >
-          {notice}
-        </p>
-      )}
 
       {error && (
         <p
@@ -290,10 +274,10 @@ const AdminModelsPage = () => {
             </thead>
             <tbody>
               {data.items.map((model) => {
-                const isOpen = openId === model.id;
-                const info = MODERATION_STATUS_INFO[model.status as ModerationStatus];
+                const info =
+                  MODERATION_STATUS_INFO[model.status as ModerationStatus];
                 return (
-                  <Fragment key={model.id}>
+                  <tr key={model.id} className="border-t border-line">
                     <tr className="border-t border-line">
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-3">
@@ -339,32 +323,15 @@ const AdminModelsPage = () => {
                         </p>
                       </td>
                       <td className="px-4 py-4 text-right">
-                        <button
-                          type="button"
-                          aria-expanded={isOpen}
-                          onClick={() => setOpenId(isOpen ? null : model.id)}
+                        <Link
+                          to={`/admin/modelos/${model.id}`}
                           className="font-semibold whitespace-nowrap text-action"
                         >
-                          {isOpen
-                            ? "Fechar"
-                            : `${ACTION_LABELS[model.status as ModerationStatus]} →`}
-                        </button>
+                          {ACTION_LABELS[model.status as ModerationStatus]} →
+                        </Link>
                       </td>
                     </tr>
-                    {isOpen && (
-                      <tr>
-                        <td
-                          colSpan={5}
-                          className="border-t border-line bg-page p-4"
-                        >
-                          <ModelReviewPanel
-                            model={model}
-                            onChanged={handleChanged}
-                          />
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
+                  </tr>
                 );
               })}
             </tbody>
@@ -389,12 +356,14 @@ const AdminModelsPage = () => {
       </section>
 
       <section className={`${cardClass} flex flex-col gap-3`}>
-        <h2 className="text-xl font-semibold text-ink">Critérios de aprovação</h2>
+        <h2 className="text-xl font-semibold text-ink">
+          Critérios de aprovação
+        </h2>
         <p className="text-[15px] text-ink-muted">
-          Aprove quando o arquivo abre sem erros, as fotos representam o
-          modelo, a licença permite a venda e não há indícios de cópia. Edições
-          de modelos publicados voltam para análise e saem do catálogo até a
-          nova aprovação.
+          Aprove quando o arquivo abre sem erros, as fotos representam o modelo,
+          a licença permite a venda e não há indícios de cópia. Edições de
+          modelos publicados voltam para análise e saem do catálogo até a nova
+          aprovação.
         </p>
         <p className="text-[13px] text-ink-muted">
           Modelos de quem teve a venda revogada não aparecem no catálogo, mesmo
@@ -407,8 +376,8 @@ const AdminModelsPage = () => {
         icon={<Info size={20} className="text-action" aria-hidden />}
         title="Toda decisão notifica o criador"
       >
-        A observação escrita na análise aparece para o criador em Notificações
-        e na página do modelo no painel do vendedor.
+        A observação escrita na análise aparece para o criador em Notificações e
+        na página do modelo no painel do vendedor.
       </Notice>
     </>
   );

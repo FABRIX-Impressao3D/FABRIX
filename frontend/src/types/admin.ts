@@ -1,5 +1,5 @@
 import type { ReportReason } from "./social";
-import type { PrintMaterial, PrintRequestStatus } from "./print";
+import type { MeshWarning, PrintMaterial, PrintRequestStatus } from "./print";
 import type { ModelStatus, Payout, PixKeyType, SellerModel } from "./seller";
 import type { ApplicationStatus } from "./sellerApplication";
 
@@ -293,4 +293,35 @@ export type ShippingRate = {
   priceCents: number;
   deliveryDays: number;
   active: boolean;
+};
+
+export type ModerationHistoryEntry = {
+  id: string;
+  action: string;
+  summary: string;
+  actor: { id: string; name: string } | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+};
+
+export type AdminModelDetail = Omit<AdminModel, "seller"> & {
+  seller:
+    | (NonNullable<AdminModel["seller"]> & {
+        // Aprovação da solicitação de vendedor ("vendedor desde").
+        joinedAt: string | null;
+        createdAt: string;
+      })
+    | null;
+  // Análise feita no upload do arquivo (null se o arquivo não foi registrado).
+  file: {
+    name: string;
+    sizeBytes: number;
+    dimensionsMm: { x: number; y: number; z: number } | null;
+    watertight: boolean | null;
+    triangleCount: number | null;
+    warnings: MeshWarning[];
+  } | null;
+  sellerStats: { publishedModels: number; upheldReports: number };
+  openReports: number;
+  history: ModerationHistoryEntry[];
 };

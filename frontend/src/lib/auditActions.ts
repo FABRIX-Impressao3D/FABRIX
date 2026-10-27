@@ -124,8 +124,7 @@ const TARGETS: Record<
   },
   digital_model: {
     label: "Modelo digital",
-    to: (entry) =>
-      `/admin/modelos?status=${text(entry.metadata.to) ?? "pending_review"}`,
+    to: (entry) => `/admin/modelos/${entry.targetId}`,
   },
   coupon: { label: "Cupom", to: () => "/admin/cupons" },
   shipping_rate: { label: "Frete", to: () => "/admin/frete" },

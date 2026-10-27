@@ -22,6 +22,7 @@ import type {
   ShippingRegion,
   ModerationStatus,
   ModerationSort,
+  AdminModelDetail,
 } from "../types/admin";
 import type { PrintRequestStatus } from "../types/print";
 import type {
@@ -290,8 +291,19 @@ export const getModelFileUrl = async (id: string): Promise<string> => {
   return data.data.downloadUrl;
 };
 
-export const approveModel = async (id: string) => {
-  await api.patch(`/admin/digital-models/${id}/approve`);
+export const getModerationModel = async (
+  id: string,
+  signal?: AbortSignal,
+): Promise<AdminModelDetail> => {
+  const { data } = await api.get<{ data: AdminModelDetail }>(
+    `/admin/digital-models/${id}`,
+    { signal },
+  );
+  return data.data;
+};
+
+export const approveModel = async (id: string, note: string | null) => {
+  await api.patch(`/admin/digital-models/${id}/approve`, { note });
 };
 
 export const rejectModel = async (id: string, reason: string) => {
