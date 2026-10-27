@@ -3,6 +3,8 @@ import { UploadController } from "../controllers/uploadController";
 import { AuthMiddleware } from "../middlewares/authMiddleware";
 import { uploadLimiter } from "../middlewares/rateLimiters";
 import {
+  avatarUpload,
+  coverUpload,
   modelUpload,
   portfolioUpload,
   thumbnailUpload,
@@ -44,6 +46,20 @@ uploadRoutes.post(
   uploadLimiter,
   thumbnailUpload,
   uploadController.uploadThumbnail,
+);
+
+// Avatar e capa da vitrine ficam na pasta pública (como as thumbnails).
+uploadRoutes.post(
+  "/avatar",
+  uploadLimiter,
+  avatarUpload,
+  uploadController.uploadAvatar,
+);
+uploadRoutes.post(
+  "/cover",
+  uploadLimiter,
+  coverUpload,
+  uploadController.uploadCover,
 );
 
 export { uploadRoutes };

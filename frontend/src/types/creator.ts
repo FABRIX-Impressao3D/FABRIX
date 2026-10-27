@@ -8,6 +8,8 @@ export type CreatorProfile = {
   city: string | null;
   materials: string[];
   capacity: string | null;
+  avatarUrl: string | null;
+  coverUrl: string | null;
   followersCount: number;
   followingCount: number;
   modelsCount: number;

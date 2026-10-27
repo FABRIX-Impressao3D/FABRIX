@@ -2,7 +2,12 @@ import { DataTypes, Model, Optional } from "sequelize";
 import { sequelize } from "../config/database";
 import type { MeshAnalysis } from "../utils/mesh/meshAccumulator";
 
-export type UploadKind = "model" | "thumbnail" | "portfolio";
+export type UploadKind =
+  | "model"
+  | "thumbnail"
+  | "portfolio"
+  | "avatar"
+  | "cover";
 
 interface UploadAttributes {
   id: string;

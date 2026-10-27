@@ -27,6 +27,7 @@ import SellerModelsPage from "../pages/SellerModelsPage";
 import SellerModelFormPage from "../pages/SellerModelFormPage";
 import SellerSalesPage from "../pages/SellerSalesPage";
 import SellerPayoutsPage from "../pages/SellerPayoutsPage";
+import SellerStorefrontPage from "../pages/SellerStorefrontPage";
 import SellerApplicationPage from "../pages/SellerApplicationPage";
 import PrintRequestPage from "../pages/PrintRequestPage";
 import NewsletterConfirmPage from "../pages/NewsletterConfirmPage";
@@ -233,6 +234,16 @@ export const router = createBrowserRouter([
                         { label: "Painel do vendedor", to: "/vendedor" },
                         { label: "Meus modelos", to: "/vendedor/modelos" },
                         { label: "Editar" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "vendedor/vitrine",
+                    element: <SellerStorefrontPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Painel do vendedor", to: "/vendedor" },
+                        { label: "Minha vitrine" },
                       ],
                     },
                   },

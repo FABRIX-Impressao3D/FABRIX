@@ -965,7 +965,7 @@ export const openApiSpec = {
         responses: {
           200: {
             description:
-              "Criador encontrado. Inclui city, materials, capacity, followersCount, followingCount e modelsCount. Nunca expõe o documento da solicitação.",
+              "Criador encontrado. Inclui city, materials, capacity, avatarUrl, coverUrl, followersCount, followingCount e modelsCount. bio, city e materials vêm da vitrine editada pelo vendedor (PUT /api/seller/storefront) ou, enquanto ele não editou, da solicitação aprovada. Nunca expõe o documento da solicitação.",
           },
           404: { description: "Criador não encontrado" },
         },

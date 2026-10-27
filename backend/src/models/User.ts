@@ -15,6 +15,11 @@ interface UserAttributes {
   blockedAt: Date | null;
   blockedReason: string | null;
   blockedRevokedSeller: boolean;
+  storefrontBio: string | null;
+  storefrontCity: string | null;
+  storefrontMaterials: string[] | null;
+  avatarKey: string | null;
+  coverKey: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -28,6 +33,8 @@ type UserCreationAttributes = Optional<
   | "newsletterConsentAt"
   | "sellerAuthorized" | "isAdmin"
   | "blockedAt" | "blockedReason" | "blockedRevokedSeller"
+  | "storefrontBio" | "storefrontCity" | "storefrontMaterials"
+  | "avatarKey" | "coverKey"
   | "createdAt" | "updatedAt"
 >;
 
@@ -48,6 +55,11 @@ export class User
   declare blockedAt: Date | null;
   declare blockedReason: string | null;
   declare blockedRevokedSeller: boolean;
+  declare storefrontBio: string | null;
+  declare storefrontCity: string | null;
+  declare storefrontMaterials: string[] | null;
+  declare avatarKey: string | null;
+  declare coverKey: string | null;
   declare createdAt: Date;
   declare updatedAt: Date;
 }
@@ -119,6 +131,31 @@ User.init(
       allowNull: false,
       defaultValue: false,
       field: "blocked_revoked_seller",
+    },
+    storefrontBio: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: "storefront_bio",
+    },
+    storefrontCity: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+      field: "storefront_city",
+    },
+    storefrontMaterials: {
+      type: DataTypes.ARRAY(DataTypes.TEXT),
+      allowNull: true,
+      field: "storefront_materials",
+    },
+    avatarKey: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: "avatar_key",
+    },
+    coverKey: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: "cover_key",
     },
     createdAt: {
       type: DataTypes.DATE,

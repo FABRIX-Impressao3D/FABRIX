@@ -727,6 +727,19 @@ export const marketplaceSchemas = {
       },
     },
   },
+  Storefront: {
+    type: "object",
+    properties: {
+      storeName: { type: "string" },
+      bio: { type: "string" },
+      city: nullable({ type: "string" }),
+      materials: { type: "array", items: { type: "string" } },
+      avatarKey: nullable({ type: "string" }),
+      avatarUrl: nullable({ type: "string", format: "uri" }),
+      coverKey: nullable({ type: "string" }),
+      coverUrl: nullable({ type: "string", format: "uri" }),
+    },
+  },
   SellerApplication: {
     type: "object",
     properties: {
@@ -1506,6 +1519,56 @@ export const marketplacePaths = {
       },
     },
   },
+  "/api/uploads/avatar": {
+    post: {
+      tags: ["Uploads"],
+      summary: "Envia o avatar da vitrine (PNG, JPG ou WebP, até 2 MB)",
+      description:
+        "Use a fileKey em PUT /api/seller/storefront (avatarKey). A imagem fica na pasta pública do storage.",
+      security: bearer,
+      requestBody: multipartFile("Imagem"),
+      responses: {
+        201: ok(
+          "Imagem enviada",
+          data({
+            type: "object",
+            properties: {
+              fileKey: { type: "string" },
+              url: { type: "string", format: "uri" },
+            },
+          }),
+        ),
+        400: { description: "Tipo, tamanho ou conteúdo do arquivo inválido" },
+        401: unauthorized,
+        403: forbiddenSeller,
+      },
+    },
+  },
+  "/api/uploads/cover": {
+    post: {
+      tags: ["Uploads"],
+      summary: "Envia a capa da vitrine (PNG, JPG ou WebP, até 5 MB)",
+      description:
+        "Use a fileKey em PUT /api/seller/storefront (coverKey). A imagem fica na pasta pública do storage.",
+      security: bearer,
+      requestBody: multipartFile("Imagem"),
+      responses: {
+        201: ok(
+          "Imagem enviada",
+          data({
+            type: "object",
+            properties: {
+              fileKey: { type: "string" },
+              url: { type: "string", format: "uri" },
+            },
+          }),
+        ),
+        400: { description: "Tipo, tamanho ou conteúdo do arquivo inválido" },
+        401: unauthorized,
+        403: forbiddenSeller,
+      },
+    },
+  },
   "/api/uploads/print-file": {
     post: {
       tags: ["Uploads"],
@@ -2063,6 +2126,54 @@ export const marketplacePaths = {
       responses: {
         200: ok("Repasses", paginated(ref("Payout"))),
         401: unauthorized,
+      },
+    },
+  },
+  "/api/seller/storefront": {
+    get: {
+      tags: ["Seller"],
+      summary: "Vitrine do vendedor (o que aparece no perfil público)",
+      description:
+        "Onde o vendedor ainda não editou, vale o que veio da solicitação aprovada.",
+      security: bearer,
+      responses: {
+        200: ok("Vitrine", data({ $ref: "#/components/schemas/Storefront" })),
+        401: unauthorized,
+        403: forbiddenSeller,
+      },
+    },
+    put: {
+      tags: ["Seller"],
+      summary: "Edita a vitrine (bio, cidade, materiais, avatar e capa)",
+      description:
+        "Todos os campos são opcionais. avatarKey e coverKey vêm de POST /api/uploads/avatar e /cover; null remove a imagem (e apaga o arquivo antigo).",
+      security: bearer,
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              properties: {
+                bio: { type: "string", maxLength: 2000 },
+                city: nullable({ type: "string", maxLength: 100 }),
+                materials: {
+                  type: "array",
+                  maxItems: 10,
+                  items: { type: "string", maxLength: 40 },
+                },
+                avatarKey: nullable({ type: "string" }),
+                coverKey: nullable({ type: "string" }),
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        200: ok("Vitrine atualizada", data({ $ref: "#/components/schemas/Storefront" })),
+        400: { description: "Dados inválidos ou imagem que não é sua" },
+        401: unauthorized,
+        403: forbiddenSeller,
       },
     },
   },

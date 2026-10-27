@@ -42,4 +42,7 @@ export const portfolioUpload = createUpload(
   portfolioExtensions,
   10 * 1024 * 1024,
 );
+// Avatar e capa da vitrine: só imagem.
+export const avatarUpload = createUpload(imageExtensions, 2 * 1024 * 1024);
+export const coverUpload = createUpload(imageExtensions, 5 * 1024 * 1024);
 export const thumbnailUpload = createUpload(imageExtensions, 10 * 1024 * 1024);
