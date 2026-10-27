@@ -8,6 +8,10 @@ import { useAuth } from "../../contexts/AuthContext";
 import type { SubmitEvent } from "react";
 import { useCart } from "../../contexts/CartContext";
 import useCategories from "../../hooks/useCategories";
+import {
+  formatUnreadCount,
+  useUnreadNotifications,
+} from "../../lib/unreadNotifications";
 
 const MAX_NAV_CATEGORIES = 5;
 
@@ -22,6 +26,7 @@ const Header = () => {
   const { itemCount } = useCart();
   const { pathname } = useLocation();
   const categories = useCategories();
+  const unreadNotifications = useUnreadNotifications(user?.id);
 
   // Item ativo da barra: só no catálogo, pelos filtros da URL.
   const onCatalog = pathname === "/catalogo";
@@ -138,7 +143,18 @@ const Header = () => {
           <Link to="/comunidade">Comunidade</Link>
           <Link to="/imprimir">Imprimir meu arquivo</Link>
           <Link to="/impressoes">Minhas impressões</Link>
-          <Link to="/notificacoes">Notificações</Link>
+          <Link
+            to="/notificacoes"
+            aria-label={
+              unreadNotifications > 0
+                ? `Notificações, ${unreadNotifications} não lidas`
+                : undefined
+            }
+          >
+            Notificações
+            {unreadNotifications > 0 &&
+              ` (${formatUnreadCount(unreadNotifications)})`}
+          </Link>
         </Container>
       </nav>
     </header>

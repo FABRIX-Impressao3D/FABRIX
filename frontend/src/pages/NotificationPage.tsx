@@ -8,6 +8,7 @@ import Pagination from "../components/ui/Pagination";
 import useResource from "../hooks/useResource";
 import { getErrorMessage } from "../lib/api";
 import { notificationGroup } from "../lib/notifications";
+import { refreshUnreadCount } from "../lib/unreadNotifications";
 import {
   getUnreadCount,
   listNotifications,
@@ -73,12 +74,14 @@ const NotificationsPage = () => {
   const reload = () => {
     refresh();
     unread.refresh();
+    void refreshUnreadCount();
   };
 
   const handleOpen = async (notification: AppNotification, to: string) => {
     if (notification.readAt === null) {
       // Falha ao marcar não impede abrir o destino.
       await markNotificationRead(notification.id).catch(() => undefined);
+      void refreshUnreadCount();
     }
     navigate(to);
   };
