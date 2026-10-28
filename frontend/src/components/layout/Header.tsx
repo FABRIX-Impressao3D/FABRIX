@@ -5,7 +5,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import Badge from "../ui/Badge";
 import SearchField from "../ui/SearchField";
 import { useAuth } from "../../contexts/AuthContext";
-import type { SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { useCart } from "../../contexts/CartContext";
 import useCategories from "../../hooks/useCategories";
 
@@ -20,6 +20,14 @@ const Header = () => {
   const navigate = useNavigate();
   const firstName = user?.name.split(" ")[0];
   const { itemCount } = useCart();
+  // A badge "pula" quando um item entra no carrinho (não quando sai).
+  const [prevCount, setPrevCount] = useState(itemCount);
+  const [bumps, setBumps] = useState(0);
+
+  if (itemCount !== prevCount) {
+    setPrevCount(itemCount);
+    if (itemCount > prevCount) setBumps((value) => value + 1);
+  }
   const { pathname } = useLocation();
   const categories = useCategories();
 
@@ -80,7 +88,14 @@ const Header = () => {
             className="flex items-center gap-1.75"
           >
             <ShoppingBag size={20} />
-            {itemCount > 0 && <Badge>{itemCount}</Badge>}
+            {itemCount > 0 && (
+              <Badge
+                key={bumps}
+                className={bumps > 0 ? "animate-bump" : undefined}
+              >
+                {itemCount}
+              </Badge>
+            )}
           </Link>
         </div>
       </Container>

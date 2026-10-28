@@ -45,14 +45,14 @@ const ModelPost = ({
         </div>
         {headerAction}
       </div>
-      <div className="flex flex-col gap-3.5 rounded-xl border border-line bg-card p-3">
+      <div className="group flex flex-col gap-3.5 rounded-xl border border-line bg-card p-3">
         <div className="flex h-55 items-center justify-center overflow-hidden rounded-xl bg-blue-soft">
           {model.thumbnailUrl ? (
             <img
               src={model.thumbnailUrl}
               alt={model.title}
               loading="lazy"
-              className="size-full object-cover"
+              className="size-full object-cover transition-transform duration-300 ease-out-soft group-hover:scale-[1.04]"
             />
           ) : (
             <Box size={48} className="text-action/40" aria-hidden />
