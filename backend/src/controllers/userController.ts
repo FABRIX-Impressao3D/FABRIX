@@ -4,6 +4,7 @@ import { BaseController } from "./baseController";
 import { User } from "../models/User";
 import { Request, Response } from "express";
 import { AppError } from "../errors/AppError";
+import { storageProvider } from "../providers/StorageProvider/implementations/S3StorageProvider";
 import { parsePositiveInt } from "./sellerDashboardController";
 import {
   requireCpf,
@@ -35,6 +36,9 @@ export class UserController extends BaseController<User> {
       newsletter: user.newsletter,
       sellerAuthorized: user.sellerAuthorized,
       isAdmin: user.isAdmin,
+      avatarUrl: user.avatarKey
+        ? storageProvider.getPublicUrl(user.avatarKey)
+        : null,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };
@@ -149,12 +153,12 @@ export class UserController extends BaseController<User> {
     }
 
     const body = req.body as Record<string, unknown>;
-    const allowed = ["name", "phone", "cpf", "newsletter"];
+    const allowed = ["name", "phone", "cpf", "newsletter", "avatarKey"];
     const unknown = Object.keys(body).filter((key) => !allowed.includes(key));
 
     if (unknown.length > 0) {
       throw new AppError(
-        `Campos não permitidos: ${unknown.join(", ")}. Só é possível alterar nome, telefone, CPF e newsletter.`,
+        `Campos não permitidos: ${unknown.join(", ")}. Só é possível alterar nome, telefone, CPF, newsletter e foto de perfil.`,
         400,
       );
     }
@@ -195,6 +199,14 @@ export class UserController extends BaseController<User> {
         );
       }
       data.newsletter = body.newsletter;
+    }
+
+    if (body.avatarKey !== undefined) {
+      // null remove a foto.
+      data.avatarKey =
+        body.avatarKey === null
+          ? null
+          : requireTrimmedString(body.avatarKey, "Foto de perfil inválida.");
     }
 
     if (Object.keys(data).length === 0) {

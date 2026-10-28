@@ -27,7 +27,12 @@ const SellerSidebar = () => {
   if (!user) return null;
 
   return (
-    <SideMenu name={user.name} caption="Área do vendedor" items={items}>
+    <SideMenu
+      name={user.name}
+      avatarUrl={user.avatarUrl}
+      caption="Área do vendedor"
+      items={items}
+    >
       <Link to="/" className="flex items-center gap-2 text-action">
         <ArrowLeft size={14} aria-hidden />
         Voltar para compras

@@ -15,6 +15,7 @@ import {
   updateStorefront,
   uploadStorefrontImage,
 } from "../services/storefrontService";
+import type { User } from "../types/auth";
 import type { Storefront } from "../types/storefront";
 
 const cardClass = "rounded-xl border border-line bg-card p-6";
@@ -38,11 +39,12 @@ type ImageState = { key: string | null; url: string | null };
 
 const StorefrontForm = ({
   storefront,
-  userId,
+  user,
 }: {
   storefront: Storefront;
-  userId: string;
+  user: User;
 }) => {
+  const { updateUser } = useAuth();
   const [bio, setBio] = useState(storefront.bio);
   const [city, setCity] = useState(storefront.city ?? "");
   const [materials, setMaterials] = useState(storefront.materials.join(", "));
@@ -117,6 +119,7 @@ const StorefrontForm = ({
         avatarKey: avatar.key,
         coverKey: cover.key,
       });
+      updateUser({ ...user, avatarUrl: next.avatarUrl });
       setAvatar({ key: next.avatarKey, url: next.avatarUrl });
       setCover({ key: next.coverKey, url: next.coverUrl });
       setSaved(true);
@@ -254,7 +257,7 @@ const StorefrontForm = ({
           className="rounded-lg bg-success-soft px-4 py-3 text-[13px] font-semibold text-success"
         >
           Vitrine atualizada.{" "}
-          <Link to={`/criadores/${userId}`} className="underline">
+          <Link to={`/criadores/${user.id}`} className="underline">
             Ver perfil público
           </Link>
         </p>
@@ -301,7 +304,7 @@ const SellerStorefrontPage = () => {
           Carregando vitrine...
         </p>
       )}
-      {data && user && <StorefrontForm storefront={data} userId={user.id} />}
+      {data && user && <StorefrontForm storefront={data} user={user} />}
 
       <Notice
         compact

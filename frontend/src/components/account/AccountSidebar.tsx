@@ -35,7 +35,12 @@ const AccountSidebar = () => {
   if (!user) return null;
 
   return (
-    <SideMenu name={user.name} caption="Minha conta" items={items}>
+    <SideMenu
+      name={user.name}
+      avatarUrl={user.avatarUrl}
+      caption="Minha conta"
+      items={items}
+    >
       {user.sellerAuthorized && (
         <Link to="/vendedor" className="text-action">
           Abrir painel do vendedor →

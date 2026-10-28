@@ -4,6 +4,7 @@ import Logo from "../ui/Logo";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import Badge from "../ui/Badge";
 import SearchField from "../ui/SearchField";
+import Avatar from "../ui/Avatar";
 import { useAuth } from "../../contexts/AuthContext";
 import type { SubmitEvent } from "react";
 import { useCart } from "../../contexts/CartContext";
@@ -67,7 +68,15 @@ const Header = () => {
             to={user ? "/conta" : "/login"}
             className="flex items-center gap-2"
           >
-            <UserRound size={20} aria-hidden />
+            {user?.avatarUrl ? (
+              <Avatar
+                name={user.name}
+                url={user.avatarUrl}
+                className="size-7 text-[10px]"
+              />
+            ) : (
+              <UserRound size={20} aria-hidden />
+            )}
             <span className="flex flex-col leading-[1.45]">
               <span className="max-w-35 truncate text-[10px] text-ink-muted">
                 {user ? `Olá, ${firstName}` : "Olá, bem-vindo"}

@@ -626,6 +626,12 @@ export const openApiSpec = {
                       "CPF válido (aceita máscara; guardado só com dígitos). null remove.",
                   },
                   newsletter: { type: "boolean" },
+                  avatarKey: {
+                    type: "string",
+                    nullable: true,
+                    description:
+                      "fileKey devolvida por POST /api/uploads/avatar (foto de perfil, a mesma da vitrine do vendedor). null remove a foto e apaga o arquivo antigo. O usuário passa a ter avatarUrl (null sem foto).",
+                  },
                 },
               },
             },

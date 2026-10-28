@@ -1,7 +1,9 @@
 import { Op, UniqueConstraintError, type Order, type WhereOptions } from "sequelize";
 import { AppError } from "../errors/AppError";
 import { User } from "../models/User";
+import { storageProvider } from "../providers/StorageProvider/implementations/S3StorageProvider";
 import { BaseService } from "./baseService";
+import { UploadService } from "./uploadService";
 import bcrypt from "bcryptjs";
 
 interface CreateUserData {
@@ -17,6 +19,8 @@ export interface UpdateUserData {
   phone?: string;
   cpf?: string | null;
   newsletter?: boolean;
+  // null remove a foto; texto é a fileKey devolvida por POST /api/uploads/avatar.
+  avatarKey?: string | null;
 }
 
 export type UserRoleFilter = "seller" | "admin" | "customer";
@@ -130,13 +134,26 @@ export class UserService extends BaseService<User> {
     if (data.phone !== undefined) user.phone = data.phone;
     if (data.cpf !== undefined) user.cpf = data.cpf;
 
+    let replacedAvatar: string | null = null;
+
+    if (data.avatarKey !== undefined && data.avatarKey !== user.avatarKey) {
+      if (data.avatarKey !== null) {
+        await new UploadService().assertOwned(userId, data.avatarKey, "avatar");
+      }
+
+      replacedAvatar = user.avatarKey;
+      user.avatarKey = data.avatarKey;
+    }
+
     if (data.newsletter !== undefined && data.newsletter !== user.newsletter) {
       user.newsletter = data.newsletter;
       user.newsletterConsentAt = data.newsletter ? new Date() : null;
     }
 
+    let saved: User;
+
     try {
-      return await user.save();
+      saved = await user.save();
     } catch (error) {
       if (error instanceof UniqueConstraintError) {
         throw cpfInUse();
@@ -144,5 +161,12 @@ export class UserService extends BaseService<User> {
 
       throw error;
     }
+
+    // Foto trocada ou removida: apaga a antiga (o arquivo é público).
+    if (replacedAvatar) {
+      await storageProvider.deleteFile(replacedAvatar).catch(() => undefined);
+    }
+
+    return saved;
   }
 }

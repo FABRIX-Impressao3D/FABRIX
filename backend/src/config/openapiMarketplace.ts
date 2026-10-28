@@ -1530,9 +1530,9 @@ export const marketplacePaths = {
   "/api/uploads/avatar": {
     post: {
       tags: ["Uploads"],
-      summary: "Envia o avatar da vitrine (PNG, JPG ou WebP, até 2 MB)",
+      summary: "Envia a foto de perfil (PNG, JPG ou WebP, até 2 MB)",
       description:
-        "Use a fileKey em PUT /api/seller/storefront (avatarKey). A imagem fica na pasta pública do storage.",
+        "Qualquer usuário logado. Use a fileKey em PATCH /api/users/me (avatarKey); o vendedor também pode usá-la em PUT /api/seller/storefront (é a mesma foto). A imagem fica na pasta pública do storage.",
       security: bearer,
       requestBody: multipartFile("Imagem"),
       responses: {
@@ -1573,7 +1573,6 @@ export const marketplacePaths = {
         ),
         400: { description: "Tipo, tamanho ou conteúdo do arquivo inválido" },
         401: unauthorized,
-        403: forbiddenSeller,
       },
     },
   },
