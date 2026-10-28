@@ -69,11 +69,15 @@ const normalizePixKey = (type: PixKeyType, rawKey: string): string => {
 export interface SellerPayoutSummary {
   sellerId: string;
   name: string;
+  storeName: string | null;
   email: string;
   pixKeyType: string | null;
   pixKey: string | null;
   availableCents: number;
   pendingCents: number;
+  availableItems: number;
+  availableOrders: number;
+  nextReleaseAt: Date | null;
 }
 
 export class PayoutService {
@@ -118,35 +122,47 @@ export class PayoutService {
   }
 
   // Quem tem saldo disponível para receber agora, com a chave Pix.
+   // Quem tem saldo ainda não repassado (liberado ou em carência), com a chave
+  // Pix. Só o liberado pode ser registrado; o resto entra nos totais.
   public async getSummary(): Promise<SellerPayoutSummary[]> {
     const rows = await sequelize.query<{
       seller_id: string;
       name: string;
+      store_name: string | null;
       email: string;
       pix_key_type: string | null;
       pix_key: string | null;
       available: string;
       pending: string;
+      available_items: string;
+      available_orders: string;
+      next_release_at: Date | null;
     }>(
       `
       SELECT
         oi.seller_id,
         u.name,
+        (SELECT sa.store_name FROM seller_applications sa
+          WHERE sa.user_id = oi.seller_id AND sa.status = 'approved'
+          ORDER BY sa.reviewed_at DESC LIMIT 1) AS store_name,
         u.email,
         p.pix_key_type,
         p.pix_key,
         COALESCE(SUM(oi.seller_earning_cents) FILTER (
           WHERE oi.available_at <= NOW()), 0) AS available,
         COALESCE(SUM(oi.seller_earning_cents) FILTER (
-          WHERE oi.available_at > NOW()), 0) AS pending
+          WHERE oi.available_at > NOW()), 0) AS pending,
+        COUNT(*) FILTER (WHERE oi.available_at <= NOW()) AS available_items,
+        COUNT(DISTINCT oi.order_id) FILTER (
+          WHERE oi.available_at <= NOW()) AS available_orders,
+        MIN(oi.available_at) FILTER (
+          WHERE oi.available_at > NOW()) AS next_release_at
       FROM order_items oi
       JOIN users u ON u.id = oi.seller_id
       LEFT JOIN seller_payout_profiles p ON p.user_id = oi.seller_id
       WHERE oi.seller_earning_cents IS NOT NULL AND oi.payout_id IS NULL
       GROUP BY oi.seller_id, u.name, u.email, p.pix_key_type, p.pix_key
-      HAVING COALESCE(SUM(oi.seller_earning_cents) FILTER (
-        WHERE oi.available_at <= NOW()), 0) > 0
-      ORDER BY available DESC
+      ORDER BY available DESC, pending DESC
       `,
       { type: QueryTypes.SELECT },
     );
@@ -154,11 +170,15 @@ export class PayoutService {
     return rows.map((row) => ({
       sellerId: row.seller_id,
       name: row.name,
+      storeName: row.store_name,
       email: row.email,
       pixKeyType: row.pix_key_type,
       pixKey: row.pix_key,
       availableCents: Number(row.available),
       pendingCents: Number(row.pending),
+      availableItems: Number(row.available_items),
+      availableOrders: Number(row.available_orders),
+      nextReleaseAt: row.next_release_at,
     }));
   }
 

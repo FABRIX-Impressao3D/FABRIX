@@ -894,6 +894,20 @@ export const marketplaceSchemas = {
       availableCents: { type: "integer" },
       pendingCents: { type: "integer" },
     },
+    storeName: nullable({ type: "string" }),
+    availableItems: {
+      type: "integer",
+      description: "Vendas já liberadas e não repassadas.",
+    },
+    availableOrders: {
+      type: "integer",
+      description: "Pedidos distintos dessas vendas.",
+    },
+    nextReleaseAt: nullable({
+      type: "string",
+      format: "date-time",
+      description: "Quando o próximo item em carência é liberado.",
+    }),
   },
 };
 
@@ -2592,7 +2606,9 @@ export const marketplacePaths = {
   "/api/admin/payouts/summary": {
     get: {
       tags: ["Admin"],
-      summary: "Vendedores com saldo disponível para repasse",
+            summary: "Vendedores com saldo a repassar (liberado ou em carência)",
+      description:
+        "Inclui quem só tem saldo em carência (availableCents = 0). Só o saldo liberado pode ser registrado em POST /admin/payouts.",
       security: bearer,
       responses: {
         200: ok("Resumo", dataList(ref("PayoutSummaryRow"))),

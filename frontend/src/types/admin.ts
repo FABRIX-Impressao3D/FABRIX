@@ -182,11 +182,15 @@ export type AdminUserDetail = AdminUser & {
 export type PayoutSummaryRow = {
   sellerId: string;
   name: string;
+  storeName: string | null;
   email: string;
   pixKeyType: PixKeyType | null;
   pixKey: string | null;
   availableCents: number;
   pendingCents: number;
+  availableItems: number;
+  availableOrders: number;
+  nextReleaseAt: string | null;
 };
 
 export type AdminPayout = Payout & {

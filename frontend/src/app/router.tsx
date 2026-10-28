@@ -66,6 +66,7 @@ import AdminSupportDetailPage from "../pages/AdminSupportDetailPage";
 import PrivacyPage from "../pages/PrivacyPage";
 import TermsPage from "../pages/TermsPage";
 import AdminModelReviewPage from "../pages/AdminModelReviewPage";
+import AdminPayoutRegisterPage from "../pages/AdminPayoutRegisterPage";
 
 export const router = createBrowserRouter([
   {
@@ -416,6 +417,17 @@ export const router = createBrowserRouter([
                       crumbs: () => [
                         { label: "Administração", to: "/admin" },
                         { label: "Repasses" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "admin/repasses/:sellerId",
+                    element: <AdminPayoutRegisterPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Administração", to: "/admin" },
+                        { label: "Repasses", to: "/admin/repasses" },
+                        { label: "Registrar repasse" },
                       ],
                     },
                   },
