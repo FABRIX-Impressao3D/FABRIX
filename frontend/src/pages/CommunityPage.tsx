@@ -19,6 +19,8 @@ import {
 } from "../services/creatorService";
 import type { ModelsQuery } from "../types/catalog";
 import Container from "../components/ui/Container";
+import LoadingState from "../components/ui/LoadingState";
+import ModelPostSkeleton from "../components/catalog/ModelPostSkeleton";
 
 const PAGE_SIZE = 10;
 
@@ -208,9 +210,13 @@ const CommunityPage = () => {
               {error}
             </p>
           ) : loading || !models ? (
-            <p role="status" className="text-sm text-ink-muted">
-              Carregando o feed...
-            </p>
+            <LoadingState
+              label="Carregando o feed..."
+              className="flex flex-col gap-6"
+            >
+              <ModelPostSkeleton />
+              <ModelPostSkeleton />
+            </LoadingState>
           ) : models.items.length === 0 ? (
             <section className={cardClass}>
               <p className="text-[15px] text-ink-muted">

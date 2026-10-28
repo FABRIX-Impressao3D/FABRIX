@@ -5,12 +5,15 @@ import { router } from "./app/router.tsx";
 import AuthProvider from "./contexts/AuthProvider.tsx";
 import "./index.css";
 import CartProvider from "./contexts/CartProvider.tsx";
+import ConfirmProvider from "./contexts/ConfirmProvider.tsx";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <AuthProvider>
       <CartProvider>
-        <RouterProvider router={router} />
+        <ConfirmProvider>
+          <RouterProvider router={router} />
+        </ConfirmProvider>
       </CartProvider>
     </AuthProvider>
   </StrictMode>,

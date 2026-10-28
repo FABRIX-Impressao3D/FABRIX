@@ -46,10 +46,16 @@ const ModelSocialBar = ({
   const [error, setError] = useState<string | null>(null);
   const [showComments, setShowComments] = useState(false);
 
+  // Qual ícone acabou de ser ativado (toca o "pop" uma vez).
+  const [popped, setPopped] = useState<"like" | "favorite" | null>(null);
+
   const isOwner = user?.id === model.sellerId;
 
   // Atualização otimista: aplica já e desfaz se a API recusar.
   const toggle = async (kind: "like" | "favorite") => {
+    const activating = kind === "like" ? !state.liked : !state.favorited;
+    if (activating) setPopped(kind);
+
     if (status !== "authenticated") {
       navigate("/login");
       return;
@@ -111,6 +117,8 @@ const ModelSocialBar = ({
             size={18}
             aria-hidden
             fill={state.liked ? "currentColor" : "none"}
+            className={popped === "like" ? "animate-pop" : undefined}
+            onAnimationEnd={() => setPopped(null)}
           />
           {state.likesCount}
         </button>
@@ -140,6 +148,8 @@ const ModelSocialBar = ({
             size={18}
             aria-hidden
             fill={state.favorited ? "currentColor" : "none"}
+            className={popped === "favorite" ? "animate-pop" : undefined}
+            onAnimationEnd={() => setPopped(null)}
           />
         </button>
         {!isOwner && (
@@ -161,7 +171,7 @@ const ModelSocialBar = ({
       )}
 
       {showComments && !onCommentsClick && (
-        <div className="border-t border-line pt-4">
+        <div className="animate-fade-up border-t border-line pt-4">
           <CommentsPanel
             modelId={model.id}
             sellerId={model.sellerId}

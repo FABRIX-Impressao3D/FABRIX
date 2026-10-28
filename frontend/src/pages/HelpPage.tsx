@@ -123,7 +123,7 @@ const HelpPage = () => {
                     className="shrink-0 text-action transition-transform group-open:rotate-180"
                   />
                 </summary>
-                <div className="flex flex-col gap-3 px-5 pb-5">
+                <div className="flex flex-col gap-3 px-5 pb-5 group-open:animate-fade-up">
                   <p className="text-[13px] leading-relaxed text-ink-muted">
                     {item.answer}
                   </p>

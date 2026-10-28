@@ -26,7 +26,7 @@ const SideMenu = ({
   children,
 }: SideMenuProps) => {
   return (
-    <aside className="flex w-60 shrink-0 flex-col gap-3 rounded-xl border border-line bg-card p-4">
+    <aside className="flex w-60 shrink-0 flex-col gap-3 rounded-xl border border-line bg-card p-4 [view-transition-name:side-menu]">
       <div className="flex items-center gap-3 border-b border-line pb-4">
         <Avatar name={name} url={avatarUrl} />
         <div className="min-w-0">
@@ -40,6 +40,7 @@ const SideMenu = ({
           {items.map(({ to, label, icon: Icon, end = true }) => (
             <li key={to}>
               <NavLink
+                viewTransition
                 to={to}
                 end={end}
                 className={({ isActive }) =>

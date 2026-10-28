@@ -8,6 +8,7 @@ import useCategories from "../hooks/useCategories";
 import useMyModels from "../hooks/useMyModels";
 import type { SortOption } from "../types/catalog";
 import type { ModelStatus, SellerModel } from "../types/seller";
+import TableSkeleton from "../components/ui/TableSkeleton";
 
 type Tab = "all" | "published" | "pending_review" | "draft" | "archived";
 
@@ -93,9 +94,9 @@ const SellerModelsPage = () => {
       </div>
 
       {loading && (
-        <p role="status" className="text-sm text-ink-muted">
-          Carregando modelos...
-        </p>
+        <div className="rounded-xl border border-line bg-card">
+          <TableSkeleton label="Carregando modelos..." columns={5} />
+        </div>
       )}
       {error && (
         <p

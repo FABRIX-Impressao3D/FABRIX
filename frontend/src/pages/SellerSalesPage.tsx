@@ -6,6 +6,7 @@ import { formatDate, formatPrice } from "../lib/format";
 import { saleStatusInfo } from "../lib/saleStatus";
 import { getSales } from "../services/sellerService";
 import type { Sale } from "../types/seller";
+import TableSkeleton from "../components/ui/TableSkeleton";
 
 const PAGE_SIZE = 10;
 
@@ -42,9 +43,9 @@ const SellerSalesPage = () => {
       </div>
 
       {loading && (
-        <p role="status" className="text-sm text-ink-muted">
-          Carregando vendas...
-        </p>
+        <div className="rounded-xl border border-line bg-card">
+          <TableSkeleton label="Carregando vendas..." columns={6} />
+        </div>
       )}
       {error && (
         <p
@@ -63,7 +64,7 @@ const SellerSalesPage = () => {
                 Você ainda não tem vendas confirmadas.
               </p>
             ) : (
-              <table className="w-full text-left text-sm">
+              <table className="animate-fade-up w-full text-left text-sm">
                 <thead className="text-xs text-ink-muted">
                   <tr className="border-b border-line">
                     <th className="pb-3 font-normal">Modelo</th>
@@ -76,7 +77,10 @@ const SellerSalesPage = () => {
                 </thead>
                 <tbody>
                   {data.items.map((sale) => (
-                    <tr key={sale.id} className="border-b border-line last:border-0">
+                    <tr
+                      key={sale.id}
+                      className="border-b border-line last:border-0"
+                    >
                       <td className="py-3 font-semibold text-ink">
                         {sale.digitalModel.title}
                       </td>

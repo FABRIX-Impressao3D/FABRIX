@@ -16,7 +16,7 @@ const Checkbox = ({ label, ...props }: CheckboxProps) => {
           size={13}
           strokeWidth={3}
           aria-hidden
-          className="pointer-events-none absolute inset-0 m-auto text-white opacity-0 peer-checked:opacity-100"
+          className="pointer-events-none absolute inset-0 m-auto text-white opacity-0 peer-checked:opacity-100 transition-opacity duration-150"
         />
       </span>
       {label}

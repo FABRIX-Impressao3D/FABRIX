@@ -21,6 +21,8 @@ const FavoriteButton = ({ digitalModelId }: { digitalModelId: string }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [pop, setPop] = useState(false);
+
   useEffect(() => {
     if (status !== "authenticated") return;
 
@@ -56,8 +58,11 @@ const FavoriteButton = ({ digitalModelId }: { digitalModelId: string }) => {
         ? await unfavoriteModel(digitalModelId)
         : await favoriteModel(digitalModelId);
       setState({ id: digitalModelId, favorited: result.favorited });
+      if (result.favorited) setPop(true);
     } catch (err) {
-      setError(getErrorMessage(err, "Não foi possível atualizar seus favoritos."));
+      setError(
+        getErrorMessage(err, "Não foi possível atualizar seus favoritos."),
+      );
     } finally {
       setBusy(false);
     }
@@ -74,7 +79,8 @@ const FavoriteButton = ({ digitalModelId }: { digitalModelId: string }) => {
           <Heart
             size={18}
             aria-hidden
-            className={favorited ? "fill-action text-action" : ""}
+            className={`${favorited ? "fill-action text-action" : ""} ${pop ? "animate-pop" : ""}`}
+            onAnimationEnd={() => setPop(false)}
           />
         }
         onClick={handleToggle}

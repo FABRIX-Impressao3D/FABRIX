@@ -37,6 +37,7 @@ const Button = ({
         "inline-flex items-center justify-center gap-2.5 rounded-lg border font-semibold whitespace-nowrap",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action",
         "disabled:cursor-not-allowed disabled:opacity-60",
+        "transition-[background-color,border-color,color,scale] duration-150 ease-out active:scale-[0.97] disabled:active:scale-100",
         variants[variant],
         sizes[size],
         fullWidth ? "w-full" : "",

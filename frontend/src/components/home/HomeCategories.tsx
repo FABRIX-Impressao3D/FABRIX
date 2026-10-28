@@ -27,6 +27,7 @@ const HomeCategories = () => {
         {homeCategories.map((category) => (
           <li key={category.name}>
             <Link
+              viewTransition
               to={
                 category.slug
                   ? `/catalogo?categoria=${category.slug}`
@@ -34,12 +35,14 @@ const HomeCategories = () => {
               }
               className="group flex flex-col gap-3"
             >
-              <img
-                src={category.image}
-                alt=""
-                loading="lazy"
-                className="aspect-305/180 w-full rounded-xl object-cover"
-              />
+              <span className="block overflow-hidden rounded-xl">
+                <img
+                  src={category.image}
+                  alt=""
+                  loading="lazy"
+                  className="aspect-305/180 w-full object-cover transition-transform duration-300 ease-out-soft group-hover:scale-[1.04]"
+                />
+              </span>
               <span className="flex items-center justify-between text-sm font-semibold text-ink">
                 {category.name}
                 <ArrowRight

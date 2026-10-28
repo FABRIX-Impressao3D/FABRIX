@@ -5,8 +5,9 @@ import type { DigitalModel } from "../../types/catalog";
 
 const ProductCard = ({ model }: { model: DigitalModel }) => {
   return (
-    <article>
+    <article className="group">
       <Link
+        viewTransition
         to={`/produto/${model.id}`}
         aria-label={model.title}
         className="flex h-55 items-center justify-center overflow-hidden rounded-xl bg-blue-soft"
@@ -16,7 +17,7 @@ const ProductCard = ({ model }: { model: DigitalModel }) => {
             src={model.thumbnailUrl}
             alt=""
             loading="lazy"
-            className="size-full object-cover"
+            className="size-full object-cover transition-transform duration-300 ease-out-soft group-hover:scale-[1.04]"
           />
         ) : (
           <Box size={48} className="text-action/40" aria-hidden />
@@ -29,7 +30,11 @@ const ProductCard = ({ model }: { model: DigitalModel }) => {
         </p>
 
         <h3 className="text-[17px] leading-[1.45] font-semibold text-ink">
-          <Link to={`/produto/${model.id}`} className="hover:text-action">
+          <Link
+            viewTransition
+            to={`/produto/${model.id}`}
+            className="hover:text-action"
+          >
             {model.title}
           </Link>
         </h3>
@@ -48,7 +53,7 @@ const ProductCard = ({ model }: { model: DigitalModel }) => {
           </p>
           <ArrowUpRight
             size={18}
-            className="shrink-0 text-ink-muted"
+            className="shrink-0 text-ink-muted transition-[translate,color] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-action"
             aria-hidden
           />
         </div>

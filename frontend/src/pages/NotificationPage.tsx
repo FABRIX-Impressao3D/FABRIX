@@ -19,6 +19,7 @@ import type {
   AppNotification,
   NotificationCategory,
 } from "../types/notification";
+import CardListSkeleton from "../components/ui/CardListSkeleton";
 
 const PAGE_SIZE = 20;
 
@@ -179,9 +180,7 @@ const NotificationsPage = () => {
       )}
 
       {!data ? (
-        <p role="status" className="text-sm text-ink-muted">
-          Carregando notificações...
-        </p>
+        <CardListSkeleton label="Carregando notificações..." count={5} />
       ) : groups.length === 0 ? (
         <section className="rounded-xl border border-line bg-card p-6">
           <p className="text-[15px] text-ink-muted">
@@ -201,7 +200,7 @@ const NotificationsPage = () => {
               className="flex flex-col gap-4 rounded-xl border border-line bg-card p-6"
             >
               <h2 className="text-xl font-semibold text-ink">{group.label}</h2>
-              <ul className="flex flex-col gap-3">
+              <ul className="animate-fade-up flex flex-col gap-3">
                 {group.items.map((notification) => (
                   <NotificationItem
                     key={notification.id}

@@ -3,6 +3,8 @@ import useModels from "../../hooks/useModels";
 import type { ModelsQuery } from "../../types/catalog";
 import ProductCard from "../catalog/ProductCard";
 import SectionHeader from "./SectionHeader";
+import LoadingState from "../ui/LoadingState";
+import ProductCardSkeleton from "../catalog/ProductCardSkeleton";
 
 type ProductSectionProps = {
   title: string;
@@ -24,9 +26,19 @@ const ProductSection = ({
       <SectionHeader title={title} description={description} action={action} />
 
       {loading && (
-        <p role="status" className="text-sm text-ink-muted">
-          Carregando produtos...
-        </p>
+        <LoadingState
+          label="Carregando produtos..."
+          className="grid grid-cols-4 gap-5"
+        >
+          {Array.from({ length: 4 }, (_, index) => (
+            <div
+              key={index}
+              className="rounded-xl border border-line bg-card p-2"
+            >
+              <ProductCardSkeleton />
+            </div>
+          ))}
+        </LoadingState>
       )}
       {error && (
         <p
@@ -43,7 +55,7 @@ const ProductSection = ({
             Ainda não há modelos publicados.
           </p>
         ) : (
-          <ul className="grid grid-cols-4 gap-5">
+          <ul className="grid grid-cols-4 gap-5 animate-fade-up">
             {models.items.map((model) => (
               <li
                 key={model.id}

@@ -8,6 +8,7 @@ import useSellerBalance from "../hooks/useSellerBalance";
 import { formatDate, formatPrice } from "../lib/format";
 import { getPayouts } from "../services/sellerService";
 import type { Payout } from "../types/seller";
+import TableSkeleton from "../components/ui/TableSkeleton";
 
 const PAGE_SIZE = 10;
 
@@ -108,9 +109,7 @@ const SellerPayoutsPage = () => {
         </h2>
 
         {loading && (
-          <p role="status" className="text-sm text-ink-muted">
-            Carregando repasses...
-          </p>
+          <TableSkeleton label="Carregando repasses..." columns={4} />
         )}
 
         {data &&
@@ -119,7 +118,7 @@ const SellerPayoutsPage = () => {
               Nenhum repasse feito ainda.
             </p>
           ) : (
-            <table className="w-full text-left text-sm">
+            <table className="animate-fade-up w-full text-left text-sm">
               <thead className="text-xs text-ink-muted">
                 <tr className="border-b border-line">
                   <th className="pb-3 font-normal">Data</th>

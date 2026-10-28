@@ -21,6 +21,7 @@ import type {
   ModerationSort,
   ModerationStatus,
 } from "../types/admin";
+import TableSkeleton from "../components/ui/TableSkeleton";
 
 const PAGE_SIZE = 10;
 
@@ -252,16 +253,14 @@ const AdminModelsPage = () => {
         aria-busy={loading}
       >
         {!data ? (
-          <p role="status" className="p-6 text-sm text-ink-muted">
-            Carregando modelos...
-          </p>
+          <TableSkeleton label="Carregando modelos..." columns={5} />
         ) : data.items.length === 0 ? (
           <p className="p-6 text-[15px] text-ink-muted">
             Nenhum modelo encontrado com esses filtros.
           </p>
         ) : (
           <table
-            className={`w-full text-left text-sm ${loading ? "opacity-60" : ""}`}
+            className={`animate-fade-up w-full text-left text-sm ${loading ? "opacity-60" : ""}`}
           >
             <thead className="bg-page text-xs text-ink-muted">
               <tr>
@@ -278,59 +277,57 @@ const AdminModelsPage = () => {
                   MODERATION_STATUS_INFO[model.status as ModerationStatus];
                 return (
                   <tr key={model.id} className="border-t border-line">
-                    <tr className="border-t border-line">
-                      <td className="px-4 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-blue-soft">
-                            {model.thumbnailUrl ? (
-                              <img
-                                src={model.thumbnailUrl}
-                                alt=""
-                                className="size-full object-cover"
-                              />
-                            ) : (
-                              <Box
-                                size={20}
-                                className="text-action/40"
-                                aria-hidden
-                              />
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="font-semibold text-ink">
-                              {model.title}
-                            </p>
-                            <p className="text-xs text-ink-muted">
-                              {creatorLine(model)}
-                            </p>
-                            {model.seller && !model.seller.sellerAuthorized && (
-                              <Badge tone="warning" className="mt-1">
-                                Venda revogada
-                              </Badge>
-                            )}
-                          </div>
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-blue-soft">
+                          {model.thumbnailUrl ? (
+                            <img
+                              src={model.thumbnailUrl}
+                              alt=""
+                              className="size-full object-cover"
+                            />
+                          ) : (
+                            <Box
+                              size={20}
+                              className="text-action/40"
+                              aria-hidden
+                            />
+                          )}
                         </div>
-                      </td>
-                      <td className="px-4 py-4 text-ink">
-                        {formatDate(model.createdAt)}
-                      </td>
-                      <td className="px-4 py-4">
-                        {info && <Badge tone={info.tone}>{info.label}</Badge>}
-                      </td>
-                      <td className="max-w-xs px-4 py-4">
-                        <p className="line-clamp-2 text-[13px] text-ink-muted">
-                          {moderationNote(model)}
-                        </p>
-                      </td>
-                      <td className="px-4 py-4 text-right">
-                        <Link
-                          to={`/admin/modelos/${model.id}`}
-                          className="font-semibold whitespace-nowrap text-action"
-                        >
-                          {ACTION_LABELS[model.status as ModerationStatus]} →
-                        </Link>
-                      </td>
-                    </tr>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-ink">
+                            {model.title}
+                          </p>
+                          <p className="text-xs text-ink-muted">
+                            {creatorLine(model)}
+                          </p>
+                          {model.seller && !model.seller.sellerAuthorized && (
+                            <Badge tone="warning" className="mt-1">
+                              Venda revogada
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-4 text-ink">
+                      {formatDate(model.createdAt)}
+                    </td>
+                    <td className="px-4 py-4">
+                      {info && <Badge tone={info.tone}>{info.label}</Badge>}
+                    </td>
+                    <td className="max-w-xs px-4 py-4">
+                      <p className="line-clamp-2 text-[13px] text-ink-muted">
+                        {moderationNote(model)}
+                      </p>
+                    </td>
+                    <td className="px-4 py-4 text-right">
+                      <Link
+                        to={`/admin/modelos/${model.id}`}
+                        className="font-semibold whitespace-nowrap text-action"
+                      >
+                        {ACTION_LABELS[model.status as ModerationStatus]} →
+                      </Link>
+                    </td>
                   </tr>
                 );
               })}

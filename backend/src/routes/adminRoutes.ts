@@ -65,8 +65,6 @@ adminRoutes.patch("/sellers/:userId/restore", adminController.restoreSeller);
 
 // Repasses (o Pix é pago por fora; aqui só se registra)
 adminRoutes.get("/payouts/summary", adminController.getPayoutSummary);
-adminRoutes.get("/payouts/export", adminController.exportPayouts);
-adminRoutes.get("/payouts/sellers/:userId", adminController.getPayoutSeller);
 adminRoutes.get("/payouts", adminController.listPayouts);
 adminRoutes.post("/payouts", adminController.createPayout);
 

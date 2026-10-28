@@ -6,7 +6,7 @@ import Badge from "../ui/Badge";
 import SearchField from "../ui/SearchField";
 import Avatar from "../ui/Avatar";
 import { useAuth } from "../../contexts/AuthContext";
-import type { SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { useCart } from "../../contexts/CartContext";
 import useCategories from "../../hooks/useCategories";
 import {
@@ -25,6 +25,14 @@ const Header = () => {
   const navigate = useNavigate();
   const firstName = user?.name.split(" ")[0];
   const { itemCount } = useCart();
+  // A badge "pula" quando um item entra no carrinho (não quando sai).
+  const [prevCount, setPrevCount] = useState(itemCount);
+  const [bumps, setBumps] = useState(0);
+
+  if (itemCount !== prevCount) {
+    setPrevCount(itemCount);
+    if (itemCount > prevCount) setBumps((value) => value + 1);
+  }
   const { pathname } = useLocation();
   const categories = useCategories();
   const unreadNotifications = useUnreadNotifications(user?.id);
@@ -42,11 +50,12 @@ const Header = () => {
     ).trim();
     navigate(
       term ? `/catalogo?busca=${encodeURIComponent(term)}` : "/catalogo",
+      { viewTransition: true },
     );
   };
 
   return (
-    <header className="bg-card">
+    <header className="bg-card [view-transition-name:site-header]">
       <div className="flex h-7.5 items-center justify-center bg-navy text-[11px] text-ink-muted">
         Descubra, compre e venda modelos digitais 3D.
       </div>
@@ -65,6 +74,7 @@ const Header = () => {
 
         <div className="flex items-center gap-6.5 text-ink">
           <Link
+            viewTransition
             to={user ? "/conta" : "/login"}
             className="flex items-center gap-2"
           >
@@ -85,16 +95,24 @@ const Header = () => {
             </span>
           </Link>
 
-          <Link to="/favoritos" aria-label="Favoritos">
+          <Link viewTransition to="/favoritos" aria-label="Favoritos">
             <Heart size={20} />
           </Link>
           <Link
+            viewTransition
             to="/carrinho"
             aria-label="Carrinho"
             className="flex items-center gap-1.75"
           >
             <ShoppingBag size={20} />
-            {itemCount > 0 && <Badge>{itemCount}</Badge>}
+            {itemCount > 0 && (
+              <Badge
+                key={bumps}
+                className={bumps > 0 ? "animate-bump" : undefined}
+              >
+                {itemCount}
+              </Badge>
+            )}
           </Link>
         </div>
       </Container>
@@ -103,7 +121,7 @@ const Header = () => {
         <Container className="flex h-11 items-center justify-between text-[13px] text-ink">
           <ul className="flex min-w-0 items-center gap-7.5 overflow-x-auto whitespace-nowrap">
             <li>
-              <Link to="/catalogo" className="font-semibold">
+              <Link viewTransition to="/catalogo" className="font-semibold">
                 Todas as categorias
               </Link>
             </li>
@@ -112,6 +130,7 @@ const Header = () => {
               return (
                 <li key={category.id}>
                   <Link
+                    viewTransition
                     to={`/catalogo?categoria=${category.slug}`}
                     aria-current={active ? "page" : undefined}
                     className={navLinkClass(active)}
@@ -123,6 +142,7 @@ const Header = () => {
             })}
             <li>
               <Link
+                viewTransition
                 to="/catalogo?ordem=newest"
                 aria-current={newestActive ? "page" : undefined}
                 className={navLinkClass(newestActive)}
@@ -132,13 +152,18 @@ const Header = () => {
             </li>
             {categories.length > MAX_NAV_CATEGORIES && (
               <li>
-                <Link to="/catalogo" className="font-semibold text-action">
+                <Link
+                  viewTransition
+                  to="/catalogo"
+                  className="font-semibold text-action"
+                >
                   Ver todas
                 </Link>
               </li>
             )}
           </ul>
           <Link
+            viewTransition
             to="/vender"
             className="flex shrink-0 items-center gap-2 pl-7.5 font-semibold text-action"
           >
@@ -149,10 +174,17 @@ const Header = () => {
       </nav>
       <nav aria-label="Atalhos" className="border-b border-line bg-card">
         <Container className="flex gap-8 py-3.5 text-[13px] font-semibold text-action">
-          <Link to="/comunidade">Comunidade</Link>
-          <Link to="/imprimir">Imprimir meu arquivo</Link>
-          <Link to="/impressoes">Minhas impressões</Link>
+          <Link viewTransition to="/comunidade">
+            Comunidade
+          </Link>
+          <Link viewTransition to="/imprimir">
+            Imprimir meu arquivo
+          </Link>
+          <Link viewTransition to="/impressoes">
+            Minhas impressões
+          </Link>
           <Link
+            viewTransition
             to="/notificacoes"
             aria-label={
               unreadNotifications > 0

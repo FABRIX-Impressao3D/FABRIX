@@ -907,6 +907,20 @@ export const marketplaceSchemas = {
       availableCents: { type: "integer" },
       pendingCents: { type: "integer" },
     },
+    storeName: nullable({ type: "string" }),
+    availableItems: {
+      type: "integer",
+      description: "Vendas já liberadas e não repassadas.",
+    },
+    availableOrders: {
+      type: "integer",
+      description: "Pedidos distintos dessas vendas.",
+    },
+    nextReleaseAt: nullable({
+      type: "string",
+      format: "date-time",
+      description: "Quando o próximo item em carência é liberado.",
+    }),
   },
 };
 
@@ -2798,47 +2812,12 @@ export const marketplacePaths = {
   "/api/admin/payouts/summary": {
     get: {
       tags: ["Admin"],
-      summary: "Vendedores com saldo disponível para repasse",
+      summary: "Vendedores com saldo a repassar (liberado ou em carência)",
       description:
-        "Além da lista (data), devolve stats: disponível, em carência, próxima liberação, vendedores com saldo e sem chave Pix e o total repassado no mês.",
+        "Inclui quem só tem saldo em carência (availableCents = 0). Só o saldo liberado pode ser registrado em POST /admin/payouts.",
       security: bearer,
       responses: {
         200: ok("Resumo", dataList(ref("PayoutSummaryRow"))),
-        401: unauthorized,
-        403: forbiddenAdmin,
-      },
-    },
-  },
-  "/api/admin/payouts/sellers/{userId}": {
-    get: {
-      tags: ["Admin"],
-      summary: "Saldo, itens a repassar e histórico de um vendedor",
-      description:
-        "Base da página de registro do repasse: chave Pix, saldo disponível e em carência, itens liberados (já sem a comissão) e os últimos 5 repasses.",
-      security: bearer,
-      parameters: [pathParam("userId")],
-      responses: {
-        200: ok("Detalhe", data({ type: "object" })),
-        400: { description: "Identificador inválido" },
-        401: unauthorized,
-        403: forbiddenAdmin,
-        404: notFound("Vendedor"),
-      },
-    },
-  },
-  "/api/admin/payouts/export": {
-    get: {
-      tags: ["Admin"],
-      summary: "Exporta o histórico de repasses em CSV",
-      description:
-        "Até 10 mil linhas, separadas por ponto e vírgula, sem a chave Pix. Células que começariam com =, +, - ou @ ganham um apóstrofo (proteção contra fórmulas).",
-      security: bearer,
-      parameters: [{ name: "sellerId", in: "query", schema: uuid }],
-      responses: {
-        200: {
-          description: "Arquivo CSV (UTF-8 com BOM)",
-          content: { "text/csv": { schema: { type: "string" } } },
-        },
         401: unauthorized,
         403: forbiddenAdmin,
       },

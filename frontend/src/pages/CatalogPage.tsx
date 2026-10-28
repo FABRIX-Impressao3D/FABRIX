@@ -8,6 +8,8 @@ import Pagination from "../components/ui/Pagination";
 import useCategories from "../hooks/useCategories";
 import useModels from "../hooks/useModels";
 import type { ModelsQuery, SortOption } from "../types/catalog";
+import ModelPostSkeleton from "../components/catalog/ModelPostSkeleton";
+import LoadingState from "../components/ui/LoadingState";
 
 const PAGE_SIZE = 8;
 
@@ -114,9 +116,14 @@ const CatalogPage = () => {
 
         <div className="flex min-w-0 flex-1 flex-col gap-6">
           {loading && (
-            <p role="status" className="text-sm text-ink-muted">
-              Carregando produtos...
-            </p>
+            <LoadingState
+              label="Carregando produtos..."
+              className="grid grid-cols-2 gap-6"
+            >
+              {Array.from({ length: 4 }, (_, index) => (
+                <ModelPostSkeleton key={index} />
+              ))}
+            </LoadingState>
           )}
           {error && (
             <p
@@ -161,7 +168,7 @@ const CatalogPage = () => {
                   Nenhum produto encontrado para esse filtros.
                 </p>
               ) : (
-                <div className="grid grid-cols-2 gap-6">
+                <div className="grid grid-cols-2 gap-6 animate-fade-up">
                   {models.items.map((model) => (
                     <ModelPost key={model.id} model={model} />
                   ))}

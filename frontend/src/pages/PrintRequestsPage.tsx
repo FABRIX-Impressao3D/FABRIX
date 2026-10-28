@@ -10,6 +10,7 @@ import { formatPrintProtocol } from "../lib/format";
 import { printFileName } from "../lib/printOptions";
 import { isPrintInProgress, printStatusInfo } from "../lib/printStatus";
 import type { PrintRequest, PrintRequestStatus } from "../types/print";
+import CardListSkeleton from "../components/ui/CardListSkeleton";
 
 type Tab = "all" | "progress" | "delivered";
 
@@ -81,11 +82,7 @@ const PrintRequestsPage = () => {
         </Button>
       </div>
 
-      {loading && (
-        <p role="status" className="text-sm text-ink-muted">
-          Carregando impressões...
-        </p>
-      )}
+      {loading && <CardListSkeleton label="Carregando impressões..." />}
       {error && (
         <p
           role="alert"
@@ -170,7 +167,7 @@ const PrintRequestsPage = () => {
                 : "Nenhuma impressão encontrada para esses filtros."}
             </p>
           ) : (
-            <div className="flex flex-col gap-6">
+            <div className="animate-fade-up flex flex-col gap-6">
               {visible.map((request) => (
                 <PrintRequestCard key={request.id} request={request} />
               ))}

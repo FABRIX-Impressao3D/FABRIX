@@ -6,6 +6,7 @@ type LogoProps = { tone?: "dark" | "light" };
 const Logo = ({ tone = "dark" }: LogoProps) => {
   return (
     <Link
+      viewTransition
       to="/"
       aria-label="Fabrix, página inicial"
       className="flex items-center gap-2.5"

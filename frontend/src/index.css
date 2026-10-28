@@ -41,11 +41,188 @@
   --color-product-sky     : #80bde5;
   --color-product-sand    : #e8e2d7;
   --color-product-graphite: #24272d;
+
+
+  /* Movimento: curva suave de saída e animações curtas reutilizáveis. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-pop    : pop 320ms var(--ease-out-soft);
+  --animate-bump   : bump 380ms var(--ease-out-soft);
+  --animate-fade-up: fade-up 260ms var(--ease-out-soft) both;
+
+  --animate-shimmer: shimmer 1.4s linear infinite;
+
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+
+    to {
+      background-position: -100% 0;
+    }
+  }
+
+  @keyframes pop {
+
+    0%,
+    100% {
+      transform: scale(1);
+    }
+
+    40% {
+      transform: scale(1.3);
+    }
+  }
+
+  @keyframes bump {
+
+    0%,
+    100% {
+      transform: scale(1);
+    }
+
+    30% {
+      transform: scale(1.25);
+    }
+
+    60% {
+      transform: scale(0.95);
+    }
+  }
+
+  @keyframes fade-up {
+    from {
+      opacity  : 0;
+      transform: translateY(6px);
+    }
+
+    to {
+      opacity  : 1;
+      transform: none;
+    }
+  }
 }
 
 @layer base {
   body {
     @apply bg-page font-sans text-ink antialiased;
     line-height: 1.45;
+  }
+
+  /* Cor e borda mudam suave em todo link, botão e campo. Componentes que
+     definem a própria transição (ex.: Button) sobrescrevem esta. */
+  a,
+  button,
+  summary,
+  input,
+  select,
+  textarea {
+    transition-property: color, background-color, border-color, box-shadow,
+      opacity;
+    transition-duration       : 150ms;
+    transition-timing-function: ease-out;
+  }
+
+  /* Quem pediu menos movimento no sistema não vê animações nem transições. */
+  @media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+      animation-duration       : 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration      : 0.01ms !important;
+      scroll-behavior          : auto !important;
+    }
+  }
+
+  /* Avisos (sucesso, erro, carregando) entram suaves ao aparecer. */
+  [role="status"],
+  [role="alert"] {
+    animation: var(--animate-fade-up);
+  }
+
+  /* Acordeão (<details>) abrindo e fechando com altura animada. Navegadores
+     sem ::details-content ignoram a regra e abrem na hora. */
+  :root {
+    interpolate-size: allow-keywords;
+  }
+
+  details::details-content {
+    block-size: 0;
+    overflow-y: clip;
+    transition:
+      block-size 250ms var(--ease-out-soft),
+      content-visibility 250ms allow-discrete;
+  }
+
+  details[open]::details-content {
+    block-size: auto;
+  }
+}
+
+/* Bloco de carregamento: degradê das cores de borda e de fundo passando. */
+@utility skeleton {
+  background-image: linear-gradient(90deg,
+      var(--color-line) 25%,
+      var(--color-page) 50%,
+      var(--color-line) 75%);
+  background-size: 200% 100%;
+  animation      : var(--animate-shimmer);
+}
+
+/* Seção aparece conforme entra na tela. Sem suporte ou com movimento
+   reduzido, a regra não se aplica e a seção fica visível normalmente. */
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation         : reveal linear both;
+      animation-timeline: view();
+      animation-range   : entry 0% cover 30%;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity  : 0;
+    transform: translateY(32px);
+  }
+
+  to {
+    opacity  : 1;
+    transform: none;
+  }
+}
+
+/* Troca de página (View Transitions): o conteúdo sai rápido e o novo entra
+   subindo. Cabeçalho e menu lateral têm nome próprio e ficam parados. */
+::view-transition-old(root) {
+  animation: 150ms ease-out both page-out;
+}
+
+::view-transition-new(root) {
+  animation: 250ms var(--ease-out-soft) both page-in;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity  : 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

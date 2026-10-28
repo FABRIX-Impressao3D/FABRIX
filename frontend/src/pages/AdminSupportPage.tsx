@@ -15,6 +15,7 @@ import {
 } from "../lib/supportStatus";
 import { listSupportRequests } from "../services/adminService";
 import type { SupportRequestStatus, SupportSubject } from "../types/support";
+import TableSkeleton from "../components/ui/TableSkeleton";
 
 const PAGE_SIZE = 10;
 
@@ -182,16 +183,14 @@ const AdminSupportPage = () => {
         aria-busy={loading}
       >
         {!data ? (
-          <p role="status" className="p-6 text-sm text-ink-muted">
-            Carregando chamados...
-          </p>
+          <TableSkeleton label="Carregando chamados..." columns={5} />
         ) : data.items.length === 0 ? (
           <p className="p-6 text-[15px] text-ink-muted">
             Nenhum chamado encontrado com esses filtros.
           </p>
         ) : (
           <table
-            className={`w-full text-left text-sm ${loading ? "opacity-60" : ""}`}
+            className={`animate-fade-up w-full text-left text-sm ${loading ? "opacity-60" : ""}`}
           >
             <thead className="bg-page text-xs text-ink-muted">
               <tr>
