@@ -16,6 +16,7 @@ import {
 import { formatDate, formatPrice } from "../lib/format";
 import { listCoupons } from "../services/adminService";
 import type { AdminCoupon } from "../types/admin";
+import TableSkeleton from "../components/ui/TableSkeleton";
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -192,9 +193,7 @@ const AdminCouponsPage = () => {
 
       <section className="rounded-xl border border-line bg-card">
         {!data ? (
-          <p role="status" className="p-6 text-sm text-ink-muted">
-            Carregando cupons...
-          </p>
+          <TableSkeleton label="Carregando cupons..." columns={5} />
         ) : visible.length === 0 ? (
           <p className="p-6 text-[15px] text-ink-muted">
             {rows.length === 0
@@ -202,7 +201,7 @@ const AdminCouponsPage = () => {
               : "Nenhum cupom com esses filtros."}
           </p>
         ) : (
-          <table className="w-full text-left text-sm">
+          <table className="animate-fade-up w-full text-left text-sm">
             <thead className="bg-page text-xs text-ink-muted">
               <tr>
                 <th className="px-4 py-3 font-semibold">Cupom</th>

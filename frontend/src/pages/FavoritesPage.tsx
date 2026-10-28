@@ -4,6 +4,7 @@ import FavoriteItem from "../components/favorites/FavoriteItem";
 import Button from "../components/ui/Button";
 import Pagination from "../components/ui/Pagination";
 import useFavorites from "../hooks/useFavorites";
+import CardListSkeleton from "../components/ui/CardListSkeleton";
 
 const PAGE_SIZE = 10;
 
@@ -42,11 +43,7 @@ const FavoritesPage = () => {
         </p>
       </div>
 
-      {loading && (
-        <p role="status" className="text-sm text-ink-muted">
-          Carregando favoritos...
-        </p>
-      )}
+      {loading && <CardListSkeleton label="Carregando favoritos..." />}
       {error && (
         <p
           role="alert"
@@ -68,7 +65,7 @@ const FavoritesPage = () => {
               página de um produto para guardá-lo aqui.
             </p>
           ) : (
-            <div className="flex flex-col gap-6">
+            <div className="animate-fade-up flex flex-col gap-6">
               {favorites.items.map((model) => (
                 <FavoriteItem
                   key={model.id}

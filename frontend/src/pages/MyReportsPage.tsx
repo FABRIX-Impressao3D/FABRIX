@@ -19,6 +19,7 @@ import {
 } from "../lib/reportStatus";
 import { getMyReport, listMyReports } from "../services/socialService";
 import { REPORT_REASON_LABELS, type MyReport } from "../types/social";
+import TableSkeleton from "../components/ui/TableSkeleton";
 
 const PAGE_SIZE = 10;
 
@@ -132,9 +133,7 @@ const MyReportsPage = () => {
         aria-busy={loading}
       >
         {!data ? (
-          <p role="status" className="p-6 text-sm text-ink-muted">
-            Carregando denúncias...
-          </p>
+          <TableSkeleton label="Carregando denúncias..." columns={5} />
         ) : visible.length === 0 ? (
           <p className="p-6 text-[15px] text-ink-muted">
             {data.items.length === 0
@@ -143,7 +142,7 @@ const MyReportsPage = () => {
           </p>
         ) : (
           <table
-            className={`w-full text-left text-sm ${loading ? "opacity-60" : ""}`}
+            className={`animate-fade-up w-full text-left text-sm ${loading ? "opacity-60" : ""}`}
           >
             <thead className="bg-page text-xs text-ink-muted">
               <tr>

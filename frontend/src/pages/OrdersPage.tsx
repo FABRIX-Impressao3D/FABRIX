@@ -8,6 +8,7 @@ import useMyOrders from "../hooks/useMyOrders";
 import { formatOrderNumber } from "../lib/format";
 import { orderStatusInfo } from "../lib/orderStatus";
 import type { OrderStatus } from "../types/order";
+import CardListSkeleton from "../components/ui/CardListSkeleton";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -104,11 +105,7 @@ const OrdersPage = () => {
         </label>
       </div>
 
-      {loading && (
-        <p role="status" className="text-sm text-ink-muted">
-          Carregando pedidos...
-        </p>
-      )}
+      {loading && <CardListSkeleton label="Carregando pedidos..." />}
       {error && (
         <p
           role="alert"
@@ -127,7 +124,7 @@ const OrdersPage = () => {
                 : "Nenhum pedido encontrado para esses filtros."}
             </p>
           ) : (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-6 animate-fade-up">
               {filtered.map((order) => (
                 <OrderCard key={order.id} order={order} />
               ))}

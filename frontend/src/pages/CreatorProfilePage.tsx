@@ -16,6 +16,8 @@ import type { CreatorProfile, FollowState } from "../types/creator";
 import Container from "../components/ui/Container";
 import MessageCreatorButton from "../components/messages/MessageCreatorButton";
 import FollowButton from "../components/social/FollowButton";
+import LoadingState from "../components/ui/LoadingState";
+import ModelPostSkeleton from "../components/catalog/ModelPostSkeleton";
 
 const PAGE_SIZE = 10;
 
@@ -79,9 +81,13 @@ const CreatorProfileContent = ({ id }: { id: string }) => {
 
   if (creator.loading && !creator.data) {
     return (
-      <p role="status" className="text-sm text-ink-muted">
-        Carregando perfil...
-      </p>
+      <LoadingState
+        label="Carregando perfil..."
+        className="flex flex-col gap-6"
+      >
+        <ModelPostSkeleton />
+        <ModelPostSkeleton />
+      </LoadingState>
     );
   }
   if (creator.error || !creator.data) {
@@ -164,7 +170,9 @@ const CreatorProfileContent = ({ id }: { id: string }) => {
             <span aria-hidden>•</span>
             <span>
               {profile.modelsCount}{" "}
-              {profile.modelsCount === 1 ? "modelo publicado" : "modelos publicados"}
+              {profile.modelsCount === 1
+                ? "modelo publicado"
+                : "modelos publicados"}
             </span>
           </p>
         </div>
@@ -226,9 +234,13 @@ const CreatorProfileContent = ({ id }: { id: string }) => {
                 </p>
               )}
               {!models.data ? (
-                <p role="status" className="text-sm text-ink-muted">
-                  Carregando modelos...
-                </p>
+                <LoadingState
+                  label="Carregando modelos..."
+                  className="flex flex-col gap-6"
+                >
+                  <ModelPostSkeleton />
+                  <ModelPostSkeleton />
+                </LoadingState>
               ) : models.data.items.length === 0 ? (
                 <p className={`${cardClass} text-[15px] text-ink-muted`}>
                   Este criador ainda não publicou modelos.

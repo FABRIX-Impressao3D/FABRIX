@@ -15,6 +15,7 @@ import {
 import { PIX_LABELS } from "../lib/pixKeyType";
 import { getPayoutSummary, listAdminPayouts } from "../services/adminService";
 import type { PayoutSummaryRow } from "../types/admin";
+import TableSkeleton from "../components/ui/TableSkeleton";
 
 const PAGE_SIZE = 10;
 
@@ -208,9 +209,7 @@ const AdminPayoutsPage = () => {
               {summary.error}
             </p>
           ) : !summary.data ? (
-            <p role="status" className="p-6 text-sm text-ink-muted">
-              Carregando saldos...
-            </p>
+            <TableSkeleton label="Carregando saldos..." columns={5} />
           ) : balanceRows.length === 0 ? (
             <p className="p-6 text-[15px] text-ink-muted">
               {tab === "sem-pix"
@@ -218,7 +217,7 @@ const AdminPayoutsPage = () => {
                 : "Nenhum vendedor com saldo liberado agora."}
             </p>
           ) : (
-            <table className="w-full text-left text-sm">
+            <table className="animate-fade-up w-full text-left text-sm">
               <thead className="bg-page text-xs text-ink-muted">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Vendedor</th>
@@ -307,16 +306,14 @@ const AdminPayoutsPage = () => {
               {history.error}
             </p>
           ) : !history.data ? (
-            <p role="status" className="p-6 text-sm text-ink-muted">
-              Carregando histórico...
-            </p>
+            <TableSkeleton label="Carregando histórico..." columns={6} />
           ) : history.data.items.length === 0 ? (
             <p className="p-6 text-[15px] text-ink-muted">
               Nenhum repasse registrado ainda.
             </p>
           ) : (
             <table
-              className={`w-full text-left text-sm ${history.loading ? "opacity-60" : ""}`}
+              className={`animate-fade-up w-full text-left text-sm ${history.loading ? "opacity-60" : ""}`}
             >
               <thead className="bg-page text-xs text-ink-muted">
                 <tr>

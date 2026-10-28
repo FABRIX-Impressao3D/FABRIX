@@ -18,6 +18,8 @@ import { getErrorMessage } from "../lib/api";
 import { formatPrice } from "../lib/format";
 import { getCreator } from "../services/catalogService";
 import type { Creator } from "../types/catalog";
+import LoadingState from "../components/ui/LoadingState";
+import Skeleton from "../components/ui/Skeleton";
 
 type Tab = "description" | "creator";
 
@@ -118,9 +120,22 @@ const ProductPage = () => {
       <Breadcrumb items={breadcrumb} />
 
       {loading && (
-        <p role="status" className="text-sm text-ink-muted">
-          Carregando modelo...
-        </p>
+        <LoadingState
+          label="Carregando modelo..."
+          className="flex items-start gap-12"
+        >
+          <Skeleton className="h-135 w-165 shrink-0 rounded-xl" />
+          <div className="flex flex-1 flex-col gap-4">
+            <Skeleton className="h-6 w-28 rounded-full" />
+            <Skeleton className="h-10 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-px w-full" />
+            <Skeleton className="h-10 w-40" />
+            <Skeleton className="h-20 w-full rounded-xl" />
+            <Skeleton className="h-12 w-full rounded-lg" />
+            <Skeleton className="h-12 w-full rounded-lg" />
+          </div>
+        </LoadingState>
       )}
 
       {error && (
@@ -145,8 +160,7 @@ const ProductPage = () => {
             encaminhar a produção.
           </Notice>
 
-          <div className="flex items-start gap-12">
-            {/* Imagem */}
+          <div className="flex items-start gap-12 animate-fade-up">
             <div className="flex w-165 shrink-0 flex-col gap-4">
               <div className="flex h-135 items-center justify-center overflow-hidden rounded-xl bg-blue-soft">
                 {model.thumbnailUrl ? (

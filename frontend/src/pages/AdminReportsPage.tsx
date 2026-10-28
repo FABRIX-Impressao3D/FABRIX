@@ -13,6 +13,7 @@ import {
 import { listReports } from "../services/adminService";
 import type { ReportStatus } from "../types/admin";
 import { REPORT_REASON_LABELS } from "../types/social";
+import TableSkeleton from "../components/ui/TableSkeleton";
 
 const PAGE_SIZE = 10;
 
@@ -106,16 +107,14 @@ const AdminReportsPage = () => {
         aria-busy={loading}
       >
         {!data ? (
-          <p role="status" className="p-6 text-sm text-ink-muted">
-            Carregando denúncias...
-          </p>
+          <TableSkeleton label="Carregando denúncias..." columns={5} />
         ) : data.items.length === 0 ? (
           <p className="p-6 text-[15px] text-ink-muted">
             Nenhuma denúncia nesta situação.
           </p>
         ) : (
           <table
-            className={`w-full text-left text-sm ${loading ? "opacity-60" : ""}`}
+            className={`animate-fade-up w-full text-left text-sm ${loading ? "opacity-60" : ""}`}
           >
             <thead className="bg-page text-xs text-ink-muted">
               <tr>

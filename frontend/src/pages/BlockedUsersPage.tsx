@@ -9,6 +9,7 @@ import { getErrorMessage } from "../lib/api";
 import { formatDate, getInitials } from "../lib/format";
 import { listBlockedUsers, unblockUser } from "../services/messageService";
 import type { BlockedUser } from "../types/message";
+import CardListSkeleton from "../components/ui/CardListSkeleton";
 
 const PAGE_SIZE = 10;
 
@@ -91,15 +92,13 @@ const BlockedUsersPage = () => {
         aria-busy={loading}
       >
         {!data ? (
-          <p role="status" className="p-6 text-sm text-ink-muted">
-            Carregando bloqueios...
-          </p>
+          <CardListSkeleton label="Carregando bloqueios..." count={2} />
         ) : data.items.length === 0 ? (
           <p className="p-6 text-[15px] text-ink-muted">
             Você não bloqueou ninguém.
           </p>
         ) : (
-          <ul className={loading ? "opacity-60" : ""}>
+          <ul className={loading ? "opacity-60 animate-fade-up" : ""}>
             {data.items.map((person) => (
               <li
                 key={person.id}

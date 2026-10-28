@@ -10,6 +10,7 @@ import { applicationStatusInfo } from "../lib/applicationStatus";
 import { formatApplicationProtocol, formatDate } from "../lib/format";
 import { listSellerApplications } from "../services/adminService";
 import type { ApplicationStatus } from "../types/sellerApplication";
+import TableSkeleton from "../components/ui/TableSkeleton";
 
 const PAGE_SIZE = 10;
 
@@ -73,9 +74,9 @@ const AdminApplicationsPage = () => {
       </div>
 
       {loading && !applications && (
-        <p role="status" className="text-sm text-ink-muted">
-          Carregando solicitações...
-        </p>
+        <div className="rounded-xl border border-line bg-card">
+          <TableSkeleton label="Carregando solicitações..." columns={5} />
+        </div>
       )}
       {error && (
         <p
@@ -139,7 +140,7 @@ const AdminApplicationsPage = () => {
                 Nenhuma solicitação encontrada.
               </p>
             ) : (
-              <table className="w-full text-left text-sm">
+              <table className="animate-fade-up w-full text-left text-sm">
                 <thead className="bg-page text-xs text-ink-muted">
                   <tr>
                     <th className="px-4 py-3 font-semibold">Protocolo</th>
