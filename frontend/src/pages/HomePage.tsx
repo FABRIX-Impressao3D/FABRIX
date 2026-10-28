@@ -18,47 +18,67 @@ const HomePage = () => {
   return (
     <>
       <HomeHero />
-      <HomeBenefits />
+
+      <div className="reveal">
+        <HomeBenefits />
+      </div>
 
       <Container className="flex flex-col gap-16 py-16">
-        <HomeCategories />
+        <div className="reveal">
+          <HomeCategories />
+        </div>
 
-        <ProductSection
-          title="Modelos digitais para imprimir"
-          description="Uma seleção de arquivos 3D prontos para baixar e imprimir."
-          query={{ sort: "popular", limit: 4 }}
-          action={
-            <Button
-              variant="secondary"
-              icon={<ArrowRight size={16} aria-hidden />}
-              onClick={() => navigate("/catalogo")}
-            >
-              Ver catálogo
-            </Button>
-          }
-        />
+        <div className="reveal">
+          <ProductSection
+            title="Modelos digitais para imprimir"
+            description="Uma seleção de arquivos 3D prontos para baixar e imprimir."
+            query={{ sort: "popular", limit: 4 }}
+            action={
+              <Button
+                variant="secondary"
+                icon={<ArrowRight size={16} aria-hidden />}
+                onClick={() => navigate("/catalogo", { viewTransition: true })}
+              >
+                Ver catálogo
+              </Button>
+            }
+          />
+        </div>
 
-        <HomeCollectionBanner />
+        <div className="reveal">
+          <HomeCollectionBanner />
+        </div>
 
-        <ProductSection
-          title="Novos modelos digitais"
-          description="Arquivos frescos para descobrir no marketplace."
-          query={{ sort: "newest", limit: 4 }}
-          action={
-            <Link
-              to="/catalogo"
-              className="flex items-center gap-1.5 text-[13px] font-semibold text-action"
-            >
-              Ver novidades <ArrowRight size={14} aria-hidden />
-            </Link>
-          }
-        />
+        <div className="reveal">
+          <ProductSection
+            title="Novos modelos digitais"
+            description="Arquivos frescos para descobrir no marketplace."
+            query={{ sort: "newest", limit: 4 }}
+            action={
+              <Link
+                viewTransition
+                to="/catalogo"
+                className="flex items-center gap-1.5 text-[13px] font-semibold text-action"
+              >
+                Ver novidades <ArrowRight size={14} aria-hidden />
+              </Link>
+            }
+          />
+        </div>
       </Container>
 
-      <HomeHowItWorks />
-      <HomeGuide />
-      <HomeSellCta />
-      <HomeNewsletter />
+      <div className="reveal">
+        <HomeHowItWorks />
+      </div>
+      <div className="reveal">
+        <HomeGuide />
+      </div>
+      <div className="reveal">
+        <HomeSellCta />
+      </div>
+      <div className="reveal">
+        <HomeNewsletter />
+      </div>
     </>
   );
 };

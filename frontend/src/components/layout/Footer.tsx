@@ -19,7 +19,9 @@ const Footer = () => {
             {links.map((link, index) => (
               <li key={link.to} className="flex items-center gap-4">
                 {index > 0 && <span aria-hidden>•</span>}
-                <Link to={link.to}>{link.label}</Link>
+                <Link viewTransition to={link.to}>
+                  {link.label}
+                </Link>
               </li>
             ))}
           </ul>
@@ -28,8 +30,8 @@ const Footer = () => {
         <div className="h-px bg-line-on-dark" />
 
         <p className="text-[11px] text-ink-on-dark-muted">
-          &copy; 2026 Fabrix • Projeto acadêmico demonstrativo. Produtos, lojas, pedidos,
-          valores e condições são fictícios.
+          &copy; 2026 Fabrix • Projeto acadêmico demonstrativo. Produtos, lojas,
+          pedidos, valores e condições são fictícios.
         </p>
       </Container>
     </footer>

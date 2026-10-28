@@ -27,6 +27,7 @@ const HomeCategories = () => {
         {homeCategories.map((category) => (
           <li key={category.name}>
             <Link
+              viewTransition
               to={
                 category.slug
                   ? `/catalogo?categoria=${category.slug}`

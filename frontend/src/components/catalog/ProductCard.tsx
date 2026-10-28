@@ -7,6 +7,7 @@ const ProductCard = ({ model }: { model: DigitalModel }) => {
   return (
     <article className="group">
       <Link
+        viewTransition
         to={`/produto/${model.id}`}
         aria-label={model.title}
         className="flex h-55 items-center justify-center overflow-hidden rounded-xl bg-blue-soft"
@@ -29,7 +30,11 @@ const ProductCard = ({ model }: { model: DigitalModel }) => {
         </p>
 
         <h3 className="text-[17px] leading-[1.45] font-semibold text-ink">
-          <Link to={`/produto/${model.id}`} className="hover:text-action">
+          <Link
+            viewTransition
+            to={`/produto/${model.id}`}
+            className="hover:text-action"
+          >
             {model.title}
           </Link>
         </h3>

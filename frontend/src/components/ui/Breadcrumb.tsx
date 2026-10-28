@@ -10,7 +10,7 @@ const Breadcrumb = ({ items }: { items: BreadcrumbItem[] }) => {
           <li key={item.label} className="flex items-center gap-2">
             {index > 0 && <span aria-hidden>/</span>}
             {item.to ? (
-              <Link to={item.to} className="hover:text-action">
+              <Link viewTransition to={item.to} className="hover:text-action">
                 {item.label}
               </Link>
             ) : (

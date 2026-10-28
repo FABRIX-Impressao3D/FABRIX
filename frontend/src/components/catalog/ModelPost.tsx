@@ -34,6 +34,7 @@ const ModelPost = ({
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-0.75">
           <Link
+            viewTransition
             to={`/criadores/${model.sellerId}`}
             className="truncate text-sm font-semibold text-ink hover:text-action"
           >
@@ -64,7 +65,11 @@ const ModelPost = ({
             {model.categories[0]?.name ?? "Sem categoria"}
           </p>
           <h2 className="text-[17px] leading-[1.45] font-semibold text-ink">
-            <Link to={`/produto/${model.id}`} className="hover:text-action">
+            <Link
+              viewTransition
+              to={`/produto/${model.id}`}
+              className="hover:text-action"
+            >
               {model.title}
             </Link>
           </h2>
@@ -79,7 +84,12 @@ const ModelPost = ({
 
       {actions ?? (
         <>
-          <Button fullWidth onClick={() => navigate(`/produto/${model.id}`)}>
+          <Button
+            fullWidth
+            onClick={() =>
+              navigate(`/produto/${model.id}`, { viewTransition: true })
+            }
+          >
             Comprar
           </Button>
 
