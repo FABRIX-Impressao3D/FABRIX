@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   LayoutDashboard,
   PlusCircle,
+  Store,
   Package,
   Receipt,
   Wallet,
@@ -15,6 +16,7 @@ const items: SideMenuItem[] = [
   { to: "/vendedor", label: "Visão geral", icon: LayoutDashboard },
   { to: "/vendedor/modelos", label: "Meus modelos", icon: Package, end: false },
   { to: "/vendedor/novo-modelo", label: "Adicionar modelo", icon: PlusCircle },
+  { to: "/vendedor/vitrine", label: "Minha vitrine", icon: Store },
   { to: "/vendedor/vendas", label: "Vendas", icon: Receipt },
   { to: "/vendedor/recebimentos", label: "Recebimentos", icon: Wallet },
 ];
@@ -25,7 +27,12 @@ const SellerSidebar = () => {
   if (!user) return null;
 
   return (
-    <SideMenu name={user.name} caption="Área do vendedor" items={items}>
+    <SideMenu
+      name={user.name}
+      avatarUrl={user.avatarUrl}
+      caption="Área do vendedor"
+      items={items}
+    >
       <Link to="/" className="flex items-center gap-2 text-action">
         <ArrowLeft size={14} aria-hidden />
         Voltar para compras

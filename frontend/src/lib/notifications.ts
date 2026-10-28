@@ -7,6 +7,7 @@ import type { PrintRequestStatus } from "../types/print";
 type NotificationView = {
   text: string;
   kind: string;
+  note?: string;
   link?: { to: string; label: string };
 };
 
@@ -75,6 +76,7 @@ export const describeNotification = ({
             ? "Sua denúncia foi analisada e considerada não procedente."
             : "Sua denúncia foi analisada e considerada procedente. Obrigado por avisar.",
         kind: "Denúncia",
+        note: text(data.resolutionNote),
         link: { to: `/denuncias?denuncia=${entityId}`, label: "Ver resultado" },
       };
     case "print_request_updated": {
@@ -120,6 +122,17 @@ export const describeNotification = ({
         text: "Seu acesso de vendedor foi restaurado.",
         kind: "Vendedor",
         link: { to: "/vendedor", label: "Abrir painel" },
+      };
+    case "admin_granted":
+      return {
+        text: "Você agora é administrador da Fabrix.",
+        kind: "Conta",
+        link: { to: "/admin", label: "Abrir painel admin" },
+      };
+    case "admin_revoked":
+      return {
+        text: "Seu acesso de administrador foi removido.",
+        kind: "Conta",
       };
     case "payout_registered":
       return {

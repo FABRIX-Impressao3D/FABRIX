@@ -12,30 +12,57 @@ export const HELP_CATEGORIES: {
   value: HelpCategory;
   label: string;
   hint: string;
+  // Texto da página do tema (/ajuda/:tema) e atalhos para as telas do assunto.
+  intro: string;
+  shortcuts: { to: string; label: string }[];
   icon: LucideIcon;
 }[] = [
   {
     value: "compras",
     label: "Compras e pagamentos",
     hint: "Carrinho, checkout, cupons e downloads",
+    intro:
+      "Tudo sobre comprar modelos digitais: como pagar, usar cupom, baixar os arquivos depois da aprovação e acompanhar ou cancelar um pedido.",
+    shortcuts: [
+      { to: "/conta/pedidos", label: "Meus pedidos" },
+      { to: "/carrinho", label: "Meu carrinho" },
+    ],
     icon: CreditCard,
   },
   {
     value: "impressao",
     label: "Impressão e entrega",
     hint: "Cotação, produção, frete e acompanhamento",
+    intro:
+      "Como funciona o serviço de impressão sob demanda: envio do arquivo, cotação pela equipe, pagamento, produção, frete por região e acompanhamento até a entrega.",
+    shortcuts: [
+      { to: "/imprimir", label: "Imprimir meu arquivo" },
+      { to: "/impressoes", label: "Minhas impressões" },
+    ],
     icon: Truck,
   },
   {
     value: "conta",
     label: "Conta e segurança",
     hint: "Acesso, privacidade, denúncias e bloqueios",
+    intro:
+      "Acesso à conta, recuperação de senha, quais dados ficam visíveis, como denunciar ou bloquear alguém e o que fazer se a sua conta for bloqueada.",
+    shortcuts: [
+      { to: "/conta", label: "Minha conta" },
+      { to: "/denuncias", label: "Minhas denúncias" },
+    ],
     icon: ShieldCheck,
   },
   {
     value: "vender",
     label: "Quero vender",
     hint: "Solicitação, moderação e repasses",
+    intro:
+      "Do pedido para virar vendedor até receber: solicitação de acesso, moderação dos modelos, vitrine da loja, comissão e repasses via Pix.",
+    shortcuts: [
+      { to: "/vender", label: "Solicitar acesso de vendedor" },
+      { to: "/vendedor", label: "Painel do vendedor" },
+    ],
     icon: Store,
   },
 ];
@@ -134,6 +161,13 @@ export const FAQ: FaqItem[] = [
       "No perfil público de criadores aparecem só o nome da loja, a apresentação, a cidade e os números de seguidores. E-mail, telefone e CPF nunca são exibidos para outras pessoas.",
   },
   {
+    id: "conta-bloqueada",
+    category: "conta",
+    question: "Minha conta foi bloqueada. O que faço?",
+    answer:
+      "A equipe de moderação pode bloquear uma conta por violar as regras. Você recebe um e-mail com o motivo, que também aparece quando tenta entrar. Nada é apagado. Para contestar, envie uma mensagem pelo formulário desta página, escolhendo o assunto Conta e segurança, e cite o e-mail da conta.",
+  },
+  {
     id: "comecar-vender",
     category: "vender",
     question: "Como começo a vender na Fabrix?",
@@ -149,6 +183,14 @@ export const FAQ: FaqItem[] = [
       "A plataforma retém uma comissão sobre cada venda (10% nesta demonstração). O seu ganho fica disponível 7 dias após o pagamento e é repassado via Pix para a chave cadastrada em Recebimentos.",
   },
   {
+    id: "vitrine",
+    category: "vender",
+    question: "Como edito a minha loja depois de aprovada?",
+    answer:
+      "Em Minha vitrine, no painel do vendedor, você troca o avatar e a capa e edita a apresentação, a cidade e os materiais. Essas mudanças aparecem na hora no seu perfil público. O nome da loja vem da solicitação aprovada e não muda por lá.",
+    link: { to: "/vendedor/vitrine", label: "Editar minha vitrine" },
+  },
+  {
     id: "direitos",
     category: "vender",
     question: "Posso vender qualquer modelo 3D?",
@@ -156,6 +198,8 @@ export const FAQ: FaqItem[] = [
       "Só modelos que você tem direito de comercializar. Confira a licença de uso e não publique arquivos que violem direitos autorais: a moderação pode recusar ou suspender o modelo.",
   },
 ];
+
+export const helpTopicPath = (value: HelpCategory) => `/ajuda/${value}`;
 
 // Busca sem diferenciar maiúsculas nem acentos ("impressao" acha "impressão").
 export const normalizeSearch = (value: string): string =>

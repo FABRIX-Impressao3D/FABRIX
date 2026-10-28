@@ -1,8 +1,11 @@
 import { Info } from "lucide-react";
+import { useState, type SubmitEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import Badge from "../components/ui/Badge";
+import Button from "../components/ui/Button";
 import Notice from "../components/ui/Notice";
 import Pagination from "../components/ui/Pagination";
+import SearchField from "../components/ui/SearchField";
 import useResource from "../hooks/useResource";
 import { formatDate, formatReportProtocol } from "../lib/format";
 import {
@@ -11,7 +14,7 @@ import {
   reportStatusInfo,
 } from "../lib/reportStatus";
 import { listReports } from "../services/adminService";
-import type { ReportStatus } from "../types/admin";
+import type { ContentReport, ReportStatus } from "../types/admin";
 import { REPORT_REASON_LABELS } from "../types/social";
 import TableSkeleton from "../components/ui/TableSkeleton";
 
@@ -28,32 +31,72 @@ const TABS: { value: Tab; label: string }[] = [
 
 const toStatus = (tab: Tab) => (tab === "all" ? undefined : tab);
 
-const loadCounts = async (_: null, signal: AbortSignal) => {
-  const pages = await Promise.all(
-    TABS.map(({ value }) => listReports(toStatus(value), 1, 1, signal)),
-  );
-  return Object.fromEntries(
-    TABS.map(({ value }, index) => [value, pages[index].pagination.totalItems]),
-  ) as Record<Tab, number>;
-};
+type TargetType = ContentReport["targetType"];
 
-const loadPage = (arg: { tab: Tab; page: number }, signal: AbortSignal) =>
-  listReports(toStatus(arg.tab), arg.page, PAGE_SIZE, signal);
+const TARGET_TYPES = Object.keys(REPORT_TARGET_LABELS) as TargetType[];
+
+const selectClass =
+  "h-11 rounded-lg border border-line bg-card px-3.5 text-sm text-ink";
+
+const loadPage = (
+  arg: { tab: Tab; page: number; targetType?: TargetType; q: string },
+  signal: AbortSignal,
+) =>
+  listReports(
+    {
+      status: toStatus(arg.tab),
+      targetType: arg.targetType,
+      q: arg.q,
+      page: arg.page,
+      limit: PAGE_SIZE,
+    },
+    signal,
+  );
 
 const parseTab = (value: string | null): Tab =>
   TABS.find((tab) => tab.value === value)?.value ?? "pending";
 
+const parseTargetType = (value: string | null) =>
+  TARGET_TYPES.find((type) => type === value);
+
 const AdminReportsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = parseTab(searchParams.get("status"));
+  const targetType = parseTargetType(searchParams.get("tipo"));
+  const q = searchParams.get("q") ?? "";
   const page = Math.max(1, Number(searchParams.get("pagina")) || 1);
 
-  const { data: counts } = useResource(loadCounts, null, "");
+  const [term, setTerm] = useState(q);
+
   const { data, loading, error } = useResource(
     loadPage,
-    { tab, page },
+    { tab, page, targetType, q },
     "Não foi possível carregar as denúncias.",
   );
+
+  const counts = data?.counts && {
+    ...data.counts,
+    all: data.counts.pending + data.counts.reviewed + data.counts.dismissed,
+  };
+
+  // Mudar aba, tipo ou busca volta para a primeira página.
+  const updateFilters = (changes: {
+    status?: string;
+    tipo?: string;
+    q?: string;
+  }) => {
+    const next = new URLSearchParams(searchParams);
+    Object.entries(changes).forEach(([key, value]) =>
+      value ? next.set(key, value) : next.delete(key),
+    );
+    next.delete("pagina");
+    setSearchParams(next);
+  };
+
+  const handleSearch = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    updateFilters({ q: term.trim() });
+  };
 
   return (
     <>
@@ -79,7 +122,7 @@ const AdminReportsPage = () => {
               key={value}
               type="button"
               aria-pressed={active}
-              onClick={() => setSearchParams({ status: value })}
+              onClick={() => updateFilters({ status: value })}
               className={`-mb-px border-b-2 pb-3 text-[15px] ${
                 active
                   ? "border-action font-semibold text-action"
@@ -91,6 +134,37 @@ const AdminReportsPage = () => {
             </button>
           );
         })}
+      </div>
+
+      <div className="flex flex-wrap items-end gap-4">
+        <form onSubmit={handleSearch} className="flex min-w-80 flex-1 gap-3">
+          <SearchField
+            className="flex-1"
+            aria-label="Buscar denúncias"
+            placeholder="Protocolo (ex.: DEN-2026-AB12)"
+            value={term}
+            onChange={(event) => setTerm(event.target.value)}
+          />
+          <Button type="submit" variant="secondary">
+            Buscar
+          </Button>
+        </form>
+
+        <label className="flex flex-col gap-1.75 text-[13px] font-semibold text-ink">
+          Tipo de conteúdo
+          <select
+            value={targetType ?? ""}
+            onChange={(event) => updateFilters({ tipo: event.target.value })}
+            className={selectClass}
+          >
+            <option value="">Todos os tipos</option>
+            {TARGET_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {REPORT_TARGET_LABELS[type]}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       {error && (
@@ -110,7 +184,9 @@ const AdminReportsPage = () => {
           <TableSkeleton label="Carregando denúncias..." columns={5} />
         ) : data.items.length === 0 ? (
           <p className="p-6 text-[15px] text-ink-muted">
-            Nenhuma denúncia nesta situação.
+            {q || targetType
+              ? "Nenhuma denúncia encontrada com esses filtros."
+              : "Nenhuma denúncia nesta situação."}
           </p>
         ) : (
           <table
@@ -175,9 +251,11 @@ const AdminReportsPage = () => {
             <Pagination
               page={page}
               totalPages={data.pagination.totalPages}
-              onChange={(next) =>
-                setSearchParams({ status: tab, pagina: String(next) })
-              }
+              onChange={(next) => {
+                const params = new URLSearchParams(searchParams);
+                params.set("pagina", String(next));
+                setSearchParams(params);
+              }}
             />
           </div>
         )}

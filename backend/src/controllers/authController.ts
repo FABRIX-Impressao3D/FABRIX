@@ -1,6 +1,7 @@
 import { Response, Request } from "express";
 import { AuthService } from "../services/authService";
 import { AppError } from "../errors/AppError";
+import { storageProvider } from "../providers/StorageProvider/implementations/S3StorageProvider";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import {
   requireEmail,
@@ -50,6 +51,9 @@ export class AuthController {
           newsletter: user.newsletter,
           sellerAuthorized: user.sellerAuthorized,
           isAdmin: user.isAdmin,
+          avatarUrl: user.avatarKey
+            ? storageProvider.getPublicUrl(user.avatarKey)
+            : null,
           createdAt: user.createdAt,
           updatedAt: user.updatedAt,
         },

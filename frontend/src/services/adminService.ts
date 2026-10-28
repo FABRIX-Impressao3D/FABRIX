@@ -58,17 +58,27 @@ export const listSellerApplications = async (
   return data.data;
 };
 
+export type ReportCounts = Record<ReportStatus, number>;
+
+export type ReportPage = PagedResult<ContentReport> & { counts: ReportCounts };
+
 export const listReports = async (
-  status: ReportStatus | undefined,
-  page: number,
-  limit: number,
+  filters: {
+    status?: ReportStatus;
+    targetType?: ContentReport["targetType"];
+    q?: string;
+    page: number;
+    limit: number;
+  },
   signal?: AbortSignal,
-): Promise<PagedResult<ContentReport>> => {
-  const { data } = await api.get<Paged<ContentReport>>("/reports", {
-    params: { status, page, limit },
+): Promise<ReportPage> => {
+  const { data } = await api.get<
+    Paged<ContentReport> & { counts: ReportCounts }
+  >("/reports", {
+    params: { ...filters, q: filters.q || undefined },
     signal,
   });
-  return toPaged(data);
+  return { ...toPaged(data), counts: data.counts };
 };
 
 export type UserListQuery = {
@@ -278,6 +288,18 @@ export const getAdminUser = async (
 
 export const revokeSeller = async (userId: string, reason: string) => {
   await api.patch(`/admin/sellers/${userId}/revoke`, { reason });
+};
+
+export const blockUser = async (userId: string, reason: string) => {
+  await api.patch(`/admin/users/${userId}/block`, { reason });
+};
+
+export const unblockUser = async (userId: string, note?: string) => {
+  await api.patch(`/admin/users/${userId}/unblock`, { note: note || undefined });
+};
+
+export const setUserAdmin = async (userId: string, isAdmin: boolean) => {
+  await api.patch(`/admin/users/${userId}/admin`, { isAdmin });
 };
 
 export const restoreSeller = async (userId: string) => {

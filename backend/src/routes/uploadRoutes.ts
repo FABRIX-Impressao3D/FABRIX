@@ -3,6 +3,8 @@ import { UploadController } from "../controllers/uploadController";
 import { AuthMiddleware } from "../middlewares/authMiddleware";
 import { uploadLimiter } from "../middlewares/rateLimiters";
 import {
+  avatarUpload,
+  coverUpload,
   modelUpload,
   portfolioUpload,
   thumbnailUpload,
@@ -30,6 +32,14 @@ uploadRoutes.post(
   uploadController.uploadPortfolio,
 );
 
+// Foto de perfil: qualquer usuário logado (pasta pública do storage).
+uploadRoutes.post(
+  "/avatar",
+  uploadLimiter,
+  avatarUpload,
+  uploadController.uploadAvatar,
+);
+
 // As rotas abaixo são só de vendedores autorizados.
 uploadRoutes.use(authMiddleware.requireSellerAuthorization);
 
@@ -44,6 +54,14 @@ uploadRoutes.post(
   uploadLimiter,
   thumbnailUpload,
   uploadController.uploadThumbnail,
+);
+
+// A capa da vitrine fica na pasta pública (como as thumbnails).
+uploadRoutes.post(
+  "/cover",
+  uploadLimiter,
+  coverUpload,
+  uploadController.uploadCover,
 );
 
 export { uploadRoutes };

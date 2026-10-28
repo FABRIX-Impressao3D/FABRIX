@@ -132,19 +132,35 @@ const CreatorProfileContent = ({ id }: { id: string }) => {
         </p>
       </div>
 
-      <div
-        aria-hidden
-        className="flex h-40 items-end rounded-xl bg-linear-to-r from-navy to-action p-6"
-      >
-        <span className="text-5xl font-bold text-white/20">
-          {getInitials(profile.storeName)}
-        </span>
-      </div>
+      {profile.coverUrl ? (
+        <img
+          src={profile.coverUrl}
+          alt={`Capa de ${profile.storeName}`}
+          className="h-40 w-full rounded-xl object-cover"
+        />
+      ) : (
+        <div
+          aria-hidden
+          className="flex h-40 items-end rounded-xl bg-linear-to-r from-navy to-action p-6"
+        >
+          <span className="text-5xl font-bold text-white/20">
+            {getInitials(profile.storeName)}
+          </span>
+        </div>
+      )}
 
       <section className={`${cardClass} flex items-start gap-6`}>
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-blue-soft text-lg font-semibold text-action">
-          {getInitials(profile.storeName)}
-        </span>
+        {profile.avatarUrl ? (
+          <img
+            src={profile.avatarUrl}
+            alt=""
+            className="size-14 shrink-0 rounded-full border border-line object-cover"
+          />
+        ) : (
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-blue-soft text-lg font-semibold text-action">
+            {getInitials(profile.storeName)}
+          </span>
+        )}
 
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <h2 className="text-2xl font-semibold text-ink">
@@ -181,7 +197,10 @@ const CreatorProfileContent = ({ id }: { id: string }) => {
           {isOwner ? (
             <p className="text-[13px] text-ink-muted">
               Este é o seu perfil público: é assim que os compradores veem a sua
-              loja.
+              loja.{" "}
+              <Link to="/vendedor/vitrine" className="font-semibold text-action">
+                Editar vitrine
+              </Link>
             </p>
           ) : (
             <>

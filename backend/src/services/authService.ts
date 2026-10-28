@@ -39,6 +39,12 @@ const hashToken = (token: string): string =>
   createHash("sha256").update(token).digest("hex");
 
 // Mesma mensagem para qualquer falha, para não revelar o motivo ao cliente.
+export const blockedAccountMessage = (reason: string | null) => {
+  const motive = reason?.trim().replace(/[.!?\s]+$/, "");
+
+  return `Sua conta está bloqueada${motive ? `: ${motive}` : ""}. Para contestar, fale com o suporte pela página de ajuda.`;
+};
+
 const invalidSession = () => new AppError("Sessão inválida ou expirada.", 401);
 
 export class AuthService {
@@ -58,6 +64,11 @@ export class AuthService {
 
     if (!passwordMatches) {
       throw new AppError("E-mail ou senha inválidos", 401);
+    }
+
+    // Depois da senha: o motivo só aparece para quem prova ser o dono da conta.
+    if (user.blockedAt) {
+      throw new AppError(blockedAccountMessage(user.blockedReason), 403);
     }
 
     // Cada login inicia uma nova família de refresh tokens.
@@ -105,6 +116,16 @@ export class AuthService {
         }
 
         if (current.expiresAt.getTime() <= Date.now()) {
+          return { status: "invalid" };
+        }
+
+        // Conta bloqueada não renova a sessão (encerra as que já estavam abertas).
+        const owner = await User.findByPk(current.userId, {
+          attributes: ["id", "blockedAt"],
+          transaction,
+        });
+
+        if (!owner || owner.blockedAt) {
           return { status: "invalid" };
         }
 

@@ -184,6 +184,10 @@ export const openApiSpec = {
             },
           },
           401: { description: "Credenciais inválidas" },
+          403: {
+            description:
+              "Conta bloqueada pela administração (só depois de a senha conferir). A mensagem traz o motivo. Em rotas autenticadas e no refresh, uma conta bloqueada recebe 401 e a sessão é encerrada.",
+          },
           429: {
             description:
               "Muitas tentativas de login falhas (10 a cada 15 minutos por IP)",
@@ -622,6 +626,12 @@ export const openApiSpec = {
                       "CPF válido (aceita máscara; guardado só com dígitos). null remove.",
                   },
                   newsletter: { type: "boolean" },
+                  avatarKey: {
+                    type: "string",
+                    nullable: true,
+                    description:
+                      "fileKey devolvida por POST /api/uploads/avatar (foto de perfil, a mesma da vitrine do vendedor). null remove a foto e apaga o arquivo antigo. O usuário passa a ter avatarUrl (null sem foto).",
+                  },
                 },
               },
             },
@@ -961,7 +971,7 @@ export const openApiSpec = {
         responses: {
           200: {
             description:
-              "Criador encontrado. Inclui city, materials, capacity, followersCount, followingCount e modelsCount. Nunca expõe o documento da solicitação.",
+              "Criador encontrado. Inclui city, materials, capacity, avatarUrl, coverUrl, followersCount, followingCount e modelsCount. bio, city e materials vêm da vitrine editada pelo vendedor (PUT /api/seller/storefront) ou, enquanto ele não editou, da solicitação aprovada. Nunca expõe o documento da solicitação.",
           },
           404: { description: "Criador não encontrado" },
         },
@@ -1759,6 +1769,19 @@ export const openApiSpec = {
             },
           },
           {
+            name: "targetType",
+            in: "query",
+            description: "Filtra pelo tipo de conteúdo denunciado.",
+            schema: { type: "string", enum: ["comment", "model", "message"] },
+          },
+          {
+            name: "q",
+            in: "query",
+            description:
+              "Busca pelo protocolo (ex.: DEN-2026-AB12), só pelo início do identificador (AB12) ou pelo id completo. Valor fora desse formato devolve 400.",
+            schema: { type: "string", maxLength: 40 },
+          },
+          {
             name: "page",
             in: "query",
             schema: { type: "integer", minimum: 1, default: 1 },
@@ -1772,7 +1795,7 @@ export const openApiSpec = {
         responses: {
           200: {
             description:
-              "Denúncias encontradas, cada uma com `target`: resumo do conteúdo denunciado (comentário com texto completo e status, ou modelo). `null` quando o alvo não existe mais ou é uma mensagem de chat (privada).",
+              "Denúncias encontradas (a resposta traz também `counts` por situação, que respeita `q` e `targetType`, mas não `status`), cada uma com `target`: resumo do conteúdo denunciado (comentário com texto completo e status, ou modelo). `null` quando o alvo não existe mais ou é uma mensagem de chat (privada).",
           },
           403: { description: "Apenas administradores" },
         },
@@ -1807,7 +1830,7 @@ export const openApiSpec = {
         tags: ["Safety"],
         summary: "Analisa uma denúncia como administrador",
         description:
-          "Status reviewed significa denúncia procedente: por padrão o comentário é ocultado na mesma operação, as outras denúncias pendentes do mesmo comentário são resolvidas junto, e o autor recebe a notificação comment_hidden. Em denúncia de mensagem (conversa), a mensagem é removida da conversa para os dois participantes. Use hideContent = false para só registrar a análise.",
+          "Status reviewed significa denúncia procedente: por padrão o comentário é ocultado na mesma operação, as outras denúncias pendentes do mesmo comentário são resolvidas junto, e o autor recebe a notificação comment_hidden. Os denunciantes (inclusive os das denúncias resolvidas junto) recebem a notificação report_reviewed, cujo data traz status e, quando informada, a justificativa em resolutionNote. Em denúncia de mensagem (conversa), a mensagem é removida da conversa para os dois participantes. Use hideContent = false para só registrar a análise.",
         security: [{ bearerAuth: [] }],
         parameters: [
           {

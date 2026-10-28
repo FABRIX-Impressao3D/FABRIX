@@ -7,6 +7,8 @@ export type UpdateProfilePayload = {
   // null remove o CPF.
   cpf?: string | null;
   newsletter?: boolean;
+  // fileKey do upload da foto; null remove.
+  avatarKey?: string | null;
 };
 
 export const updateMe = async (

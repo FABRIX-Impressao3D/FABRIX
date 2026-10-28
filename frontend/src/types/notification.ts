@@ -10,6 +10,8 @@ export type NotificationType =
   | "model_restored"
   | "seller_revoked"
   | "seller_restored"
+  | "admin_granted"
+  | "admin_revoked"
   | "payout_registered"
   | "print_request_updated"
   | "seller_application_approved"

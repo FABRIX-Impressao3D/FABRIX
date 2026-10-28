@@ -727,6 +727,19 @@ export const marketplaceSchemas = {
       },
     },
   },
+  Storefront: {
+    type: "object",
+    properties: {
+      storeName: { type: "string" },
+      bio: { type: "string" },
+      city: nullable({ type: "string" }),
+      materials: { type: "array", items: { type: "string" } },
+      avatarKey: nullable({ type: "string" }),
+      avatarUrl: nullable({ type: "string", format: "uri" }),
+      coverKey: nullable({ type: "string" }),
+      coverUrl: nullable({ type: "string", format: "uri" }),
+    },
+  },
   SellerApplication: {
     type: "object",
     properties: {
@@ -1528,6 +1541,55 @@ export const marketplacePaths = {
       },
     },
   },
+  "/api/uploads/avatar": {
+    post: {
+      tags: ["Uploads"],
+      summary: "Envia a foto de perfil (PNG, JPG ou WebP, até 2 MB)",
+      description:
+        "Qualquer usuário logado. Use a fileKey em PATCH /api/users/me (avatarKey); o vendedor também pode usá-la em PUT /api/seller/storefront (é a mesma foto). A imagem fica na pasta pública do storage.",
+      security: bearer,
+      requestBody: multipartFile("Imagem"),
+      responses: {
+        201: ok(
+          "Imagem enviada",
+          data({
+            type: "object",
+            properties: {
+              fileKey: { type: "string" },
+              url: { type: "string", format: "uri" },
+            },
+          }),
+        ),
+        400: { description: "Tipo, tamanho ou conteúdo do arquivo inválido" },
+        401: unauthorized,
+        403: forbiddenSeller,
+      },
+    },
+  },
+  "/api/uploads/cover": {
+    post: {
+      tags: ["Uploads"],
+      summary: "Envia a capa da vitrine (PNG, JPG ou WebP, até 5 MB)",
+      description:
+        "Use a fileKey em PUT /api/seller/storefront (coverKey). A imagem fica na pasta pública do storage.",
+      security: bearer,
+      requestBody: multipartFile("Imagem"),
+      responses: {
+        201: ok(
+          "Imagem enviada",
+          data({
+            type: "object",
+            properties: {
+              fileKey: { type: "string" },
+              url: { type: "string", format: "uri" },
+            },
+          }),
+        ),
+        400: { description: "Tipo, tamanho ou conteúdo do arquivo inválido" },
+        401: unauthorized,
+      },
+    },
+  },
   "/api/uploads/print-file": {
     post: {
       tags: ["Uploads"],
@@ -2088,6 +2150,54 @@ export const marketplacePaths = {
       },
     },
   },
+  "/api/seller/storefront": {
+    get: {
+      tags: ["Seller"],
+      summary: "Vitrine do vendedor (o que aparece no perfil público)",
+      description:
+        "Onde o vendedor ainda não editou, vale o que veio da solicitação aprovada.",
+      security: bearer,
+      responses: {
+        200: ok("Vitrine", data({ $ref: "#/components/schemas/Storefront" })),
+        401: unauthorized,
+        403: forbiddenSeller,
+      },
+    },
+    put: {
+      tags: ["Seller"],
+      summary: "Edita a vitrine (bio, cidade, materiais, avatar e capa)",
+      description:
+        "Todos os campos são opcionais. avatarKey e coverKey vêm de POST /api/uploads/avatar e /cover; null remove a imagem (e apaga o arquivo antigo).",
+      security: bearer,
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              properties: {
+                bio: { type: "string", maxLength: 2000 },
+                city: nullable({ type: "string", maxLength: 100 }),
+                materials: {
+                  type: "array",
+                  maxItems: 10,
+                  items: { type: "string", maxLength: 40 },
+                },
+                avatarKey: nullable({ type: "string" }),
+                coverKey: nullable({ type: "string" }),
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        200: ok("Vitrine atualizada", data({ $ref: "#/components/schemas/Storefront" })),
+        400: { description: "Dados inválidos ou imagem que não é sua" },
+        401: unauthorized,
+        403: forbiddenSeller,
+      },
+    },
+  },
   "/api/seller/payout-settings": {
     get: {
       tags: ["Seller"],
@@ -2553,6 +2663,102 @@ export const marketplacePaths = {
     },
   },
 
+  // ----- Admin: bloqueio de conta -----
+  "/api/admin/users/{userId}/block": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Bloqueia uma conta",
+      description:
+        "A pessoa não entra, não renova a sessão e perde as conexões em tempo real; se era vendedora, perde o papel e os modelos saem das vendas. Nada é apagado. Administradores não podem ser bloqueados (rebaixe antes) e ninguém bloqueia a própria conta. O motivo vai para a pessoa por e-mail e aparece quando ela tenta entrar.",
+      security: bearer,
+      parameters: [pathParam("userId")],
+      requestBody: reasonBody,
+      responses: {
+        200: ok(
+          "Conta bloqueada",
+          data({
+            type: "object",
+            properties: { id: uuid, blockedAt: { type: "string", format: "date-time" } },
+          }),
+        ),
+        400: { description: "Motivo ausente, conta de admin ou a própria conta" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Usuário"),
+        409: { description: "A conta já está bloqueada" },
+      },
+    },
+  },
+  "/api/admin/users/{userId}/unblock": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Desbloqueia uma conta",
+      description:
+        "Devolve o papel de vendedor se ele foi tirado pelo bloqueio. A observação (note, até 500 caracteres) é opcional e fica na atividade do admin.",
+      security: bearer,
+      parameters: [pathParam("userId")],
+      requestBody: {
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              properties: { note: { type: "string", maxLength: 500 } },
+            },
+          },
+        },
+      },
+      responses: {
+        200: ok(
+          "Conta desbloqueada",
+          data({
+            type: "object",
+            properties: { id: uuid, blockedAt: { type: "string", nullable: true } },
+          }),
+        ),
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Usuário"),
+        409: { description: "A conta não está bloqueada" },
+      },
+    },
+  },
+  // ----- Admin: papel de administrador -----
+  "/api/admin/users/{userId}/admin": {
+    patch: {
+      tags: ["Admin"],
+      summary: "Promove ou rebaixa um administrador",
+      description:
+        "Um administrador não altera o próprio acesso. A decisão é gravada na atividade do admin e o usuário recebe uma notificação. A mudança vale na próxima requisição do usuário afetado.",
+      security: bearer,
+      parameters: [pathParam("userId")],
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              required: ["isAdmin"],
+              properties: { isAdmin: { type: "boolean" } },
+            },
+          },
+        },
+      },
+      responses: {
+        200: ok(
+          "Acesso atualizado",
+          data({
+            type: "object",
+            properties: { id: uuid, isAdmin: { type: "boolean" } },
+          }),
+        ),
+        400: { description: "isAdmin inválido ou tentativa de alterar o próprio acesso" },
+        401: unauthorized,
+        403: forbiddenAdmin,
+        404: notFound("Usuário"),
+        409: { description: "O usuário já está nesse estado" },
+      },
+    },
+  },
   // ----- Admin: papel de vendedor -----
   "/api/admin/sellers/{userId}/revoke": {
     patch: {
@@ -2606,7 +2812,7 @@ export const marketplacePaths = {
   "/api/admin/payouts/summary": {
     get: {
       tags: ["Admin"],
-            summary: "Vendedores com saldo a repassar (liberado ou em carência)",
+      summary: "Vendedores com saldo a repassar (liberado ou em carência)",
       description:
         "Inclui quem só tem saldo em carência (availableCents = 0). Só o saldo liberado pode ser registrado em POST /admin/payouts.",
       security: bearer,

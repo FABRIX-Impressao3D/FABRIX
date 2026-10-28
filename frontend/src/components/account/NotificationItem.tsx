@@ -37,6 +37,12 @@ const NotificationItem = ({
           <p className="text-xs text-ink-muted">
             {formatNotificationTime(notification.createdAt, now)} • {view.kind}
           </p>
+          {view.note && (
+            <p className="mt-1 rounded-lg bg-blue-soft px-3 py-2 text-[13px] whitespace-pre-line text-ink">
+              <span className="font-semibold">Justificativa da moderação: </span>
+              {view.note}
+            </p>
+          )}
         </div>
         <Badge tone={unread ? "blue" : "neutral"}>
           {unread ? "Não lida" : "Lida"}

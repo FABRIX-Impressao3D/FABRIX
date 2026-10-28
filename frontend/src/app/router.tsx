@@ -27,6 +27,7 @@ import SellerModelsPage from "../pages/SellerModelsPage";
 import SellerModelFormPage from "../pages/SellerModelFormPage";
 import SellerSalesPage from "../pages/SellerSalesPage";
 import SellerPayoutsPage from "../pages/SellerPayoutsPage";
+import SellerStorefrontPage from "../pages/SellerStorefrontPage";
 import SellerApplicationPage from "../pages/SellerApplicationPage";
 import PrintRequestPage from "../pages/PrintRequestPage";
 import NewsletterConfirmPage from "../pages/NewsletterConfirmPage";
@@ -46,6 +47,7 @@ import AdminReportDetailPage from "../pages/AdminReportDetailPage";
 import AdminUsersPage from "../pages/AdminUsersPage";
 import AdminUserDetailPage from "../pages/AdminUserDetailPage";
 import AdminModelsPage from "../pages/AdminModelsPage";
+import AdminPayoutRegisterPage from "../pages/AdminPayoutRegisterPage";
 import AdminPayoutsPage from "../pages/AdminPayoutsPage";
 import AdminCouponsPage from "../pages/AdminCouponsPage";
 import AdminShippingPage from "../pages/AdminShippingPage";
@@ -61,12 +63,12 @@ import MyReportsPage from "../pages/MyReportsPage";
 import MessagesPage from "../pages/MessagesPage";
 import BlockedUsersPage from "../pages/BlockedUsersPage";
 import HelpPage from "../pages/HelpPage";
+import HelpTopicPage from "../pages/HelpTopicPage";
 import AdminSupportPage from "../pages/AdminSupportPage";
 import AdminSupportDetailPage from "../pages/AdminSupportDetailPage";
 import PrivacyPage from "../pages/PrivacyPage";
 import TermsPage from "../pages/TermsPage";
 import AdminModelReviewPage from "../pages/AdminModelReviewPage";
-import AdminPayoutRegisterPage from "../pages/AdminPayoutRegisterPage";
 
 export const router = createBrowserRouter([
   {
@@ -76,6 +78,7 @@ export const router = createBrowserRouter([
       { path: "catalogo", element: <CatalogPage /> },
       { path: "comunidade", element: <CommunityPage /> },
       { path: "ajuda", element: <HelpPage /> },
+      { path: "ajuda/:tema", element: <HelpTopicPage /> },
       { path: "privacidade", element: <PrivacyPage /> },
       { path: "termos", element: <TermsPage /> },
       { path: "comunidade/modelos/:id", element: <ModelPostPage /> },
@@ -235,6 +238,16 @@ export const router = createBrowserRouter([
                         { label: "Painel do vendedor", to: "/vendedor" },
                         { label: "Meus modelos", to: "/vendedor/modelos" },
                         { label: "Editar" },
+                      ],
+                    },
+                  },
+                  {
+                    path: "vendedor/vitrine",
+                    element: <SellerStorefrontPage />,
+                    handle: {
+                      crumbs: () => [
+                        { label: "Painel do vendedor", to: "/vendedor" },
+                        { label: "Minha vitrine" },
                       ],
                     },
                   },

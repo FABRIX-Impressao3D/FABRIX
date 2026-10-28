@@ -133,6 +133,8 @@ export type AdminUser = {
   phone: string | null;
   sellerAuthorized: boolean;
   isAdmin: boolean;
+  blockedAt: string | null;
+  blockedReason: string | null;
   createdAt: string;
   hasPendingApplication: boolean;
   hasApprovedApplication: boolean;
@@ -141,6 +143,8 @@ export type AdminUser = {
 export type ModerationEventType =
   | "seller_revoked"
   | "seller_restored"
+  | "admin_granted"
+  | "admin_revoked"
   | "model_approved"
   | "model_rejected"
   | "model_suspended"

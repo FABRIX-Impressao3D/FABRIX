@@ -5,6 +5,7 @@ import {
   ContentReport,
   ContentReportReason,
   ContentReportStatus,
+  ContentReportTargetType,
 } from "../models/ContentReport";
 import { User } from "../models/User";
 import {
@@ -27,6 +28,8 @@ const reportReasons = [
 ] as const;
 
 const reportStatuses = ["pending", "reviewed", "dismissed"] as const;
+
+const reportTargetTypes = ["comment", "model", "message"] as const;
 
 const reviewStatuses = ["reviewed", "dismissed"] as const;
 
@@ -277,8 +280,22 @@ export class ContentReportController {
             "Status da denúncia inválido.",
           );
 
+    const targetType =
+      req.query.targetType === undefined
+        ? null
+        : (requireEnumValue(
+            req.query.targetType,
+            reportTargetTypes,
+            "Tipo de conteúdo inválido.",
+          ) as ContentReportTargetType);
+
+    const search =
+      typeof req.query.q === "string" && req.query.q.trim()
+        ? req.query.q.trim().slice(0, 40)
+        : null;
+
     const result = await this.contentReportService.getReports(
-      status as ContentReportStatus | null,
+      { status: status as ContentReportStatus | null, targetType, search },
       Number.isInteger(page) && page >= 1 ? page : 1,
       Number.isInteger(limit) && limit >= 1 && limit <= 100 ? limit : 20,
     );
@@ -288,6 +305,7 @@ export class ContentReportController {
         this.serialize(report, result.targets.get(report.id) ?? null),
       ),
       pagination: result.pagination,
+      counts: result.counts,
     });
   };
 

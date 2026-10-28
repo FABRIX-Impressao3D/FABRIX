@@ -16,7 +16,12 @@ export class UploadController {
 
   private async store(
     req: AuthenticatedRequest,
-    folder: "models" | "thumbnails" | "print-files" | "portfolio",
+    folder:
+      | "models"
+      | "thumbnails"
+      | "thumbnails/storefront"
+      | "print-files"
+      | "portfolio",
     kind: UploadKind,
     missingMessage: string,
     analyze = false,
@@ -117,6 +122,31 @@ export class UploadController {
       },
     });
   };
+
+  // "thumbnails/..." é a pasta pública do storage: o perfil abre a imagem direto.
+  private storeStorefrontImage = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    kind: "avatar" | "cover",
+    missingMessage: string,
+  ) => {
+    const { fileKey } = await this.store(
+      req,
+      "thumbnails/storefront",
+      kind,
+      missingMessage,
+    );
+
+    return res.status(201).json({
+      data: { fileKey, url: storageProvider.getPublicUrl(fileKey) },
+    });
+  };
+
+  public uploadAvatar = (req: AuthenticatedRequest, res: Response) =>
+    this.storeStorefrontImage(req, res, "avatar", "A imagem do avatar é obrigatória.");
+
+  public uploadCover = (req: AuthenticatedRequest, res: Response) =>
+    this.storeStorefrontImage(req, res, "cover", "A imagem da capa é obrigatória.");
 
   public uploadThumbnail = async (req: AuthenticatedRequest, res: Response) => {
     const { fileKey } = await this.store(

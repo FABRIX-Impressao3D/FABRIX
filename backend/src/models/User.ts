@@ -12,6 +12,14 @@ interface UserAttributes {
   newsletterConsentAt: Date | null;
   sellerAuthorized: boolean;
   isAdmin: boolean;
+  blockedAt: Date | null;
+  blockedReason: string | null;
+  blockedRevokedSeller: boolean;
+  storefrontBio: string | null;
+  storefrontCity: string | null;
+  storefrontMaterials: string[] | null;
+  avatarKey: string | null;
+  coverKey: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,7 +31,11 @@ type UserCreationAttributes = Optional<
   | "cpf"
   | "newsletter"
   | "newsletterConsentAt"
-  | "sellerAuthorized" | "isAdmin" | "createdAt" | "updatedAt"
+  | "sellerAuthorized" | "isAdmin"
+  | "blockedAt" | "blockedReason" | "blockedRevokedSeller"
+  | "storefrontBio" | "storefrontCity" | "storefrontMaterials"
+  | "avatarKey" | "coverKey"
+  | "createdAt" | "updatedAt"
 >;
 
 export class User
@@ -40,6 +52,14 @@ export class User
   declare newsletterConsentAt: Date | null;
   declare sellerAuthorized: boolean;
   declare isAdmin: boolean;
+  declare blockedAt: Date | null;
+  declare blockedReason: string | null;
+  declare blockedRevokedSeller: boolean;
+  declare storefrontBio: string | null;
+  declare storefrontCity: string | null;
+  declare storefrontMaterials: string[] | null;
+  declare avatarKey: string | null;
+  declare coverKey: string | null;
   declare createdAt: Date;
   declare updatedAt: Date;
 }
@@ -95,6 +115,47 @@ User.init(
       allowNull: false,
       defaultValue: false,
       field: "is_admin",
+    },
+    blockedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "blocked_at",
+    },
+    blockedReason: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: "blocked_reason",
+    },
+    blockedRevokedSeller: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+      field: "blocked_revoked_seller",
+    },
+    storefrontBio: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: "storefront_bio",
+    },
+    storefrontCity: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+      field: "storefront_city",
+    },
+    storefrontMaterials: {
+      type: DataTypes.ARRAY(DataTypes.TEXT),
+      allowNull: true,
+      field: "storefront_materials",
+    },
+    avatarKey: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: "avatar_key",
+    },
+    coverKey: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: "cover_key",
     },
     createdAt: {
       type: DataTypes.DATE,

@@ -1,10 +1,11 @@
-import { Op, UniqueConstraintError } from "sequelize";
+import { cast, col, fn, Op, UniqueConstraintError, where } from "sequelize";
 import { sequelize } from "../config/database";
 import { AppError } from "../errors/AppError";
 import {
   ContentReport,
   ContentReportReason,
   ContentReportStatus,
+  ContentReportTargetType,
 } from "../models/ContentReport";
 import { Conversation } from "../models/Conversation";
 import { ConversationMessage } from "../models/ConversationMessage";
@@ -418,40 +419,101 @@ export class ContentReportService {
     });
   }
 
+  // Protocolo exibido na tela: "DEN-2026-AB12" (ano + 4 primeiros caracteres do
+  // id). Também aceita só o trecho do id ("AB12") ou o id completo.
+  private reportSearchFilter(search: string) {
+    const [, year, idPart] =
+      /^(?:DEN-(\d{4})-)?([0-9a-f-]{1,36})$/i.exec(search.trim()) ?? [];
+
+    if (!idPart) {
+      throw new AppError(
+        "Informe o protocolo (ex.: DEN-2026-AB12) ou o início do identificador da denúncia.",
+        400,
+      );
+    }
+
+    return [
+      where(cast(col("ContentReport.id"), "text"), {
+        [Op.iLike]: `${idPart}%`,
+      }),
+      ...(year
+        ? [
+            where(fn("date_part", "year", col("ContentReport.created_at")), {
+              [Op.eq]: Number(year),
+            }),
+          ]
+        : []),
+    ];
+  }
+
   public async getReports(
-    status: ContentReportStatus | null,
+    filters: {
+      status: ContentReportStatus | null;
+      targetType: ContentReportTargetType | null;
+      search: string | null;
+    },
     page = 1,
     limit = 20,
   ) {
     const offset = (page - 1) * limit;
 
-    const { count, rows } = await ContentReport.findAndCountAll({
-      where: status ? { status } : undefined,
-      include: [
-        {
-          model: User,
-          as: "reporter",
-          attributes: ["id", "name"],
-          required: true,
+    const base = [
+      ...(filters.targetType ? [{ targetType: filters.targetType }] : []),
+      ...(filters.search ? this.reportSearchFilter(filters.search) : []),
+    ];
+
+    const [{ count, rows }, grouped] = await Promise.all([
+      ContentReport.findAndCountAll({
+        where: {
+          [Op.and]: [
+            ...base,
+            ...(filters.status ? [{ status: filters.status }] : []),
+          ],
         },
-        {
-          model: User,
-          as: "reviewedBy",
-          attributes: ["id", "name"],
-          required: false,
-        },
-      ],
-      order: [["createdAt", "DESC"]],
-      limit,
-      offset,
-      distinct: true,
-    });
+        include: [
+          {
+            model: User,
+            as: "reporter",
+            attributes: ["id", "name"],
+            required: true,
+          },
+          {
+            model: User,
+            as: "reviewedBy",
+            attributes: ["id", "name"],
+            required: false,
+          },
+        ],
+        order: [["createdAt", "DESC"]],
+        limit,
+        offset,
+        distinct: true,
+      }),
+      // Contagens das abas: respeitam busca e tipo, mas não a aba escolhida.
+      ContentReport.findAll({
+        attributes: ["status", [fn("COUNT", col("id")), "total"]],
+        where: { [Op.and]: base },
+        group: ["status"],
+        raw: true,
+      }) as unknown as Promise<{ status: ContentReportStatus; total: string }[]>,
+    ]);
+
+    const counts: Record<ContentReportStatus, number> = {
+      pending: 0,
+      reviewed: 0,
+      dismissed: 0,
+    };
+
+    for (const row of grouped) {
+      counts[row.status] = Number(row.total);
+    }
 
     const targets = await this.resolveTargets(rows);
 
     return {
       items: rows,
       targets,
+      counts,
       pagination: {
         page,
         limit,
@@ -704,9 +766,11 @@ export class ContentReportService {
       entityId: report.id,
       data: {
         status,
+        ...(resolutionNote ? { resolutionNote } : {}),
       },
     });
 
+    // As denúncias resolvidas junto herdam a justificativa da análise.
     for (const related of resolvedReports) {
       await this.notificationService.create({
         recipientId: related.reporterId,
@@ -716,6 +780,7 @@ export class ContentReportService {
         entityId: related.id,
         data: {
           status: "reviewed",
+          ...(resolutionNote ? { resolutionNote } : {}),
         },
       });
     }

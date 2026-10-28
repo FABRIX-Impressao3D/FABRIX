@@ -52,11 +52,17 @@ export class AuthMiddleware {
     // Fora do try/catch de propósito: uma falha de banco deve virar 500,
     // e não "token inválido".
     const user = await User.findByPk(userId, {
-      attributes: ["id", "sellerAuthorized", "isAdmin"],
+      attributes: ["id", "sellerAuthorized", "isAdmin", "blockedAt"],
     });
 
     if (!user) {
       return next(new AppError("Token inválido ou expirado", 401));
+    }
+
+    // 401 (e não 403): o cliente tenta renovar, a renovação é recusada e a
+    // pessoa volta ao login, onde vê o motivo.
+    if (user.blockedAt) {
+      return next(new AppError("Sua conta está bloqueada.", 401));
     }
 
     req.userId = user.id;

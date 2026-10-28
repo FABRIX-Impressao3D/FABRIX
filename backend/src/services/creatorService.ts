@@ -5,6 +5,7 @@ import { DigitalModel } from "../models/DigitalModel";
 import { SellerApplication } from "../models/SellerApplication";
 import { User } from "../models/User";
 import { sequelize } from "../config/database";
+import { resolveStorefront } from "./storefrontService";
 
 export interface CreatorProfile {
   id: string;
@@ -16,6 +17,8 @@ export interface CreatorProfile {
   city: string | null;
   materials: string[];
   capacity: string | null;
+  avatarUrl: string | null;
+  coverUrl: string | null;
   followersCount: number;
   followingCount: number;
   modelsCount: number;
@@ -28,7 +31,15 @@ export class CreatorService {
         id: userId,
         sellerAuthorized: true,
       },
-      attributes: ["id", "name"],
+      attributes: [
+        "id",
+        "name",
+        "storefrontBio",
+        "storefrontCity",
+        "storefrontMaterials",
+        "avatarKey",
+        "coverKey",
+      ],
     });
 
     if (!user) {
@@ -54,16 +65,20 @@ export class CreatorService {
     ]);
 
     // Só dados de vitrine: o documento (CPF/CNPJ) da solicitação nunca sai.
+    const storefront = resolveStorefront(user, application);
+
     return {
       id: user.id,
       name: user.name,
-      storeName: application.storeName ?? user.name,
-      bio: application.bio ?? "",
+      storeName: storefront.storeName,
+      bio: storefront.bio,
       portfolioUrl: application.portfolioUrl,
       joinedAt: application.reviewedAt,
-      city: application.city,
-      materials: application.materials ?? [],
+      city: storefront.city,
+      materials: storefront.materials,
       capacity: application.capacity,
+      avatarUrl: storefront.avatarUrl,
+      coverUrl: storefront.coverUrl,
       followersCount,
       followingCount,
       modelsCount,

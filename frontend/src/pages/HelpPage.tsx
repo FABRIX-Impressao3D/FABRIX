@@ -8,8 +8,8 @@ import Notice from "../components/ui/Notice";
 import {
   FAQ,
   HELP_CATEGORIES,
+  helpTopicPath,
   normalizeSearch,
-  type HelpCategory,
 } from "../lib/helpContent";
 import ContactForm from "../components/help/ContactForm";
 
@@ -18,18 +18,11 @@ const cardClass = "rounded-xl border border-line bg-card p-6";
 const HelpPage = () => {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState<HelpCategory | null>(null);
 
   const term = normalizeSearch(search);
   const visible = FAQ.filter(
     (item) =>
-      (!category || item.category === category) &&
-      (!term ||
-        normalizeSearch(`${item.question} ${item.answer}`).includes(term)),
-  );
-
-  const activeCategory = HELP_CATEGORIES.find(
-    (item) => item.value === category,
+      !term || normalizeSearch(`${item.question} ${item.answer}`).includes(term),
   );
 
   return (
@@ -67,28 +60,17 @@ const HelpPage = () => {
         aria-label="Categorias de ajuda"
         className="grid grid-cols-4 gap-4"
       >
-        {HELP_CATEGORIES.map(({ value, label, hint, icon: Icon }) => {
-          const active = category === value;
-          return (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setCategory(active ? null : value)}
-              className={`flex flex-col gap-3 rounded-xl border p-5 text-left ${
-                active
-                  ? "border-action bg-blue-soft"
-                  : "border-line bg-card hover:border-action"
-              }`}
-            >
-              <Icon size={22} className="text-action" aria-hidden />
-              <span className="text-[15px] font-semibold text-ink">
-                {label}
-              </span>
-              <span className="text-xs text-ink-muted">{hint}</span>
-            </button>
-          );
-        })}
+        {HELP_CATEGORIES.map(({ value, label, hint, icon: Icon }) => (
+          <Link
+            key={value}
+            to={helpTopicPath(value)}
+            className="flex flex-col gap-3 rounded-xl border border-line bg-card p-5 hover:border-action"
+          >
+            <Icon size={22} className="text-action" aria-hidden />
+            <span className="text-[15px] font-semibold text-ink">{label}</span>
+            <span className="text-xs text-ink-muted">{hint}</span>
+          </Link>
+        ))}
       </section>
 
       <div className="grid grid-cols-[1fr_380px] items-start gap-6">
@@ -101,8 +83,8 @@ const HelpPage = () => {
               Perguntas frequentes
             </h2>
             <p className="text-[15px] text-ink-muted">
-              {activeCategory
-                ? `${activeCategory.label} • ${visible.length} ${visible.length === 1 ? "resposta" : "respostas"}`
+              {term
+                ? `${visible.length} ${visible.length === 1 ? "resposta encontrada" : "respostas encontradas"}`
                 : "Respostas rápidas para as dúvidas mais comuns."}
             </p>
           </div>
@@ -114,13 +96,10 @@ const HelpPage = () => {
               </p>
               <button
                 type="button"
-                onClick={() => {
-                  setSearch("");
-                  setCategory(null);
-                }}
+                onClick={() => setSearch("")}
                 className="text-[13px] font-semibold text-action"
               >
-                Limpar busca e filtros
+                Limpar busca
               </button>
               <a
                 href="#fale-conosco"
@@ -163,7 +142,7 @@ const HelpPage = () => {
         </section>
 
         <aside className="flex flex-col gap-6">
-          <ContactForm category={category} />
+          <ContactForm category={null} />
 
           <section className={`${cardClass} flex flex-col gap-4`}>
             <h2 className="text-xl font-semibold text-ink">Outros canais</h2>

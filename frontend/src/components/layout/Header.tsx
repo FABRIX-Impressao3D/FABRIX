@@ -4,10 +4,15 @@ import Logo from "../ui/Logo";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import Badge from "../ui/Badge";
 import SearchField from "../ui/SearchField";
+import Avatar from "../ui/Avatar";
 import { useAuth } from "../../contexts/AuthContext";
 import { useState, type SubmitEvent } from "react";
 import { useCart } from "../../contexts/CartContext";
 import useCategories from "../../hooks/useCategories";
+import {
+  formatUnreadCount,
+  useUnreadNotifications,
+} from "../../lib/unreadNotifications";
 
 const MAX_NAV_CATEGORIES = 5;
 
@@ -30,6 +35,7 @@ const Header = () => {
   }
   const { pathname } = useLocation();
   const categories = useCategories();
+  const unreadNotifications = useUnreadNotifications(user?.id);
 
   // Item ativo da barra: só no catálogo, pelos filtros da URL.
   const onCatalog = pathname === "/catalogo";
@@ -72,7 +78,15 @@ const Header = () => {
             to={user ? "/conta" : "/login"}
             className="flex items-center gap-2"
           >
-            <UserRound size={20} aria-hidden />
+            {user?.avatarUrl ? (
+              <Avatar
+                name={user.name}
+                url={user.avatarUrl}
+                className="size-7 text-[10px]"
+              />
+            ) : (
+              <UserRound size={20} aria-hidden />
+            )}
             <span className="flex flex-col leading-[1.45]">
               <span className="max-w-35 truncate text-[10px] text-ink-muted">
                 {user ? `Olá, ${firstName}` : "Olá, bem-vindo"}
@@ -169,8 +183,18 @@ const Header = () => {
           <Link viewTransition to="/impressoes">
             Minhas impressões
           </Link>
-          <Link viewTransition to="/notificacoes">
+          <Link
+            viewTransition
+            to="/notificacoes"
+            aria-label={
+              unreadNotifications > 0
+                ? `Notificações, ${unreadNotifications} não lidas`
+                : undefined
+            }
+          >
             Notificações
+            {unreadNotifications > 0 &&
+              ` (${formatUnreadCount(unreadNotifications)})`}
           </Link>
         </Container>
       </nav>

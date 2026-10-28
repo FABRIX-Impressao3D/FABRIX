@@ -7,6 +7,7 @@ export type User = {
   newsletter?: boolean;
   sellerAuthorized: boolean;
   isAdmin: boolean;
+  avatarUrl?: string | null;
   createdAt: string;
   updatedAt: string;
 };
