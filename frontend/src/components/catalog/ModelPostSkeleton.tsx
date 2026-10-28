@@ -1,7 +1,7 @@
 import Skeleton from "../ui/Skeleton";
 
 const ModelPostSkeleton = () => (
-  <div className="flex flex-col gap-5 rounded-xl border border-line bg-card p-6">
+  <div className="flex flex-col gap-5 rounded-xl border border-line bg-card p-4 sm:p-6">
     <div className="flex items-center gap-3.5">
       <Skeleton className="size-10 shrink-0 rounded-full" />
       <div className="flex flex-1 flex-col gap-1.5">

@@ -20,10 +20,10 @@ const steps = [
 
 const HomeHowItWorks = () => {
   return (
-    <section className="bg-page pb-16">
+    <section className="bg-page pb-12 lg:pb-16">
       <Container className="flex flex-col gap-8">
         <div className="flex flex-col gap-2">
-          <h2 className="text-[32px] leading-[1.45] font-bold text-ink">
+          <h2 className="text-2xl leading-tight font-bold text-ink sm:text-[32px] sm:leading-[1.45]">
             Como funciona a compra de modelos digitais
           </h2>
           <p className="text-[15px] text-ink-muted">
@@ -32,7 +32,7 @@ const HomeHowItWorks = () => {
           </p>
         </div>
 
-        <ol className="grid gap-8 md:grid-cols-3">
+        <ol className="grid gap-6 md:grid-cols-3 md:gap-8">
           {steps.map((step) => (
             <li key={step.number} className="flex flex-col gap-2">
               <span className="text-[32px] leading-none font-bold text-action">

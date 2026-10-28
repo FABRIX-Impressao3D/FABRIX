@@ -32,9 +32,9 @@ const HomeNewsletter = () => {
 
   return (
     <section className="bg-blue-soft">
-      <Container className="grid items-center gap-12 py-12 lg:grid-cols-2">
+      <Container className="grid items-center gap-6 py-10 lg:grid-cols-2 lg:gap-12 lg:py-12">
         <div className="flex flex-col gap-2">
-          <h2 className="text-[32px] leading-tight font-bold text-ink">
+          <h2 className="text-2xl leading-tight font-bold text-ink sm:text-[32px]">
             Sua próxima ideia começa aqui.
           </h2>
           <p className="text-[15px] text-ink-muted">
@@ -43,7 +43,7 @@ const HomeNewsletter = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-2.5">
-          <div className="flex items-end gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
             <div className="flex-1">
               <TextField
                 label="E-mail"

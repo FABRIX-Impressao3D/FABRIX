@@ -22,14 +22,18 @@ const getVisiblePages = (page: number, total: number): (number | "gap")[] => {
 
 const Pagination = ({ page, totalPages, onChange }: PaginationProps) => {
   return (
-    <nav aria-label="Paginação" className="flex items-center, gap-2">
+    <nav
+      aria-label="Paginação"
+      className="flex flex-wrap items-center justify-center gap-2"
+    >
+      {/* No celular só a seta aparece; o leitor de tela ouve o texto todo. */}
       <Button
         variant="secondary"
         size="sm"
         disabled={page <= 1}
         onClick={() => onChange(page - 1)}
       >
-        ← Anterior
+        ←<span className="sr-only sm:not-sr-only">Anterior</span>
       </Button>
 
       {getVisiblePages(page, totalPages).map((item, index) =>
@@ -60,7 +64,7 @@ const Pagination = ({ page, totalPages, onChange }: PaginationProps) => {
         disabled={page >= totalPages}
         onClick={() => onChange(page + 1)}
       >
-        Próxima →
+        <span className="sr-only sm:not-sr-only">Próxima</span>→
       </Button>
     </nav>
   );

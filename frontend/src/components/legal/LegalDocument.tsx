@@ -3,7 +3,7 @@ import type { LegalDocumentContent } from "../../lib/legalContent";
 import Breadcrumb from "../ui/Breadcrumb";
 import Container from "../ui/Container";
 
-const cardClass = "rounded-xl border border-line bg-card p-6";
+const cardClass = "rounded-xl border border-line bg-card p-5 sm:p-6";
 
 type LegalDocumentProps = {
   content: LegalDocumentContent;
@@ -17,7 +17,7 @@ const LegalDocument = ({ content }: LegalDocumentProps) => {
       />
 
       <div className="flex flex-col gap-2">
-        <h1 className="text-[40px] leading-[1.2] font-bold text-ink">
+        <h1 className="text-[28px] leading-[1.2] font-bold text-ink sm:text-[40px]">
           {content.title}
         </h1>
         <p className="text-[15px] text-ink-muted">{content.description}</p>
@@ -26,10 +26,11 @@ const LegalDocument = ({ content }: LegalDocumentProps) => {
         </p>
       </div>
 
-      <div className="grid grid-cols-[260px_1fr] items-start gap-6">
+      {/* No celular o índice fica acima do texto, sem acompanhar a rolagem. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[260px_1fr]">
         <nav
           aria-label="Nesta página"
-          className={`${cardClass} sticky top-6 flex flex-col gap-3`}
+          className={`${cardClass} flex flex-col gap-3 lg:sticky lg:top-6`}
         >
           <p className="text-sm font-semibold text-ink">Nesta página</p>
           <ol className="flex flex-col gap-2 text-[13px]">
@@ -46,7 +47,7 @@ const LegalDocument = ({ content }: LegalDocumentProps) => {
           </ol>
         </nav>
 
-        <article className={`${cardClass} flex flex-col gap-8`}>
+        <article className={`${cardClass} flex min-w-0 flex-col gap-8`}>
           {content.sections.map((section) => (
             <section
               key={section.id}

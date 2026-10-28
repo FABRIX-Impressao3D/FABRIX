@@ -124,9 +124,9 @@ const ProductPage = () => {
       {loading && (
         <LoadingState
           label="Carregando modelo..."
-          className="flex items-start gap-12"
+          className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-12"
         >
-          <Skeleton className="h-135 w-165 shrink-0 rounded-xl" />
+          <Skeleton className="aspect-660/540 w-full rounded-xl lg:w-1/2 lg:shrink-0 xl:w-165" />
           <div className="flex flex-1 flex-col gap-4">
             <Skeleton className="h-6 w-28 rounded-full" />
             <Skeleton className="h-10 w-3/4" />
@@ -162,9 +162,11 @@ const ProductPage = () => {
             encaminhar a produção.
           </Notice>
 
-          <div className="flex items-start gap-12 animate-fade-up">
-            <div className="flex w-165 shrink-0 flex-col gap-4">
-              <div className="flex h-135 items-center justify-center overflow-hidden rounded-xl bg-blue-soft">
+          {/* Imagem e compra lado a lado a partir de lg; a imagem mantém a
+              proporção do Figma (660×540) em qualquer largura. */}
+          <div className="flex animate-fade-up flex-col gap-8 lg:flex-row lg:items-start lg:gap-12">
+            <div className="flex w-full flex-col gap-4 lg:w-1/2 lg:shrink-0 xl:w-165">
+              <div className="flex aspect-660/540 items-center justify-center overflow-hidden rounded-xl bg-blue-soft">
                 {model.thumbnailUrl ? (
                   <img
                     src={model.thumbnailUrl}
@@ -189,7 +191,7 @@ const ProductPage = () => {
               </div>
 
               <div className="flex flex-col gap-2">
-                <h1 className="text-4xl leading-[1.45] font-bold text-ink">
+                <h1 className="text-[28px] leading-tight font-bold text-ink sm:text-4xl sm:leading-[1.45]">
                   {model.title}
                 </h1>
 
@@ -213,7 +215,7 @@ const ProductPage = () => {
               <div className="h-px bg-line" />
 
               <div className="flex flex-col gap-1">
-                <p className="text-4xl leading-[1.45] font-bold text-ink">
+                <p className="text-3xl leading-[1.45] font-bold text-ink sm:text-4xl">
                   {formatPrice(model.priceCents)}
                 </p>
                 <p className="text-[13px] text-ink-muted">
@@ -283,7 +285,7 @@ const ProductPage = () => {
               <FavoriteButton digitalModelId={model.id} />
 
               {/* Impressão opcional */}
-              <section className="flex flex-col gap-5 rounded-xl border border-line bg-card p-6">
+              <section className="flex flex-col gap-5 rounded-xl border border-line bg-card p-5 sm:p-6">
                 <h2 className="text-xl font-semibold text-ink">
                   Impressão opcional
                 </h2>
@@ -294,7 +296,7 @@ const ProductPage = () => {
                   entrega física são separados.
                 </p>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                   <dl className="flex flex-1">
                     <InfoField label="Disponibilidade">
                       Arquivo pronto para download
@@ -308,17 +310,17 @@ const ProductPage = () => {
                   </Button>
                 </div>
 
-                <div className="flex items-start justify-between text-[13px] text-ink">
+                <div className="flex items-start justify-between gap-3 text-[13px] text-ink">
                   <span>Serviço contratado separadamente</span>
-                  <span className="font-semibold">Sob orçamento</span>
+                  <span className="shrink-0 font-semibold">Sob orçamento</span>
                 </div>
               </section>
             </div>
           </div>
 
           {/* Abas */}
-          <section className="flex flex-col gap-5 rounded-xl border border-line bg-card p-6">
-            <div role="tablist" className="flex gap-9 text-[15px]">
+          <section className="flex flex-col gap-5 rounded-xl border border-line bg-card p-5 sm:p-6">
+            <div role="tablist" className="flex gap-6 text-[15px] sm:gap-9">
               {TABS.map((item) => (
                 <button
                   key={item.value}
@@ -381,11 +383,11 @@ const ProductPage = () => {
           {/* Sugestões */}
           {related.length > 0 && (
             <section className="flex flex-col gap-6">
-              <h2 className="text-[34px] leading-[1.45] font-bold text-ink">
+              <h2 className="text-2xl leading-tight font-bold text-ink sm:text-[34px] sm:leading-[1.45]">
                 Modelos digitais que também podem combinar com você
               </h2>
 
-              <div className="grid grid-cols-4 gap-5">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
                 {related.map((item) => (
                   <ProductCard key={item.id} model={item} />
                 ))}

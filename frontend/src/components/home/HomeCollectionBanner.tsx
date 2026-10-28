@@ -7,7 +7,7 @@ const HomeCollectionBanner = () => {
   const navigate = useNavigate();
 
   return (
-    <section className="grid items-center gap-10 rounded-2xl bg-blue-soft p-8 lg:grid-cols-[560px_1fr]">
+    <section className="grid items-center gap-6 rounded-2xl bg-blue-soft p-5 sm:p-8 lg:grid-cols-[560px_1fr] lg:gap-10">
       <img
         src={colecao}
         alt="Mesa de trabalho decorada com peças impressas em 3D"
@@ -19,7 +19,7 @@ const HomeCollectionBanner = () => {
         <p className="text-[11px] font-semibold tracking-wide text-action uppercase">
           Coleção • Modelos 3D
         </p>
-        <h2 className="text-[32px] leading-tight font-bold text-ink">
+        <h2 className="text-2xl leading-tight font-bold text-ink sm:text-[32px]">
           Arquivos prontos para baixar e imprimir.
         </h2>
         <p className="text-[15px] text-ink-muted">

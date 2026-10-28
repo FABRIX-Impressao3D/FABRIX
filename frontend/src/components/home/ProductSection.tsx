@@ -28,7 +28,7 @@ const ProductSection = ({
       {loading && (
         <LoadingState
           label="Carregando produtos..."
-          className="grid grid-cols-4 gap-5"
+          className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5"
         >
           {Array.from({ length: 4 }, (_, index) => (
             <div
@@ -55,7 +55,7 @@ const ProductSection = ({
             Ainda não há modelos publicados.
           </p>
         ) : (
-          <ul className="grid grid-cols-4 gap-5 animate-fade-up">
+          <ul className="grid animate-fade-up grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
             {models.items.map((model) => (
               <li
                 key={model.id}

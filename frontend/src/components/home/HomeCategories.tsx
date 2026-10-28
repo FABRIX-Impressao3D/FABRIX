@@ -23,7 +23,7 @@ const HomeCategories = () => {
         description="Explore por categoria e encontre o arquivo 3D certo para imprimir."
       />
 
-      <ul className="grid grid-cols-4 gap-5">
+      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
         {homeCategories.map((category) => (
           <li key={category.name}>
             <Link

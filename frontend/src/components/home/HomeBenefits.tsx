@@ -30,7 +30,7 @@ const benefits: Benefit[] = [
 const HomeBenefits = () => {
   return (
     <section className="border-b border-line bg-card">
-      <Container className="grid gap-6 py-6.5 md:grid-cols-2 lg:grid-cols-4">
+      <Container className="grid gap-5 py-6.5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
         {benefits.map((item) => (
           <div key={item.title} className="flex items-start gap-3">
             <span className="mt-1 shrink-0 text-action" aria-hidden>

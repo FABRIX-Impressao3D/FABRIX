@@ -5,8 +5,8 @@ import guia from "../../assets/home/guia.jpg";
 
 const HomeGuide = () => {
   return (
-    <section className="bg-page pb-16">
-      <Container className="grid items-center gap-12 lg:grid-cols-[560px_1fr]">
+    <section className="bg-page pb-12 lg:pb-16">
+      <Container className="grid items-center gap-8 lg:grid-cols-[560px_1fr] lg:gap-12">
         <img
           src={guia}
           alt="Impressora 3D produzindo um vaso azul"
@@ -18,7 +18,7 @@ const HomeGuide = () => {
           <p className="text-[11px] font-semibold tracking-wide text-action uppercase">
             Entenda os arquivos 3D
           </p>
-          <h2 className="text-[32px] leading-tight font-bold text-ink">
+          <h2 className="text-2xl leading-tight font-bold text-ink sm:text-[32px]">
             O que você recebe ao comprar um modelo digital.
           </h2>
           <p className="text-[15px] text-ink-muted">
@@ -26,7 +26,7 @@ const HomeGuide = () => {
             modelo digital, não o objeto físico.
           </p>
 
-          <dl className="grid w-full grid-cols-2 gap-6">
+          <dl className="grid w-full grid-cols-2 gap-4 sm:gap-6">
             <div>
               <dt className="text-sm font-semibold text-ink">
                 Arquivo digital

@@ -23,7 +23,7 @@ const HomePage = () => {
         <HomeBenefits />
       </div>
 
-      <Container className="flex flex-col gap-16 py-16">
+      <Container className="flex flex-col gap-12 py-12 lg:gap-16 lg:py-16">
         <div className="reveal">
           <HomeCategories />
         </div>

@@ -67,7 +67,7 @@ const CatalogFilters = ({
       <div
         role="group"
         aria-labelledby="filter-categories"
-        className="flex flex-col gap-5"
+        className="grid grid-cols-2 gap-4 lg:flex lg:flex-col lg:gap-5"
       >
         {categories.map((category) => (
           <Checkbox

@@ -13,12 +13,18 @@ const Footer = () => {
   return (
     <footer className="bg-navy">
       <Container className="flex flex-col gap-5 py-8">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <Logo tone="light" />
-          <ul className="flex items-center gap-4 text-[13px] text-ink-on-dark">
+          {/* No celular os links viram uma grade de duas colunas, sem os
+              separadores (que sobrariam no início da segunda linha). */}
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px] text-ink-on-dark sm:flex sm:items-center">
             {links.map((link, index) => (
               <li key={link.to} className="flex items-center gap-4">
-                {index > 0 && <span aria-hidden>•</span>}
+                {index > 0 && (
+                  <span aria-hidden className="hidden sm:inline">
+                    •
+                  </span>
+                )}
                 <Link viewTransition to={link.to}>
                   {link.label}
                 </Link>

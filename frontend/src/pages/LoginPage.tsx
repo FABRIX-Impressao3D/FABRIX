@@ -84,7 +84,7 @@ const LoginPage = () => {
           }
         />
 
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Checkbox
             label="Manter conectado"
             checked={remember}
@@ -127,7 +127,7 @@ const LoginPage = () => {
       </form>
       <div className="h-px bg-line" />
       <p className="text-center text-sm text-ink">
-        É sua primeira vex na FABRIX?
+        É sua primeira vez na FABRIX?
       </p>
 
       <Button

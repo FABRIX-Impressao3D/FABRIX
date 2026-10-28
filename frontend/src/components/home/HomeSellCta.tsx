@@ -26,12 +26,12 @@ const HomeSellCta = () => {
 
   return (
     <section className="bg-navy">
-      <Container className="grid items-center gap-16 py-13 lg:grid-cols-[1fr_430px]">
+      <Container className="grid items-center gap-8 py-10 lg:grid-cols-[1fr_430px] lg:gap-16 lg:py-13">
         <div className="flex flex-col items-start gap-5">
           <p className="text-[11px] font-semibold tracking-wide text-action-on-dark uppercase">
             Para quem cria modelos digitais
           </p>
-          <h2 className="text-[36px] leading-tight font-semibold text-white">
+          <h2 className="text-[28px] leading-tight font-semibold text-white sm:text-[36px]">
             Venda seus arquivos digitais e monetize seu portfólio.
           </h2>
           <p className="max-w-198.5 text-[15px] text-ink-on-dark">

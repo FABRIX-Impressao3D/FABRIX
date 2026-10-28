@@ -10,7 +10,9 @@ const ProductCard = ({ model }: { model: DigitalModel }) => {
         viewTransition
         to={`/produto/${model.id}`}
         aria-label={model.title}
-        className="flex h-55 items-center justify-center overflow-hidden rounded-xl bg-blue-soft"
+        // Altura fixa do Figma no desktop; em telas menores, a proporção
+        // acompanha a largura do card.
+        className="flex aspect-305/220 items-center justify-center overflow-hidden rounded-xl bg-blue-soft lg:aspect-auto lg:h-55"
       >
         {model.thumbnailUrl ? (
           <img
@@ -29,7 +31,7 @@ const ProductCard = ({ model }: { model: DigitalModel }) => {
           {model.categories[0]?.name ?? ""}
         </p>
 
-        <h3 className="text-[17px] leading-[1.45] font-semibold text-ink">
+        <h3 className="text-[15px] leading-[1.45] font-semibold text-ink sm:text-[17px]">
           <Link
             viewTransition
             to={`/produto/${model.id}`}
@@ -41,7 +43,7 @@ const ProductCard = ({ model }: { model: DigitalModel }) => {
 
         <p className="text-xs text-ink-muted">Arquivo digital 3D</p>
 
-        <p className="text-[22px] leading-[1.45] font-bold text-ink">
+        <p className="text-lg leading-[1.45] font-bold text-ink sm:text-[22px]">
           {formatPrice(model.priceCents)}
         </p>
 

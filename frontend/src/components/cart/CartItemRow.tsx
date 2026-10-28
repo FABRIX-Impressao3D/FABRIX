@@ -13,11 +13,11 @@ const CartItemRow = ({ item, removing, onRemove }: CartItemRowProps) => {
   const { digitalModel } = item
 
   return (
-    <div className="flex items-center gap-4.5">
+    <div className="flex items-start gap-4 sm:items-center sm:gap-4.5">
       <Link
         to={`/produto/${digitalModel.id}`}
         aria-label={digitalModel.title}
-        className="flex size-25 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-blue-soft"
+        className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-blue-soft sm:size-25"
       >
         {digitalModel.thumbnailUrl ? (
           <img src={digitalModel.thumbnailUrl} alt="" className="size-full object-cover" />
@@ -34,6 +34,10 @@ const CartItemRow = ({ item, removing, onRemove }: CartItemRowProps) => {
         </p>
         <p className="text-xs text-ink-muted">Modelo digital 3D</p>
         <p className="text-xs text-ink-muted">Arquivo digital • {digitalModel.seller.name}</p>
+        {/* No celular o preço fica sob o nome; a coluna da direita some. */}
+        <p className="text-base font-semibold text-ink sm:hidden">
+          {formatPrice(digitalModel.priceCents)}
+        </p>
 
         <div className="flex items-center gap-3">
           <span className="inline-flex h-9.5 items-center rounded-lg border border-line bg-card px-3.5 text-[13px] font-semibold text-navy">
@@ -50,7 +54,7 @@ const CartItemRow = ({ item, removing, onRemove }: CartItemRowProps) => {
         </div>
       </div>
 
-      <p className="shrink-0 text-lg leading-[1.45] font-semibold text-ink">
+      <p className="hidden shrink-0 text-lg leading-[1.45] font-semibold text-ink sm:block">
         {formatPrice(digitalModel.priceCents)}
       </p>
     </div>

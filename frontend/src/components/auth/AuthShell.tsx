@@ -21,12 +21,14 @@ const AuthShell = ({
   return (
     <Container className="flex flex-col gap-7 pt-9 pb-16">
       <Breadcrumb items={breadcrumb} />
+      {/* Abaixo de lg o painel ilustrativo some e o formulário vira um
+          cartão centralizado. */}
       <div className="flex">
-        <section className="flex min-h-160 w-145 shrink-0 flex-col items-start gap-6.5 rounded-l-[20px] bg-navy p-12">
+        <section className="hidden min-h-160 shrink-0 flex-col items-start gap-6.5 rounded-l-[20px] bg-navy p-12 lg:flex lg:w-2/5 xl:w-145">
           <Badge>CRIAR • COMPRAR • VENDER</Badge>
 
           <h2 className="text-[38px] leading-[1.45] font-bold text-white">
-            Boas ideias ,merecem ganhar forma
+            Boas ideias merecem ganhar forma
           </h2>
 
           <p className="text-[15px] text-ink-on-dark">
@@ -36,7 +38,7 @@ const AuthShell = ({
 
           <img
             src={authHero}
-            alt="Peças impressas em 3D: um vado azul e uma luminária"
+            alt="Peças impressas em 3D: um vaso azul e uma luminária"
             className="h-65 w-full rounded-xl object-cover"
           />
 
@@ -46,9 +48,9 @@ const AuthShell = ({
           </div>
         </section>
 
-        <section className="flex flex-1 flex-col gap-6 rounded-r-[20px] bg-card p-12">
+        <section className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 rounded-[20px] border border-line bg-card p-5 sm:p-10 lg:mx-0 lg:max-w-none lg:rounded-l-none lg:border-0 lg:p-12">
           <div className="flex flex-col gap-2">
-            <h1 className="text-[34px] leading-[1.45] font-bold text-ink">
+            <h1 className="text-[28px] leading-tight font-bold text-ink sm:text-[34px] sm:leading-[1.45]">
               {title}
             </h1>
             <p className="text-[15px] text-ink-muted">{subtitle}</p>

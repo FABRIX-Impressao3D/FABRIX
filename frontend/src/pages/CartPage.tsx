@@ -61,7 +61,7 @@ const CartPage = () => {
         items={[{ label: "Início", to: "/" }, { label: "Carrinho" }]}
       />
       <div className="flex flex-col gap-2">
-        <h1 className="text-[34px] leading-[1.45] font-bold text-ink">
+        <h1 className="text-[28px] leading-tight font-bold text-ink sm:text-[34px] sm:leading-[1.45]">
           Seu carrinho
         </h1>
         {count > 0 && (
@@ -111,20 +111,20 @@ const CartPage = () => {
             </p>
           )}
 
-          <div className="flex items-start gap-7">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-7">
             <div className="flex min-w-0 flex-1 flex-col gap-6">
               {groups.map(([sellerId, group]) => (
                 <section
                   key={sellerId}
-                  className="flex flex-col gap-5 rounded-xl border border-line bg-card p-6"
+                  className="flex flex-col gap-5 rounded-xl border border-line bg-card p-5 sm:p-6"
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <h2 className="text-lg font-semibold text-ink">
                       Modelos digitais • {group.sellerName}
                     </h2>
-                    <p className="text-xs text-ink-muted">
+                    <p className="shrink-0 text-xs text-ink-muted">
                       {group.items.length}{" "}
-                      {group.items.length === 1 ? "arquivos" : "arquivos"}
+                      {group.items.length === 1 ? "arquivo" : "arquivos"}
                     </p>
                   </div>
 
@@ -143,7 +143,7 @@ const CartPage = () => {
                 </section>
               ))}
 
-              <section className="flex flex-col gap-5 rounded-xl border border-line bg-card p-6">
+              <section className="flex flex-col gap-5 rounded-xl border border-line bg-card p-5 sm:p-6">
                 <h2 className="text-xl font-semibold text-ink">
                   Acesso digital e impressão opcional
                 </h2>
@@ -189,7 +189,7 @@ const CartPage = () => {
 
             {/*Resumo*/}
 
-            <aside className="flex w-90 shrink-0 flex-col gap-5 rounded-xl border border-line bg-card p-6">
+            <aside className="flex flex-col gap-5 rounded-xl border border-line bg-card p-5 sm:p-6 lg:w-90 lg:shrink-0">
               <h2 className="text-xl leading-[1.45] font-semibold text-ink">
                 Resumo do pedido
               </h2>

@@ -1,3 +1,5 @@
+import { SlidersHorizontal } from "lucide-react";
+import { useState } from "react";
 import { useSearchParams } from "react-router";
 import type { FilterValues } from "../components/catalog/CatalogFilters";
 import CatalogFilters from "../components/catalog/CatalogFilters";
@@ -10,6 +12,7 @@ import useModels from "../hooks/useModels";
 import type { ModelsQuery, SortOption } from "../types/catalog";
 import ModelPostSkeleton from "../components/catalog/ModelPostSkeleton";
 import LoadingState from "../components/ui/LoadingState";
+import Button from "../components/ui/Button";
 
 const PAGE_SIZE = 8;
 
@@ -41,6 +44,8 @@ const toCents = (value: string): number | undefined => {
 const CatalogPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const categories = useCategories();
+  // No celular os filtros ficam recolhidos; no desktop, sempre à mostra.
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const filters: FilterValues = {
     busca: searchParams.get("busca") ?? "",
@@ -78,6 +83,7 @@ const CatalogPage = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const activeFilters = Object.values(filters).filter(Boolean).length;
   const total = models?.pagination.totalItems ?? 0;
   const from = (page - 1) * PAGE_SIZE + 1;
   const to = from + (models?.items.length ?? 0) - 1;
@@ -89,7 +95,7 @@ const CatalogPage = () => {
       />
 
       <div className="flex flex-col gap-2">
-        <h1 className="text-[34px] leading-[1.45] font-bold text-ink">
+        <h1 className="text-[28px] leading-tight font-bold text-ink sm:text-[34px] sm:leading-[1.45]">
           Encontre sua próxima ideia
         </h1>
         <p className="text-[15px] text-ink-muted">
@@ -98,13 +104,31 @@ const CatalogPage = () => {
         </p>
       </div>
 
-      <div className="flex items-start gap-6">
-        <aside className="flex w-60 shrink-0 flex-col gap-5">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <Button
+          variant="secondary"
+          className="lg:hidden"
+          icon={<SlidersHorizontal size={16} aria-hidden />}
+          aria-expanded={filtersOpen}
+          aria-controls="catalog-filters"
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          {filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
+          {activeFilters > 0 && ` (${activeFilters})`}
+        </Button>
+
+        <aside
+          id="catalog-filters"
+          className={`${filtersOpen ? "flex" : "hidden"} flex-col gap-5 lg:flex lg:w-60 lg:shrink-0`}
+        >
           <CatalogFilters
             key={`${filters.busca}|${filters.categoria}|${filters.min}|${filters.max}`}
             categories={categories}
             values={filters}
-            onApply={(values) => updateParams({ ...values })}
+            onApply={(values) => {
+              updateParams({ ...values });
+              setFiltersOpen(false);
+            }}
             onClear={() =>
               updateParams({ busca: "", categoria: "", min: "", max: "" })
             }
@@ -118,7 +142,7 @@ const CatalogPage = () => {
           {loading && (
             <LoadingState
               label="Carregando produtos..."
-              className="grid grid-cols-2 gap-6"
+              className="grid gap-4 sm:grid-cols-2 sm:gap-6"
             >
               {Array.from({ length: 4 }, (_, index) => (
                 <ModelPostSkeleton key={index} />
@@ -136,14 +160,14 @@ const CatalogPage = () => {
 
           {models && (
             <>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-[15px] font-semibold text-ink">
                   {total}{" "}
                   {total === 1 ? "produto encontrado" : "produtos encontrados"}
                 </p>
 
                 <label className="flex items-center gap-3 text-[13px] text-ink-muted">
-                  Ordernar por
+                  Ordenar por
                   <select
                     value={sort}
                     onChange={(e) =>
@@ -168,7 +192,7 @@ const CatalogPage = () => {
                   Nenhum produto encontrado para esse filtros.
                 </p>
               ) : (
-                <div className="grid grid-cols-2 gap-6 animate-fade-up">
+                <div className="grid animate-fade-up gap-4 sm:grid-cols-2 sm:gap-6">
                   {models.items.map((model) => (
                     <ModelPost key={model.id} model={model} />
                   ))}
@@ -176,7 +200,7 @@ const CatalogPage = () => {
               )}
 
               {total > 0 && (
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
                   <p className="text-[13px] text-ink-muted">
                     Mostrando {from}-{to} de {total}{" "}
                     {total === 1 ? "produto" : "produtos"}

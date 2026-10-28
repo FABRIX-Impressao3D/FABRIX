@@ -1,6 +1,7 @@
-import { Heart, ShoppingBag, Store, UserRound } from "lucide-react";
+import { Heart, Menu, ShoppingBag, Store, UserRound } from "lucide-react";
 import Container from "../ui/Container";
 import Logo from "../ui/Logo";
+import MobileMenu from "./MobileMenu";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import Badge from "../ui/Badge";
 import SearchField from "../ui/SearchField";
@@ -36,6 +37,7 @@ const Header = () => {
   const { pathname } = useLocation();
   const categories = useCategories();
   const unreadNotifications = useUnreadNotifications(user?.id);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // Item ativo da barra: só no catálogo, pelos filtros da URL.
   const onCatalog = pathname === "/catalogo";
@@ -60,9 +62,33 @@ const Header = () => {
         Descubra, compre e venda modelos digitais 3D.
       </div>
 
-      <Container className="flex h-20 items-center gap-9">
+      {/* Abaixo de lg a busca desce para uma linha própria e as barras de
+          navegação viram o menu lateral. */}
+      <Container className="flex flex-wrap items-center gap-x-4 gap-y-3 py-3 lg:h-20 lg:flex-nowrap lg:gap-9 lg:py-0">
+        <button
+          type="button"
+          onClick={() => setMenuOpen(true)}
+          aria-label={
+            unreadNotifications > 0
+              ? `Abrir menu, ${unreadNotifications} notificações não lidas`
+              : "Abrir menu"
+          }
+          className="relative -ml-2 flex size-10 items-center justify-center rounded-lg text-ink hover:bg-page lg:hidden"
+        >
+          <Menu size={22} aria-hidden />
+          {unreadNotifications > 0 && (
+            <span
+              aria-hidden
+              className="absolute top-2 right-2 size-2 rounded-full bg-action"
+            />
+          )}
+        </button>
         <Logo />
-        <form role="search" onSubmit={handleSearch} className="flex-1">
+        <form
+          role="search"
+          onSubmit={handleSearch}
+          className="order-last w-full lg:order-none lg:w-auto lg:flex-1"
+        >
           <SearchField
             key={searchParams.get("busca") ?? ""}
             name="busca"
@@ -72,10 +98,11 @@ const Header = () => {
           />
         </form>
 
-        <div className="flex items-center gap-6.5 text-ink">
+        <div className="ml-auto flex items-center gap-5 text-ink lg:ml-0 lg:gap-6.5">
           <Link
             viewTransition
             to={user ? "/conta" : "/login"}
+            aria-label={user ? "Minha conta" : "Entrar"}
             className="flex items-center gap-2"
           >
             {user?.avatarUrl ? (
@@ -87,7 +114,7 @@ const Header = () => {
             ) : (
               <UserRound size={20} aria-hidden />
             )}
-            <span className="flex flex-col leading-[1.45]">
+            <span className="hidden flex-col leading-[1.45] lg:flex">
               <span className="max-w-35 truncate text-[10px] text-ink-muted">
                 {user ? `Olá, ${firstName}` : "Olá, bem-vindo"}
               </span>
@@ -117,7 +144,7 @@ const Header = () => {
         </div>
       </Container>
 
-      <nav aria-label="Categorias" className="border-b border-line">
+      <nav aria-label="Categorias" className="hidden border-b border-line lg:block">
         <Container className="flex h-11 items-center justify-between text-[13px] text-ink">
           <ul className="flex min-w-0 items-center gap-7.5 overflow-x-auto whitespace-nowrap">
             <li>
@@ -172,7 +199,10 @@ const Header = () => {
           </Link>
         </Container>
       </nav>
-      <nav aria-label="Atalhos" className="border-b border-line bg-card">
+      <nav
+        aria-label="Atalhos"
+        className="hidden border-b border-line bg-card lg:block"
+      >
         <Container className="flex gap-8 py-3.5 text-[13px] font-semibold text-action">
           <Link viewTransition to="/comunidade">
             Comunidade
@@ -198,6 +228,13 @@ const Header = () => {
           </Link>
         </Container>
       </nav>
+
+      <MobileMenu
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        categories={categories}
+        unreadNotifications={unreadNotifications}
+      />
     </header>
   );
 };

@@ -120,7 +120,7 @@ const RegisterPage = () => {
           onChange={(e) => setPhone(formatPhone(e.target.value))}
         />
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <TextField
             label="Senha *"
             type={showPassword ? "text" : "password"}
@@ -142,7 +142,7 @@ const RegisterPage = () => {
           />
         </div>
 
-        <p className="-mt-3 tetx-xs text-ink-muted">
+        <p className="-mt-3 text-xs text-ink-muted">
           Use pelo menos 8 caracteres.
         </p>
 
@@ -153,7 +153,7 @@ const RegisterPage = () => {
           <div
             role="group"
             aria-labelledby="intent-label"
-            className="grid grid-cols-2 gap-3"
+            className="grid gap-3 sm:grid-cols-2"
           >
             <Button
               variant={intent === "buy" ? "primary" : "secondary"}

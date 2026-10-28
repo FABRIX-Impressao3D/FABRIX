@@ -27,7 +27,7 @@ const ModelPost = ({
   const creatorName = model.seller?.name ?? "Criador";
 
   return (
-    <article className="flex flex-col gap-5 rounded-xl border border-line bg-card p-6">
+    <article className="flex flex-col gap-5 rounded-xl border border-line bg-card p-4 sm:p-6">
       <div className="flex items-center gap-3.5">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-soft text-[15px] font-semibold text-action">
           {getInitials(creatorName)}
