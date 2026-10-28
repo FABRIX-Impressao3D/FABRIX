@@ -45,10 +45,10 @@ Pré-requisitos: Docker e Docker Compose.
 Use o cartão `4242 4242 4242 4242`, com qualquer validade futura e qualquer CVC. Para o pedido virar pago, o webhook do Stripe precisa chegar à API. Em desenvolvimento, use a [Stripe CLI](https://docs.stripe.com/stripe-cli):
 
 ```bash
-stripe listen --forward-to localhost:3333/api/webhooks/stripe
+stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired --forward-to localhost:3333/api/webhooks/stripe
 ```
 
-e coloque o `whsec_...` exibido em `STRIPE_WEBHOOK_SECRET`.
+e coloque o `whsec_...` exibido em `STRIPE_WEBHOOK_SECRET`. O `--events` deixa passar só os eventos que a API trata. Deixe aberto um `stripe listen` por vez: com dois abertos, os dois recebem todos os pagamentos.
 
 ## Contas da demonstração
 
@@ -77,6 +77,66 @@ docker compose down -v
 ```
 
 Depois repita os passos 2 e 3 de "Como rodar".
+
+## Versão de produção
+
+O `compose.prod.yml` sobe a aplicação compilada, no mesmo formato do servidor da demonstração. Ele usa outro projeto do Docker (`fabrix-prod`), com containers e volumes próprios, e por isso roda junto com o ambiente de desenvolvimento sem atrapalhar.
+
+| Serviço   | O que faz                                                                        |
+| --------- | -------------------------------------------------------------------------------- |
+| `web`     | nginx com o build do frontend; repassa `/api`, `/socket.io` e `/docs` para a API |
+| `api`     | API compilada, sem porta própria: só o nginx fala com ela                         |
+| `db`      | PostgreSQL, sem porta publicada                                                   |
+| `minio`   | Arquivos dos modelos e imagens (o navegador baixa direto daqui)                   |
+| `mailpit` | Caixa de e-mails da demonstração, protegida por usuário e senha                   |
+
+1. Crie um `.env.prod` na raiz (o git ignora). Gere cada segredo com `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`:
+   ```
+   POSTGRES_DB=fabrix
+   POSTGRES_USER=fabrix
+   POSTGRES_PASSWORD=<segredo>
+   JWT_SECRET=<segredo>
+   CORS_ORIGINS=http://localhost:8080
+   FRONTEND_URL=http://localhost:8080
+   TRUST_PROXY_HOPS=1
+   S3_BUCKET_NAME=fabrix-storage
+   S3_PUBLIC_BUCKET_NAME=fabrix-public
+   S3_REGION=us-east-1
+   S3_ENDPOINT=http://minio:9000
+   S3_PUBLIC_ENDPOINT=http://localhost:9100
+   S3_FORCE_PATH_STYLE=true
+   S3_ACCESS_KEY_ID=fabrixdemo
+   S3_SECRET_ACCESS_KEY=<segredo>
+   STRIPE_SECRET_KEY=<chave de teste do Stripe>
+   STRIPE_WEBHOOK_SECRET=<whsec_...>
+   SMTP_HOST=mailpit
+   SMTP_PORT=1025
+   MAIL_FROM="Fabrix <nao-responda@fabrix.demo>"
+   SUPPORT_EMAIL=suporte@fabrix.demo
+   MAILPIT_UI_AUTH=demo:<senha>
+   ```
+2. Gere as imagens, crie as tabelas, carregue a demonstração e suba:
+   ```bash
+   docker compose -f compose.prod.yml --env-file .env.prod build
+   docker compose -f compose.prod.yml --env-file .env.prod --profile tools run --rm migrate
+   docker compose -f compose.prod.yml --env-file .env.prod --profile tools run --rm seed
+   docker compose -f compose.prod.yml --env-file .env.prod up -d
+   ```
+3. Para os pagamentos, aponte o `stripe listen` para o nginx (porta 8080, em vez de 3333):
+   ```bash
+   stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired --forward-to localhost:8080/api/webhooks/stripe
+   ```
+
+| Endereço                   | O que é                                             |
+| -------------------------- | --------------------------------------------------- |
+| http://localhost:8080      | Aplicação                                           |
+| http://localhost:8080/docs | Documentação da API (Swagger)                       |
+| http://localhost:8125      | Mailpit (usuário e senha de `MAILPIT_UI_AUTH`)      |
+| http://localhost:9100      | MinIO (arquivos; o navegador acessa direto)         |
+
+Para desligar: `docker compose -f compose.prod.yml --env-file .env.prod down`. Com `-v`, os dados também são apagados.
+
+A seed só roda com `NODE_ENV=production` porque o serviço `seed` liga `ALLOW_DEMO_SEED=true`. Nunca defina essa variável na API.
 
 ## Estrutura
 

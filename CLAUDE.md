@@ -9,6 +9,7 @@ FABRIX is an academic, demonstrative marketplace for 3D-printable digital models
 **All user-facing text — UI copy, API error messages, e-mails — is Brazilian Portuguese.** Code comments are also written in Portuguese; keep both conventions.
 
 Monorepo with two independent packages (no root `package.json`):
+
 - `backend/` — Express 5 + TypeScript + Sequelize (PostgreSQL), Socket.IO, Stripe, S3-compatible storage (MinIO locally), Nodemailer.
 - `frontend/` — Vite + React 19 + TypeScript + Tailwind CSS v4 + react-router + Axios + socket.io-client + lucide-react.
 
@@ -17,12 +18,15 @@ The visual source of truth is the Figma file "Projeto-Final" (fileKey `uSF75XwVU
 ## Commands
 
 Full stack from the repo root:
+
 ```bash
 docker compose up --build
 ```
+
 Services: `api` (port `API_PORT`, default 3333; runs `npm run dev:docker` — nodemon + tsx — with `./backend` bind-mounted), `web` (Vite dev server on 5173, `./frontend` bind-mounted, proxies to `http://api:3333`), `db` (Postgres on `POSTGRES_PORT`), `minio` (9000, console 9001), `mailpit` (SMTP 1025, inbox UI at http://localhost:8025 — every e-mail sent in dev lands there). Nodemon does not watch the root `.env`: restart the container (`docker compose restart api`) after changing it.
 
 Backend (run from `backend/`):
+
 ```bash
 npm run dev               # tsx watch src/server.ts (needs DB reachable at DB_HOST:DB_PORT)
 npm run build             # tsc -> dist/
@@ -30,11 +34,12 @@ npm start                 # node dist/server.js
 npm run typecheck         # tsc --noEmit
 npm run lint              # oxlint src (no ESLint in the backend: typescript-eslint does not support its TS version)
 npm run db:migrate        # also: db:migrate:status, db:migrate:undo, db:seed, db:seed:undo
+npm run seed:demo         # demo data (accounts, models, orders, community, back office); runs once
 ```
 
 Frontend (run from `frontend/`): `npm run dev`, `npm run build` (`tsc -b && vite build` — also the frontend typecheck), `npm run lint` (ESLint).
 
-Production: `docker compose -f compose.prod.yml up -d --build` builds the `production` stages (backend compiled and non-root with healthcheck; frontend built and served by nginx with `frontend/nginx.conf`). Run migrations with `docker compose -f compose.prod.yml --profile tools run --rm migrate`.
+Production / demo server: `compose.prod.yml` (Compose project `fabrix-prod`, so it never touches the dev containers) always runs with `--env-file .env.prod` (gitignored; variables listed in the README). It builds the `production` stages (backend compiled, non-root, with healthcheck; frontend built and served by nginx with `frontend/nginx.conf`, which proxies `/api`, `/socket.io` with WebSocket upgrade, `/docs`, `/openapi.json` and `/health` to the API and serves `index.html` with `no-cache`). Only `web`, `minio` (browsers download files directly) and `mailpit` (UI behind `MAILPIT_UI_AUTH`) publish ports; API and Postgres stay on the internal network, so `TRUST_PROXY_HOPS` counts nginx plus any proxy in front of it. One-off tools: `--profile tools run --rm migrate` and `--profile tools run --rm seed`; the seed service extends `api` and sets `ALLOW_DEMO_SEED=true`, the only way the demo seed runs with `NODE_ENV=production`.
 
 **No CI and no automated tests, by decision of the project owner** — do not propose adding them. Verify changes with typecheck/lint/build plus manual checks in the browser, Swagger and Mailpit. `compose.test.yml` only provides a throwaway Postgres (port 55432, db/user/password `fabrix_integration`/`fabrix_test`/`fabrix_test`), useful for trying migrations or destructive scenarios against a disposable copy.
 
@@ -71,18 +76,22 @@ Naming quirk: the order-items model/file is spelled `OrdemItem` (`models/OrdemIt
 ## Frontend architecture
 
 - `src/app/router.tsx` declares every route. Public pages hang off `MainLayout`; `RequireAuth`, `RequireSeller` and `RequireAdmin` guard the private branches; `AccountLayout`, `SellerLayout` and `AdminLayout` wrap `SidebarLayout`, which renders the breadcrumb from each route's `handle.crumbs`. Checkout uses `CheckoutLayout`.
+- **Code splitting and errors**: every page except `HomePage`, `NotFoundPage` and `ErrorPage` is loaded with the `page(() => import("../pages/X"))` helper, which uses the **function form** of the route `lazy` (the object form `lazy: { Component }` does not route a failed download to `errorElement`). `hydrateFallbackElement: <MainLayout />` / `<CheckoutLayout />` keeps header and footer on screen during the first load. A pathless route inside each layout carries `errorElement: <ErrorPage />`, so a crash keeps the header; `ErrorPage` detects a stale build (failed dynamic import after a deploy) and offers a reload.
+- **Page titles**: `useRouteTitle()` (called by `MainLayout` and `CheckoutLayout`) sets `document.title` from the matched route's `handle.title`, or the last breadcrumb label. Routes whose title depends on data set `handle: { dynamicTitle: true }` and the page calls `usePageTitle(...)` itself; exactly one of the two writes the title. A new route needs a `title` (or crumbs) in its `handle`.
 - **Page roots**: pages inside a sidebar layout return a fragment (`<>`); every page **outside** it (public routes and direct children of `RequireAuth`) renders `<Container className="flex flex-col gap-7 pt-9 pb-16">` as root — including its loading and error returns — plus its own `<Breadcrumb>`.
 - **Data access**: `src/services/*` wrap the Axios instance from `lib/api.ts` (base `/api`, unwraps `{ data }`, bearer token from `lib/tokenStorage.ts`, single-flight refresh on 401) and return types from `src/types/*`. Show errors with `getErrorMessage(err, fallback)`.
 - **Loading data in components**: `hooks/useResource(loader, arg, errorMessage)` → `{ data, loading, error, refresh }` (loaders are module-level functions receiving `(arg, signal)`); `usePagedResource` for paged lists. Filters, tabs and page numbers live in the URL (`useSearchParams`, Portuguese param names like `pagina`, `status`, `q`). Keep render pure: no `Date.now()` in render — use `hooks/useNow` or a `now` loaded together with the data.
 - **Real time**: `lib/realtime.ts` exposes the socket singleton and the `useRealtime`/`useSocketEvent`/`useReconnect` hooks; Vite proxies both `/api` and `/socket.io` (`ws: true`).
-- **Shared UI** in `src/components/ui` (Button, Badge, TextField, TextArea, Checkbox, FileField, SearchField, Notice, Pagination, Breadcrumb, Container, InfoField, Logo) and `components/admin/StatCard` — reuse them before writing new markup. Feature components live in `src/components/<feature>`.
+- **Shared UI** in `src/components/ui` (Button, Badge, TextField, TextArea, Checkbox, FileField, SearchField, Notice, Pagination, Breadcrumb, Container, InfoField, Logo, Avatar, Dialog, ConfirmDialog, PageMessage, Skeleton, LoadingState, TableSkeleton, CardListSkeleton) and `components/admin/StatCard` — reuse them before writing new markup. Feature components live in `src/components/<feature>`.
+- **Dialogs and confirmations**: use `ui/Dialog` (native `<dialog>`, controlled by an `open` prop, animated open/close) instead of hand-written modals, and `useConfirm()` from `contexts/ConfirmContext` (a Promise-based `ConfirmDialog`, provided in `main.tsx`) instead of `window.confirm`. Loading states use the skeleton components wrapped in `LoadingState` (`role="status"`), not plain "Carregando...".
 - **Domain labels and pure helpers** live in `src/lib` (status labels/tones, formatters in `format.ts`, static content such as `helpContent.ts` and `legalContent.ts`). Lists that mirror backend enums (audit actions, statuses) must be kept in sync by hand.
-- **Design tokens** are defined in `src/index.css` (`@theme`): `navy`, `action`, `blue-soft`, `ink`, `ink-muted`, `page`, `card`, `line`, `success(-soft)`, `warning(-soft)` and the `*-on-dark` variants. Errors and warnings use the yellow `warning` tokens, not red. Native `<dialog>` with `showModal()` needs `m-auto` because of the Tailwind preflight.
-- The UI is desktop-first (1440px Figma frames); responsiveness is only partial.
+- **Design tokens** are defined in `src/index.css` (`@theme`): `navy`, `action`, `blue-soft`, `ink`, `ink-muted`, `page`, `card`, `line`, `success(-soft)`, `warning(-soft)` and the `*-on-dark` variants. Errors and warnings use the yellow `warning` tokens, not red. Native `<dialog>` with `showModal()` needs `m-auto` because of the Tailwind preflight (except the left-anchored `MobileMenu`).
+- **Motion** is CSS only, no library: `--ease-out-soft` and `animate-pop`/`animate-bump`/`animate-fade-up`/`animate-shimmer` in `@theme`; the `skeleton` and `reveal` (scroll-driven, inside `@supports`) utilities; base color transitions on interactive elements; `[role=status]`/`[role=alert]` fade in; animated `<details>`. Page changes use View Transitions (`viewTransition` on the main `Link`/`NavLink`/`navigate` calls); header and side menu have their own `view-transition-name` so they stay still. A global `prefers-reduced-motion` rule disables all of it; new animations must not bypass it.
+- **Responsiveness**: the Figma layout (1440px frames) applies from `lg` (1024px) up; below that, layouts stack and grids drop to 2 or 1 columns. Fixed Figma widths for side-by-side blocks only apply at `xl`, with a fluid width at `lg`. `Container` gutters are `px-4 sm:px-8 lg:px-20`. Under `lg` the header collapses into `MobileMenu` (left drawer with the category and shortcut bars). Mobile is covered on the public/demo path (Home, catalog, product, cart, login/register, legal pages); account, seller, admin and checkout areas remain desktop-only. Check new public pages at 320/375/768/1024px for horizontal overflow.
 
 ## Code style
 
 - Components, hooks and helpers are **arrow functions with `export default` at the end of the file** — never `export default function`. Backend controllers use arrow-function properties.
 - Form handlers type the event as `SubmitEvent<HTMLFormElement>` (imported from `react`), not `FormEvent`.
-- Follow the surrounding code's density of comments (short, in Portuguese, explaining *why*).
+- Follow the surrounding code's density of comments (short, in Portuguese, explaining _why_).
 - Files use CRLF line endings (`core.autocrlf=true`); preserve them when editing.
