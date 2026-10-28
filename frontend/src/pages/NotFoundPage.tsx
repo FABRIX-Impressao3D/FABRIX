@@ -1,15 +1,30 @@
-import { Link } from "react-router";
-import Container from "../components/ui/Container";
+import { SearchX } from "lucide-react";
+import { useNavigate } from "react-router";
+import Button from "../components/ui/Button";
+import PageMessage from "../components/ui/PageMessage";
 
 const NotFoundPage = () => {
+  const navigate = useNavigate();
+
   return (
-    <Container className="py-12">
-      <h1 className="text-4xl font-bold text-navy">Página não encontrada</h1>
-      <p className="mt-2 text-ink-muted">
-        O endereço que você acessou não existe.
-      </p>
-      <Link to="/">Voltar para o início</Link>
-    </Container>
+    <PageMessage
+      icon={SearchX}
+      title="Página não encontrada"
+      description="O endereço que você acessou não existe ou foi removido."
+      actions={
+        <>
+          <Button onClick={() => navigate("/", { viewTransition: true })}>
+            Voltar para o início
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => navigate("/catalogo", { viewTransition: true })}
+          >
+            Ver catálogo
+          </Button>
+        </>
+      }
+    />
   );
 };
 
