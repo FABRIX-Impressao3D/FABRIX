@@ -1,26 +1,31 @@
-# Exemplo de implantação em produção (API + Postgres).
+# Implantação da demonstração (web + API + Postgres + MinIO + Mailpit).
 #
-#   docker compose -f compose.prod.yml up -d --build
-#   docker compose -f compose.prod.yml --profile tools run --rm migrate
+#   docker compose -f compose.prod.yml --env-file .env.prod up -d --build
+#   docker compose -f compose.prod.yml --env-file .env.prod --profile tools run --rm migrate
+#   docker compose -f compose.prod.yml --env-file .env.prod --profile tools run --rm migrate npm run db:seed
+#   docker compose -f compose.prod.yml --env-file .env.prod --profile tools run --rm seed
 #
 # Diferenças em relação ao compose.yml (desenvolvimento):
 #   - imagem "production": código compilado, sem root, com healthcheck;
 #   - sem volume de código e sem recarga automática;
-#   - armazenamento em um S3 real (S3_*), sem MinIO;
-#   - banco sem porta publicada no host;
+#   - só o web (nginx) é publicado; API e banco ficam na rede interna;
+#   - MinIO e Mailpit com credenciais próprias (para usar S3/R2 ou um SMTP
+#     de verdade, remova o serviço e aponte S3_ENDPOINT/SMTP_HOST para ele);
 #   - segredos obrigatórios: o compose falha se faltarem.
+
+# Projeto separado do de desenvolvimento: containers, rede e volumes próprios.
+name: fabrix-prod
+
 services:
   api:
     build:
       context: ./backend
       dockerfile: Dockerfile
       target: production
-    container_name: fabrix_api
     init: true
     restart: unless-stopped
     stop_grace_period: 20s
-    ports:
-      - "${API_PORT:-3333}:3333"
+    # Sem porta no host: só o nginx do web fala com a API.
     environment:
       NODE_ENV: production
       PORT: 3333
@@ -69,6 +74,7 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:?defina MAIL_FROM}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:?defina SUPPORT_EMAIL}
       PASSWORD_RESET_TTL_MINUTES: ${PASSWORD_RESET_TTL_MINUTES:-30}
       PASSWORD_FORGOT_RATE_LIMIT: ${PASSWORD_FORGOT_RATE_LIMIT:-5}
       PASSWORD_FORGOT_RATE_WINDOW_MINUTES: ${PASSWORD_FORGOT_RATE_WINDOW_MINUTES:-60}
@@ -81,8 +87,28 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      minio:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
 
-  # Roda as migrations e sai. Perfil "tools": não sobe junto com a API.
+  # Carrega a demonstração (contas, modelos, pedidos...) e sai. Só roda uma
+  # vez: se as contas já existirem, não faz nada.
+  seed:
+    profiles: ["tools"]
+    extends:
+      service: api
+    restart: "no"
+    command: ["node", "dist/scripts/seedDemo.js"]
+    environment:
+      ALLOW_DEMO_SEED: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  # Roda as migrations
   migrate:
     profiles: ["tools"]
     build:
@@ -103,7 +129,6 @@ services:
 
   db:
     image: postgres:16-alpine
-    container_name: fabrix-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB}
@@ -116,17 +141,48 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Arquivos dos modelos e imagens. A porta é publicada porque o navegador
+  # baixa direto daqui (links assinados e pasta pública).
+  minio:
+    image: derklaro/minio:RELEASE.2025-10-15T17-29-55Z
+    restart: unless-stopped
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:?defina S3_ACCESS_KEY_ID}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:?defina S3_SECRET_ACCESS_KEY}
+    ports:
+      - "${MINIO_PORT:-9100}:9000"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/127.0.0.1/9000"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Caixa de e-mails da demonstração: nada sai para a internet. A interface
+  # pede usuário e senha (MAILPIT_UI_AUTH no formato usuario:senha).
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    environment:
+      MP_UI_AUTH: ${MAILPIT_UI_AUTH:?defina MAILPIT_UI_AUTH}
+    ports:
+      - "${MAILPIT_PORT:-8125}:8025"
+
   web:
     build:
       context: ./frontend
       dockerfile: Dockerfile
       target: production
-    container_name: fabrix_web
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-8080}:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
   postgres_data:
+  minio_data:

@@ -192,6 +192,8 @@ if (storageBucketName === storagePublicBucketName) {
 export const env = {
   nodeEnv,
   isProduction: nodeEnv === "production",
+  // Só no servidor da demonstração: libera a seed com NODE_ENV=production.
+  allowDemoSeed: getBoolean("ALLOW_DEMO_SEED", false),
   port: getPort("PORT", getPort("API_PORT", 3333)),
   jwtSecret,
   trustProxyHops: getTrustProxyHops(),

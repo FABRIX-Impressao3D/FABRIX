@@ -204,8 +204,10 @@ const seedModels = async (
 };
 
 const main = async () => {
-  if (env.isProduction) {
-    throw new Error("A seed de demonstração não roda em produção.");
+  if (env.isProduction && !env.allowDemoSeed) {
+    throw new Error(
+      "A seed de demonstração não roda em produção. No servidor da demonstração, use ALLOW_DEMO_SEED=true.",
+    );
   }
 
   await sequelize.authenticate();
