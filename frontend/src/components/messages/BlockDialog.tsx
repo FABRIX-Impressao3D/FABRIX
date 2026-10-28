@@ -1,9 +1,11 @@
 import { Ban } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Button from "../ui/Button";
 import Checkbox from "../ui/Checkbox";
+import Dialog from "../ui/Dialog";
 
 type BlockDialogProps = {
+  open: boolean;
   name: string;
   busy: boolean;
   error: string | null;
@@ -11,30 +13,24 @@ type BlockDialogProps = {
   onCancel: () => void;
 };
 
-// <dialog> nativo: foco preso no modal e Esc para fechar.
 const BlockDialog = ({
+  open,
   name,
   busy,
   error,
   onConfirm,
   onCancel,
 }: BlockDialogProps) => {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const [alsoReport, setAlsoReport] = useState(false);
 
-  useEffect(() => {
-    dialogRef.current?.showModal();
-  }, []);
-
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="bloquear-titulo"
-      onCancel={(event) => {
-        event.preventDefault();
+    <Dialog
+      open={open}
+      labelledBy="bloquear-titulo"
+      className="max-w-120"
+      onClose={() => {
         if (!busy) onCancel();
       }}
-      className="m-auto w-full max-w-120 rounded-xl border border-line bg-card p-7 text-ink backdrop:bg-navy/50"
     >
       <div className="flex flex-col gap-4">
         <span className="flex size-11 items-center justify-center rounded-full bg-warning-soft text-warning">
@@ -70,7 +66,7 @@ const BlockDialog = ({
           </Button>
         </div>
       </div>
-    </dialog>
+    </Dialog>
   );
 };
 

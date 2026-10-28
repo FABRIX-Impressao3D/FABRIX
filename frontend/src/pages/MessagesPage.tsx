@@ -19,6 +19,7 @@ import {
   unblockUser,
 } from "../services/messageService";
 import type { MessageCreatedEvent } from "../types/message";
+import { useConfirm } from "../contexts/ConfirmContext";
 
 const loadDetail = (id: string | null, signal: AbortSignal) =>
   id ? getConversation(id, signal) : Promise.resolve(null);
@@ -30,13 +31,24 @@ const MessagesPage = () => {
 
   useRealtime(true);
 
-  const { conversations, error: listError, reload, update } = useConversations();
-  const detail = useResource(loadDetail, id ?? null, "Conversa não encontrada.");
+  const {
+    conversations,
+    error: listError,
+    reload,
+    update,
+  } = useConversations();
+  const detail = useResource(
+    loadDetail,
+    id ?? null,
+    "Conversa não encontrada.",
+  );
 
   const [blocking, setBlocking] = useState(false);
   const [blockBusy, setBlockBusy] = useState(false);
   const [blockError, setBlockError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const confirm = useConfirm();
 
   // Sem conversa na URL, abre a mais recente.
   useEffect(() => {
@@ -87,13 +99,16 @@ const MessagesPage = () => {
     detail.refresh();
   });
 
-  const conversation = detail.data && detail.data.id === id ? detail.data : null;
+  const conversation =
+    detail.data && detail.data.id === id ? detail.data : null;
   const other = conversation?.otherParticipant;
   const name = participantName(other);
 
   const handleRead = () =>
     update((items) =>
-      items.map((item) => (item.id === id ? { ...item, unreadCount: 0 } : item)),
+      items.map((item) =>
+        item.id === id ? { ...item, unreadCount: 0 } : item,
+      ),
     );
 
   const openBlock = () => {
@@ -128,7 +143,13 @@ const MessagesPage = () => {
   };
 
   const handleUnblock = async () => {
-    if (!other || !window.confirm(`Desbloquear ${name}?`)) return;
+    if (!other) return;
+    const ok = await confirm({
+      title: `Desbloquear ${name}?`,
+      message: "Vocês voltam a poder trocar mensagens nesta conversa.",
+      confirmLabel: "Desbloquear",
+    });
+    if (!ok) return;
 
     setNotice(null);
     try {
@@ -175,7 +196,7 @@ const MessagesPage = () => {
         </p>
       )}
 
-      <div className="grid h-[760px] grid-cols-[320px_1fr_300px] items-stretch gap-6">
+      <div className="grid h-190 grid-cols-[320px_1fr_300px] items-stretch gap-6">
         <ConversationList
           conversations={conversations}
           activeId={id}
@@ -224,8 +245,9 @@ const MessagesPage = () => {
         </div>
       </div>
 
-      {blocking && conversation && (
+      {conversation && (
         <BlockDialog
+          open={blocking}
           name={name}
           busy={blockBusy}
           error={blockError}

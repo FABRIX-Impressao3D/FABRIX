@@ -15,6 +15,7 @@ import AddressFields from "../address/AddressFields";
 import Button from "../ui/Button";
 import Checkbox from "../ui/Checkbox";
 import TextField from "../ui/TextField";
+import { useConfirm } from "../../contexts/ConfirmContext";
 
 const toForm = (address: SavedAddress): ShippingAddress => ({
   recipient: address.recipient,
@@ -36,6 +37,8 @@ const AddressBook = () => {
   const [form, setForm] = useState<ShippingAddress>(EMPTY_ADDRESS);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  const confirm = useConfirm();
 
   const startNew = () => {
     setMessage(null);
@@ -185,8 +188,15 @@ const AddressBook = () => {
                   size="sm"
                   disabled={busy}
                   aria-label={`Excluir ${address.label || "endereço"}`}
-                  onClick={() => {
-                    if (!window.confirm("Excluir este endereço?")) return;
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: "Excluir este endereço?",
+                      message:
+                        "Ele deixa de aparecer nas próximas impressões. Pedidos já feitos não mudam.",
+                      confirmLabel: "Excluir endereço",
+                      danger: true,
+                    });
+                    if (!ok) return;
                     void run(
                       () => deleteAddress(address.id),
                       "Não foi possível excluir o endereço.",

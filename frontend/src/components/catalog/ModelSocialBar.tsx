@@ -171,7 +171,7 @@ const ModelSocialBar = ({
       )}
 
       {showComments && !onCommentsClick && (
-        <div className="border-t border-line pt-4">
+        <div className="animate-fade-up border-t border-line pt-4">
           <CommentsPanel
             modelId={model.id}
             sellerId={model.sellerId}

@@ -31,6 +31,7 @@ import type {
   TypingEvent,
 } from "../../types/message";
 import Button from "../ui/Button";
+import { useConfirm } from "../../contexts/ConfirmContext";
 
 const PAGE_SIZE = 30;
 // Sem digitar por este tempo, avisa que parou.
@@ -87,6 +88,8 @@ const ChatThread = ({
     hide?: ReturnType<typeof setTimeout>;
   }>({});
 
+  const confirm = useConfirm();
+
   const markRead = () => {
     markConversationRead(conversation.id)
       .then(onRead)
@@ -108,7 +111,9 @@ const ChatThread = ({
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
-        setError(getErrorMessage(err, "Não foi possível carregar as mensagens."));
+        setError(
+          getErrorMessage(err, "Não foi possível carregar as mensagens."),
+        );
       });
 
     return () => controller.abort();
@@ -118,7 +123,9 @@ const ChatThread = ({
   useEffect(() => {
     const watch = () =>
       socket.emit("conversation:watch", conversation.id, (ack: WatchAck) => {
-        setOnline(ack.ok && !conversation.isBlocked ? Boolean(ack.online) : null);
+        setOnline(
+          ack.ok && !conversation.isBlocked ? Boolean(ack.online) : null,
+        );
       });
 
     watch();
@@ -140,26 +147,32 @@ const ChatThread = ({
 
   useReconnect(() => setVersion((value) => value + 1));
 
-  useSocketEvent<MessageCreatedEvent>("conversation:message-created", (event) => {
-    if (event.conversationId !== conversation.id) return;
+  useSocketEvent<MessageCreatedEvent>(
+    "conversation:message-created",
+    (event) => {
+      if (event.conversationId !== conversation.id) return;
 
-    setMessages((current) =>
-      current ? appendUnique(current, event.message) : current,
-    );
+      setMessages((current) =>
+        current ? appendUnique(current, event.message) : current,
+      );
 
-    if (event.message.sender?.id !== currentUserId) {
-      setTyping(false);
-      if (document.visibilityState === "visible") markRead();
-    }
-  });
+      if (event.message.sender?.id !== currentUserId) {
+        setTyping(false);
+        if (document.visibilityState === "visible") markRead();
+      }
+    },
+  );
 
-  useSocketEvent<MessageDeletedEvent>("conversation:message-deleted", (event) => {
-    if (event.conversationId !== conversation.id) return;
-    setMessages(
-      (current) =>
-        current?.filter((message) => message.id !== event.messageId) ?? null,
-    );
-  });
+  useSocketEvent<MessageDeletedEvent>(
+    "conversation:message-deleted",
+    (event) => {
+      if (event.conversationId !== conversation.id) return;
+      setMessages(
+        (current) =>
+          current?.filter((message) => message.id !== event.messageId) ?? null,
+      );
+    },
+  );
 
   useSocketEvent<MessagesReadEvent>("conversation:messages-read", (event) => {
     if (
@@ -236,7 +249,9 @@ const ChatThread = ({
       setPage(page + 1);
       setTotalPages(result.pagination.totalPages);
     } catch (err) {
-      setError(getErrorMessage(err, "Não foi possível carregar as anteriores."));
+      setError(
+        getErrorMessage(err, "Não foi possível carregar as anteriores."),
+      );
     } finally {
       setLoadingOlder(false);
     }
@@ -303,7 +318,13 @@ const ChatThread = ({
   };
 
   const handleDelete = async (message: ChatMessage) => {
-    if (!window.confirm("Apagar esta mensagem para os dois?")) return;
+    const ok = await confirm({
+      title: "Apagar esta mensagem?",
+      message: "Ela some para você e para a outra pessoa.",
+      confirmLabel: "Apagar mensagem",
+      danger: true,
+    });
+    if (!ok) return;
 
     setError(null);
     try {
@@ -425,7 +446,7 @@ const ChatThread = ({
                   }`}
                 >
                   <p
-                    className={`rounded-xl px-4 py-3 text-sm break-words whitespace-pre-line ${
+                    className={`rounded-xl px-4 py-3 text-sm wrap-break-word whitespace-pre-line ${
                       mine
                         ? "bg-action text-white"
                         : "border border-line bg-card text-ink"

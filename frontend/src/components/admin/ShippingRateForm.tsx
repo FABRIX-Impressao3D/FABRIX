@@ -7,6 +7,7 @@ import type { ShippingRate } from "../../types/admin";
 import Button from "../ui/Button";
 import Checkbox from "../ui/Checkbox";
 import TextField from "../ui/TextField";
+import { useConfirm } from "../../contexts/ConfirmContext";
 
 type ShippingRateFormProps = {
   rate: ShippingRate;
@@ -24,6 +25,8 @@ const ShippingRateForm = ({
   const [active, setActive] = useState(rate.active);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const confirm = useConfirm();
 
   const name = REGION_INFO[rate.region].name;
 
@@ -59,9 +62,13 @@ const ShippingRateForm = ({
 
     if (
       changes.active === false &&
-      !window.confirm(
-        `Pausar o frete para a região ${name}? Novos pedidos de impressão com entrega lá ficam bloqueados.`,
-      )
+      !(await confirm({
+        title: `Pausar o frete para a região ${name}?`,
+        message:
+          "Novos pedidos de impressão com entrega lá ficam bloqueados até você reativar.",
+        confirmLabel: "Pausar frete",
+        danger: true,
+      }))
     ) {
       return;
     }

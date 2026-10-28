@@ -8,6 +8,7 @@ import { archiveModel, updateModelStatus } from "../../services/sellerService";
 import type { ModelStatus, SellerModel } from "../../types/seller";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
+import { useConfirm } from "../../contexts/ConfirmContext";
 
 type SecondaryAction = {
   label: string;
@@ -48,12 +49,23 @@ const SellerModelRow = ({ model, onChanged }: SellerModelRowProps) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const confirm = useConfirm();
+
   const status = modelStatusInfo[model.status];
   const secondary = SECONDARY[model.status];
 
   const handleSecondary = async () => {
     if (!secondary) return;
-    if (secondary.confirm && !window.confirm(secondary.confirm)) return;
+    if (
+      secondary.confirm &&
+      !(await confirm({
+        title: secondary.confirm,
+        confirmLabel: secondary.label,
+        danger: true,
+      }))
+    ) {
+      return;
+    }
 
     setBusy(true);
     setError(null);

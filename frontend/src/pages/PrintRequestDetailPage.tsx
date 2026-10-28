@@ -21,6 +21,7 @@ import {
   createPrintCheckout,
 } from "../services/printService";
 import type { PrintRequestStatus } from "../types/print";
+import { useConfirm } from "../contexts/ConfirmContext";
 
 const TITLES: Record<PrintRequestStatus, string> = {
   requested: "Estamos analisando seu arquivo",
@@ -42,6 +43,8 @@ const PrintRequestDetailPage = () => {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
+  const confirm = useConfirm();
+
   const run = async (action: () => Promise<void>, fallback: string) => {
     setBusy(true);
     setMessage(null);
@@ -62,8 +65,16 @@ const PrintRequestDetailPage = () => {
       else refresh();
     }, "Não foi possível iniciar o pagamento.");
 
-  const handleCancel = () => {
-    if (!window.confirm("Cancelar esta solicitação de impressão?")) return;
+  const handleCancel = async () => {
+    const ok = await confirm({
+      title: "Cancelar esta solicitação de impressão?",
+      message:
+        "Ela é encerrada e não pode ser retomada. Você pode enviar outra quando quiser.",
+      confirmLabel: "Cancelar solicitação",
+      cancelLabel: "Voltar",
+      danger: true,
+    });
+    if (!ok) return;
     run(async () => {
       if (!request) return;
       await cancelPrintRequest(request.id);

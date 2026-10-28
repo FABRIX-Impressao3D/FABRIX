@@ -13,6 +13,7 @@ import Button from "../ui/Button";
 import Checkbox from "../ui/Checkbox";
 import TextArea from "../ui/TextArea";
 import TextField from "../ui/TextField";
+import { useConfirm } from "../../contexts/ConfirmContext";
 
 const cardClass = "rounded-xl border border-line bg-card p-6";
 
@@ -34,6 +35,8 @@ const PrintOperationPanel = ({
   const [cancelReason, setCancelReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const confirm = useConfirm();
 
   const run = async (
     action: () => Promise<void>,
@@ -77,16 +80,24 @@ const PrintOperationPanel = ({
     );
   };
 
-  const handleCancel = () => {
+  const handleCancel = async () => {
     if (!cancelReason.trim()) {
       setError("Informe o motivo do cancelamento: ele é enviado ao cliente.");
       return;
     }
-    const warning =
-      request.status === "paid"
-        ? "Cancelar e ESTORNAR o pagamento deste pedido?"
-        : "Cancelar este pedido?";
-    if (!window.confirm(warning)) return;
+    const paid = request.status === "paid";
+    const ok = await confirm({
+      title: paid
+        ? "Cancelar e estornar este pedido?"
+        : "Cancelar este pedido?",
+      message: paid
+        ? "O valor pago volta para o cliente pelo Stripe e o pedido não pode ser retomado."
+        : "O cliente é avisado com o motivo informado.",
+      confirmLabel: paid ? "Cancelar e estornar" : "Cancelar pedido",
+      cancelLabel: "Voltar",
+      danger: true,
+    });
+    if (!ok) return;
     run(
       () => adminCancelPrint(request.id, cancelReason.trim()),
       request.status === "paid"

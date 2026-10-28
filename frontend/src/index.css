@@ -135,6 +135,30 @@
       scroll-behavior          : auto !important;
     }
   }
+
+  /* Avisos (sucesso, erro, carregando) entram suaves ao aparecer. */
+  [role="status"],
+  [role="alert"] {
+    animation: var(--animate-fade-up);
+  }
+
+  /* Acordeão (<details>) abrindo e fechando com altura animada. Navegadores
+     sem ::details-content ignoram a regra e abrem na hora. */
+  :root {
+    interpolate-size: allow-keywords;
+  }
+
+  details::details-content {
+    block-size: 0;
+    overflow-y: clip;
+    transition:
+      block-size 250ms var(--ease-out-soft),
+      content-visibility 250ms allow-discrete;
+  }
+
+  details[open]::details-content {
+    block-size: auto;
+  }
 }
 
 /* Bloco de carregamento: degradê das cores de borda e de fundo passando. */

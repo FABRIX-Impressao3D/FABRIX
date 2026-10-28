@@ -12,6 +12,7 @@ import {
 import type { ModelComment } from "../../types/social";
 import Button from "../ui/Button";
 import TextArea from "../ui/TextArea";
+import { useConfirm } from "../../contexts/ConfirmContext";
 
 type CommentsPanelProps = {
   modelId: string;
@@ -39,6 +40,8 @@ const CommentsPanel = ({
   const [error, setError] = useState<string | null>(null);
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const confirm = useConfirm();
 
   const loggedIn = status === "authenticated";
   // Dono do modelo e admin podem ocultar comentários de outras pessoas.
@@ -108,11 +111,22 @@ const CommentsPanel = ({
     comment: ModelComment,
     mode: "delete" | "hide",
   ) => {
-    const question =
+    const ok = await confirm(
       mode === "delete"
-        ? "Excluir o seu comentário?"
-        : `Ocultar o comentário de ${comment.author.name}? A pessoa será avisada.`;
-    if (!window.confirm(question)) return;
+        ? {
+            title: "Excluir o seu comentário?",
+            message: "Ele some do post para todo mundo.",
+            confirmLabel: "Excluir comentário",
+            danger: true,
+          }
+        : {
+            title: `Ocultar o comentário de ${comment.author.name}?`,
+            message: "O comentário some do post e a pessoa é avisada.",
+            confirmLabel: "Ocultar comentário",
+            danger: true,
+          },
+    );
+    if (!ok) return;
 
     setError(null);
     try {
