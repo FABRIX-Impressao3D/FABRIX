@@ -13,6 +13,7 @@ import Notice from "../components/ui/Notice";
 import { useAuth } from "../contexts/AuthContext";
 import { useCart } from "../contexts/CartContext";
 import useModel from "../hooks/useModel";
+import usePageTitle from "../hooks/usePageTitle";
 import useRelatedModels from "../hooks/useRelatedModels";
 import { getErrorMessage } from "../lib/api";
 import { formatPrice } from "../lib/format";
@@ -36,6 +37,7 @@ const ProductPage = () => {
   const { cart, addItem } = useCart();
   const { model, loading, error } = useModel(id);
   const related = useRelatedModels(model);
+  usePageTitle(model?.title ?? "Produto");
 
   const [tab, setTab] = useState<Tab>("description");
   const [creator, setCreator] = useState<Creator | null>(null);

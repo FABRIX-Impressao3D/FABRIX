@@ -17,6 +17,7 @@ import { getModel } from "../services/catalogService";
 import { getFollowState } from "../services/creatorService";
 import type { FollowState } from "../types/creator";
 import Container from "../components/ui/Container";
+import usePageTitle from "../hooks/usePageTitle";
 
 const cardClass = "rounded-xl border border-line bg-card p-6";
 
@@ -39,6 +40,7 @@ const ModelPostPage = () => {
     { id, auth: status },
     "Não foi possível carregar o modelo.",
   );
+  usePageTitle(model?.title ?? "Comunidade");
   const follow = useResource(
     loadFollow,
     status === "authenticated" && model ? model.sellerId : null,

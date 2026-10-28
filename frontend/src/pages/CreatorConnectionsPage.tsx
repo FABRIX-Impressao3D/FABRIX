@@ -7,6 +7,7 @@ import useResource from "../hooks/useResource";
 import { getCreator } from "../services/creatorService";
 import type { ConnectionDirection } from "../types/creator";
 import Container from "../components/ui/Container";
+import usePageTitle from "../hooks/usePageTitle";
 
 const cardClass = "rounded-xl border border-line bg-card p-6";
 
@@ -21,6 +22,9 @@ const CreatorConnectionsContent = () => {
   const search = searchParams.get("busca") ?? "";
 
   const creator = useResource(loadCreator, id, "Criador não encontrado.");
+  usePageTitle(
+    creator.data ? `Conexões de ${creator.data.storeName}` : "Conexões",
+  );
   const [term, setTerm] = useState(search);
 
   const changeTab = (next: ConnectionDirection) => {

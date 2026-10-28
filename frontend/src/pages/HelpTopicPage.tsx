@@ -3,18 +3,16 @@ import { Link, useParams } from "react-router";
 import ContactForm from "../components/help/ContactForm";
 import Breadcrumb from "../components/ui/Breadcrumb";
 import Container from "../components/ui/Container";
-import {
-  FAQ,
-  HELP_CATEGORIES,
-  helpTopicPath,
-} from "../lib/helpContent";
+import { FAQ, HELP_CATEGORIES, helpTopicPath } from "../lib/helpContent";
 import NotFoundPage from "./NotFoundPage";
+import usePageTitle from "../hooks/usePageTitle";
 
 const cardClass = "rounded-xl border border-line bg-card p-6";
 
 const HelpTopicPage = () => {
   const { tema } = useParams();
   const topic = HELP_CATEGORIES.find((item) => item.value === tema);
+  usePageTitle(topic?.label ?? "Página não encontrada");
 
   if (!topic) return <NotFoundPage />;
 

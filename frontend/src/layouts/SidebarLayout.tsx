@@ -5,13 +5,18 @@ import Container from "../components/ui/Container";
 
 type Crumb = { label: string; to?: string };
 
-// Cada rota declara seu trecho do breadcrumb em `handle`.
-export type RouteHandle = { crumbs: (params: Params) => Crumb[] };
+// Cada rota declara em `handle` seu trecho do breadcrumb e o título da aba
+// (sem `title`, vale o último item do breadcrumb; ver useRouteTitle).
+export type RouteHandle = {
+  title?: string;
+  dynamicTitle?: boolean;
+  crumbs?: (params: Params) => Crumb[];
+};
 
 const SidebarLayout = ({ sidebar }: { sidebar: ReactNode }) => {
   const matches = useMatches() as UIMatch<unknown, RouteHandle | undefined>[];
   const crumbs = matches.flatMap(
-    (match) => match.handle?.crumbs(match.params) ?? [],
+    (match) => match.handle?.crumbs?.(match.params) ?? [],
   );
 
   return (

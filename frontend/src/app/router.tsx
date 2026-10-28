@@ -38,83 +38,124 @@ export const router = createBrowserRouter([
         errorElement: <ErrorPage />,
         children: [
           { index: true, element: <HomePage /> },
-          { path: "catalogo", ...page(() => import("../pages/CatalogPage")) },
+          {
+            path: "catalogo",
+            ...page(() => import("../pages/CatalogPage")),
+            handle: { title: "Catálogo" },
+          },
           {
             path: "comunidade",
             ...page(() => import("../pages/CommunityPage")),
+            handle: { title: "Comunidade" },
           },
-          { path: "ajuda", ...page(() => import("../pages/HelpPage")) },
+          {
+            path: "ajuda",
+            ...page(() => import("../pages/HelpPage")),
+            handle: { title: "Ajuda e contato" },
+          },
           {
             path: "ajuda/:tema",
             ...page(() => import("../pages/HelpTopicPage")),
+            handle: { dynamicTitle: true },
           },
           {
             path: "privacidade",
             ...page(() => import("../pages/PrivacyPage")),
+            handle: { title: "Política de privacidade" },
           },
-          { path: "termos", ...page(() => import("../pages/TermsPage")) },
+          {
+            path: "termos",
+            ...page(() => import("../pages/TermsPage")),
+            handle: { title: "Termos de uso" },
+          },
           {
             path: "comunidade/modelos/:id",
             ...page(() => import("../pages/ModelPostPage")),
+            handle: { dynamicTitle: true },
           },
           {
             path: "produto/:id",
             ...page(() => import("../pages/ProductPage")),
+            handle: { dynamicTitle: true },
           },
           {
             path: "criadores/:id",
             ...page(() => import("../pages/CreatorProfilePage")),
+            handle: { dynamicTitle: true },
           },
           {
             path: "criadores/:id/conexoes",
             ...page(() => import("../pages/CreatorConnectionsPage")),
+            handle: { dynamicTitle: true },
           },
-          { path: "login", ...page(() => import("../pages/LoginPage")) },
-          { path: "cadastro", ...page(() => import("../pages/RegisterPage")) },
+          {
+            path: "login",
+            ...page(() => import("../pages/LoginPage")),
+            handle: { title: "Entrar" },
+          },
+          {
+            path: "cadastro",
+            ...page(() => import("../pages/RegisterPage")),
+            handle: { title: "Criar conta" },
+          },
           {
             path: "recuperar-senha",
             ...page(() => import("../pages/ForgotPasswordPage")),
+            handle: { title: "Recuperar senha" },
           },
           {
             path: "redefinir-senha",
             ...page(() => import("../pages/ResetPasswordPage")),
+            handle: { title: "Redefinir senha" },
           },
           {
             path: "newsletter/confirmar",
             ...page(() => import("../pages/NewsletterConfirmPage")),
+            handle: { title: "Confirmação de inscrição" },
           },
           {
             path: "newsletter/cancelar",
             ...page(() => import("../pages/NewsletterUnsubscribePage")),
+            handle: { title: "Cancelar inscrição" },
           },
           {
             element: <RequireAuth />,
             children: [
-              { path: "carrinho", ...page(() => import("../pages/CartPage")) },
+              {
+                path: "carrinho",
+                ...page(() => import("../pages/CartPage")),
+                handle: { title: "Carrinho" },
+              },
               {
                 path: "vender",
                 ...page(() => import("../pages/SellerApplicationPage")),
+                handle: { title: "Venda na Fabrix" },
               },
               {
                 path: "imprimir",
                 ...page(() => import("../pages/PrintRequestPage")),
+                handle: { title: "Imprimir meu arquivo" },
               },
               {
                 path: "denunciar/:tipo/:id",
                 ...page(() => import("../pages/ReportContentPage")),
+                handle: { title: "Denunciar conteúdo" },
               },
               {
                 path: "denuncias/:id/enviada",
                 ...page(() => import("../pages/ReportSentPage")),
+                handle: { title: "Denúncia enviada" },
               },
               // Sem id abre a conversa mais recente.
               {
                 path: "mensagens/:id?",
                 ...page(() => import("../pages/MessagesPage")),
+                handle: { title: "Mensagens" },
               },
               {
                 path: "impressoes/:id/sucesso",
                 ...page(() => import("../pages/PrintSuccessPage")),
+                handle: { title: "Pagamento da impressão" },
               },
               { path: "pedidos/:id", element: <OrderRedirect /> },
               {
@@ -139,6 +180,7 @@ export const router = createBrowserRouter([
                     path: "conta/pedidos/:id",
                     ...page(() => import("../pages/OrderPage")),
                     handle: {
+                      title: "Detalhe do pedido",
                       crumbs: (params: Params) => [
                         { label: "Minha conta", to: "/conta" },
                         { label: "Meus pedidos", to: "/conta/pedidos" },
@@ -204,6 +246,7 @@ export const router = createBrowserRouter([
                     path: "impressoes/:id",
                     ...page(() => import("../pages/PrintRequestDetailPage")),
                     handle: {
+                      title: "Acompanhamento da impressão",
                       crumbs: () => [
                         { label: "Minha conta", to: "/conta" },
                         { label: "Minhas impressões", to: "/impressoes" },
@@ -250,6 +293,7 @@ export const router = createBrowserRouter([
                         path: "vendedor/modelos/:id/editar",
                         ...page(() => import("../pages/SellerModelFormPage")),
                         handle: {
+                          title: "Editar modelo",
                           crumbs: () => [
                             { label: "Painel do vendedor", to: "/vendedor" },
                             { label: "Meus modelos", to: "/vendedor/modelos" },
@@ -301,6 +345,7 @@ export const router = createBrowserRouter([
                         path: "admin",
                         ...page(() => import("../pages/AdminOverviewPage")),
                         handle: {
+                          title: "Administração",
                           crumbs: () => [
                             { label: "Administração", to: "/admin" },
                             { label: "Visão geral" },
@@ -323,6 +368,7 @@ export const router = createBrowserRouter([
                           () => import("../pages/AdminApplicationDetailPage"),
                         ),
                         handle: {
+                          title: "Solicitação de vendedor",
                           crumbs: () => [
                             { label: "Administração", to: "/admin" },
                             {
@@ -351,6 +397,7 @@ export const router = createBrowserRouter([
                           () => import("../pages/AdminPrintRequestDetailPage"),
                         ),
                         handle: {
+                          title: "Pedido de impressão",
                           crumbs: () => [
                             { label: "Administração", to: "/admin" },
                             {
@@ -375,6 +422,7 @@ export const router = createBrowserRouter([
                         path: "admin/denuncias/:id",
                         ...page(() => import("../pages/AdminReportDetailPage")),
                         handle: {
+                          title: "Análise de denúncia",
                           crumbs: () => [
                             { label: "Administração", to: "/admin" },
                             { label: "Denúncias", to: "/admin/denuncias" },
@@ -396,6 +444,7 @@ export const router = createBrowserRouter([
                         path: "admin/usuarios/:id",
                         ...page(() => import("../pages/AdminUserDetailPage")),
                         handle: {
+                          title: "Detalhe do usuário",
                           crumbs: () => [
                             { label: "Administração", to: "/admin" },
                             { label: "Usuários", to: "/admin/usuarios" },
@@ -419,6 +468,7 @@ export const router = createBrowserRouter([
                           () => import("../pages/AdminSupportDetailPage"),
                         ),
                         handle: {
+                          title: "Chamado de suporte",
                           crumbs: () => [
                             { label: "Administração", to: "/admin" },
                             { label: "Suporte", to: "/admin/suporte" },
@@ -440,6 +490,7 @@ export const router = createBrowserRouter([
                         path: "admin/modelos/:id",
                         ...page(() => import("../pages/AdminModelReviewPage")),
                         handle: {
+                          title: "Análise de modelo",
                           crumbs: () => [
                             { label: "Administração", to: "/admin" },
                             {
@@ -509,7 +560,11 @@ export const router = createBrowserRouter([
               },
             ],
           },
-          { path: "*", element: <NotFoundPage /> },
+          {
+            path: "*",
+            element: <NotFoundPage />,
+            handle: { title: "Página não encontrada" },
+          },
         ],
       },
     ],
@@ -523,10 +578,15 @@ export const router = createBrowserRouter([
         element: <RequireAuth />,
         errorElement: <ErrorPage />,
         children: [
-          { path: "checkout", ...page(() => import("../pages/CheckoutPage")) },
+          {
+            path: "checkout",
+            ...page(() => import("../pages/CheckoutPage")),
+            handle: { title: "Finalizar compra" },
+          },
           {
             path: "pedidos/:id/sucesso",
             ...page(() => import("../pages/OrderSuccessPage")),
+            handle: { title: "Confirmação do pedido" },
           },
         ],
       },

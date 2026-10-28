@@ -18,6 +18,7 @@ import MessageCreatorButton from "../components/messages/MessageCreatorButton";
 import FollowButton from "../components/social/FollowButton";
 import LoadingState from "../components/ui/LoadingState";
 import ModelPostSkeleton from "../components/catalog/ModelPostSkeleton";
+import usePageTitle from "../hooks/usePageTitle";
 
 const PAGE_SIZE = 10;
 
@@ -62,6 +63,7 @@ const CreatorProfileContent = ({ id }: { id: string }) => {
   const page = Math.max(1, Number(searchParams.get("pagina")) || 1);
 
   const creator = useResource(loadCreator, id, "Criador não encontrado.");
+  usePageTitle(creator.data?.storeName ?? "Criador");
   const models = useResource(
     loadModels,
     { id, page },
@@ -198,7 +200,10 @@ const CreatorProfileContent = ({ id }: { id: string }) => {
             <p className="text-[13px] text-ink-muted">
               Este é o seu perfil público: é assim que os compradores veem a sua
               loja.{" "}
-              <Link to="/vendedor/vitrine" className="font-semibold text-action">
+              <Link
+                to="/vendedor/vitrine"
+                className="font-semibold text-action"
+              >
                 Editar vitrine
               </Link>
             </p>
