@@ -1,0 +1,18 @@
+# HTTPS automático (Let's Encrypt) na frente da demonstração. SITE_DOMAIN vem
+# do .env.prod do servidor (ex.: fabrix-ifc.duckdns.org).
+
+# Site: o nginx do web entrega o frontend e repassa API, Socket.IO e /docs.
+{$SITE_DOMAIN} {
+	reverse_proxy web:80
+}
+
+# Arquivos (MinIO). O Host original segue junto, por isso os links assinados
+# pela API com S3_PUBLIC_ENDPOINT continuam válidos.
+arquivos.{$SITE_DOMAIN} {
+	reverse_proxy minio:9000
+}
+
+# Caixa de e-mails da demonstração (a senha é a do MAILPIT_UI_AUTH).
+mail.{$SITE_DOMAIN} {
+	reverse_proxy mailpit:8025
+}

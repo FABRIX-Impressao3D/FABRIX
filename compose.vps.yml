@@ -1,0 +1,36 @@
+# Complemento do compose.prod.yml, usado só no servidor da demonstração:
+# o Caddy recebe a internet (80/443, HTTPS automático) e repassa para os
+# serviços; web, MinIO e Mailpit deixam de publicar portas no host.
+#
+#   docker compose -f compose.prod.yml -f compose.vps.yml --env-file .env.prod up -d
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?defina SITE_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificados emitidos: não apague (o Let's Encrypt limita reemissões).
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - minio
+      - mailpit
+
+  web:
+    ports: !reset []
+
+  minio:
+    ports: !reset []
+
+  mailpit:
+    ports: !reset []
+
+volumes:
+  caddy_data:
+  caddy_config:
