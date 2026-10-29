@@ -138,6 +138,60 @@ Para desligar: `docker compose -f compose.prod.yml --env-file .env.prod down`. C
 
 A seed só roda com `NODE_ENV=production` porque o serviço `seed` liga `ALLOW_DEMO_SEED=true`. Nunca defina essa variável na API.
 
+## Servidor da demonstração
+
+A demonstração roda numa VM Ubuntu 24.04 (Azure for Students, Brazil South) com Docker, em **https://fabrix-ifc.duckdns.org**. No servidor, o `compose.vps.yml` complementa o `compose.prod.yml`: o **Caddy** recebe a internet nas portas 80 e 443, emite os certificados HTTPS sozinho (Let's Encrypt) e repassa para os serviços, que deixam de publicar portas.
+
+| Endereço                                  | Vai para                                       |
+| ----------------------------------------- | ---------------------------------------------- |
+| `https://fabrix-ifc.duckdns.org`          | Site (nginx do `web` → API, Socket.IO e Swagger) |
+| `https://arquivos.fabrix-ifc.duckdns.org` | MinIO (imagens e downloads)                    |
+| `https://mail.fabrix-ifc.duckdns.org`     | Mailpit (usuário e senha de `MAILPIT_UI_AUTH`) |
+
+O domínio vem do DuckDNS e aponta para o IP fixo da VM; os subdomínios `arquivos.` e `mail.` funcionam sem cadastro extra. O nome não fica nos arquivos: vem de `SITE_DOMAIN` no `.env.prod`.
+
+O `.env.prod` do servidor tem segredos próprios e difere do local em:
+
+| Variável                              | No servidor                                        |
+| ------------------------------------- | -------------------------------------------------- |
+| `SITE_DOMAIN`                         | `fabrix-ifc.duckdns.org`                           |
+| `FRONTEND_URL`, `CORS_ORIGINS`        | `https://fabrix-ifc.duckdns.org`                   |
+| `S3_PUBLIC_ENDPOINT`                  | `https://arquivos.fabrix-ifc.duckdns.org`          |
+| `TRUST_PROXY_HOPS`                    | `2` (Caddy + nginx)                                |
+| `STRIPE_SECRET_KEY`                   | Chave restrita própria do servidor (`rk_test_…`)   |
+| `STRIPE_WEBHOOK_SECRET`               | Segredo do endpoint cadastrado no painel do Stripe |
+
+No servidor, o atalho `dc` (no `~/.bashrc`) equivale a `docker compose -f compose.prod.yml -f compose.vps.yml --env-file .env.prod`.
+
+**Atualizar depois de um push:**
+
+```bash
+git pull
+dc build
+dc --profile tools run --rm migrate
+dc up -d
+```
+
+**Recomeçar a demonstração** (apaga banco e arquivos, mantém os certificados). Nunca use `dc down -v` no servidor: ele apagaria também o `caddy_data`, e o Let's Encrypt limita reemissões.
+
+```bash
+dc down
+docker volume rm fabrix-prod_postgres_data fabrix-prod_minio_data
+dc --profile tools run --rm migrate
+dc --profile tools run --rm seed
+dc up -d
+```
+
+As datas da demonstração são relativas ao dia em que a seed roda: recarregue perto da apresentação.
+
+**Backup do banco:**
+
+```bash
+dc exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' | gzip > ~/backup-$(date +%F).sql.gz
+```
+
+**Stripe:** o webhook está cadastrado no painel (modo de teste) para `https://fabrix-ifc.duckdns.org/api/webhooks/stripe`, com os mesmos quatro eventos do `stripe listen`. Como o PC e o servidor usam a mesma conta de teste, cada ambiente recebe também os eventos do outro; a API registra `checkout_order_not_found` e responde 200 — pode ignorar.
+
 ## Estrutura
 
 ```
