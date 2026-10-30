@@ -98,7 +98,18 @@ const SellerModelRow = ({ model, onChanged }: SellerModelRowProps) => {
           </div>
           <div className="min-w-0">
             <p className="truncate text-[15px] font-semibold text-ink">
-              {model.title}
+              {/* Só publicados têm página pública: os demais dariam 404. */}
+              {model.status === "published" ? (
+                <Link
+                  to={`/produto/${model.id}`}
+                  viewTransition
+                  className="block truncate hover:text-action hover:underline"
+                >
+                  {model.title}
+                </Link>
+              ) : (
+                model.title
+              )}
             </p>
             <p className="text-xs text-ink-muted">
               {model.categories[0]?.name ?? "Sem categoria"} • modelo digital
