@@ -111,3 +111,12 @@ export const supportRequestLimiter = createLimiter({
   limit: 5,
   message: "Muitas mensagens em pouco tempo. Tente novamente mais tarde.",
 });
+
+// Cada visualização gera um link do arquivo: segura quem tenta baixar o
+// catálogo inteiro pela prévia. Vem depois do authenticateOptional.
+export const previewLimiter = createLimiter({
+  windowMs: 15 * MINUTE,
+  limit: 60,
+  message:
+    "Muitas visualizações em 3D em pouco tempo. Tente novamente em alguns minutos.",
+});

@@ -2,7 +2,7 @@
 
 > Marketplace de modelos 3D para impressão: descubra, compre, imprima e venda.
 
-A **FABRIX** aproxima criadores de modelos 3D e quem imprime. O catálogo vende arquivos digitais, a própria plataforma oferece impressão sob cotação, os criadores têm loja, vendas e repasses via Pix, e a comunidade tem posts, comentários, seguidores, mensagens e denúncias. Uma área administrativa cuida da moderação, das filas e da operação.
+A **FABRIX** aproxima criadores de modelos 3D e quem imprime. O catálogo vende arquivos digitais (com visualizador 3D na página do produto), a própria plataforma oferece impressão sob cotação, os criadores têm loja, vendas e repasses via Pix, e a comunidade tem posts, comentários, seguidores, mensagens e denúncias. Uma área administrativa cuida da moderação, das filas e da operação.
 
 > Projeto acadêmico demonstrativo: lojas, produtos, pedidos e valores são fictícios, e os pagamentos rodam em modo de teste.
 
@@ -10,7 +10,7 @@ A **FABRIX** aproxima criadores de modelos 3D e quem imprime. O catálogo vende 
 
 | Parte    | Stack                                                                                                   |
 | -------- | ------------------------------------------------------------------------------------------------------- |
-| Frontend | React 19, Vite, TypeScript, Tailwind CSS v4, React Router, Axios, Socket.IO                             |
+| Frontend | React 19, Vite, TypeScript, Tailwind CSS v4, React Router, Axios, Socket.IO, three.js                   |
 | Backend  | Node.js, Express 5, TypeScript, Sequelize, PostgreSQL, Socket.IO                                        |
 | Serviços | Stripe (pagamentos de teste), MinIO (arquivos, compatível com S3), Mailpit (e-mails de desenvolvimento) |
 
@@ -191,6 +191,10 @@ dc exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' | gzip > ~/back
 ```
 
 **Stripe:** o webhook está cadastrado no painel (modo de teste) para `https://fabrix-ifc.duckdns.org/api/webhooks/stripe`, com os mesmos quatro eventos do `stripe listen`. Como o PC e o servidor usam a mesma conta de teste, cada ambiente recebe também os eventos do outro; a API registra `checkout_order_not_found` e responde 200 — pode ignorar.
+
+## Limitações conhecidas
+
+**Visualizador 3D:** para girar o modelo, o navegador precisa receber a geometria. Por isso o botão "Ver em 3D" carrega o próprio arquivo do modelo, por um link assinado que expira em 5 minutos. O link só sai para modelos publicados, em STL, OBJ ou 3MF, com até 50 MB, e o pedido tem limite por usuário ou IP. Mesmo assim, quem souber usar as ferramentas do navegador consegue copiar a malha sem comprar. Em produção real, a prévia seria uma versão simplificada gerada no servidor, com menos detalhe que o arquivo vendido.
 
 ## Estrutura
 

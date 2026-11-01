@@ -1,7 +1,11 @@
 import { Router } from "express";
 import { DigitalModelController } from "../controllers/digitalModelController";
 import { AuthMiddleware } from "../middlewares/authMiddleware";
-import { commentLimiter, reactionLimiter } from "../middlewares/rateLimiters";
+import {
+  commentLimiter,
+  previewLimiter,
+  reactionLimiter,
+} from "../middlewares/rateLimiters";
 import { PurchaseController } from "../controllers/purchaseController";
 import { ModelInteractionController } from "../controllers/modelInteractionController";
 import { ModelCommentController } from "../controllers/modelCommentController";
@@ -31,6 +35,13 @@ digitalModelRoutes.get(
   "/:id/download",
   authMiddleware.authenticate,
   purchaseController.getDownloadAuthorization,
+);
+// Pública: o visualizador 3D aparece para visitantes também.
+digitalModelRoutes.get(
+  "/:id/preview",
+  authMiddleware.authenticateOptional,
+  previewLimiter,
+  digitalModelController.getPreview,
 );
 digitalModelRoutes.get(
   "/:id/interactions",

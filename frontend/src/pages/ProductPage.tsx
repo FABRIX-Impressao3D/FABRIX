@@ -1,5 +1,12 @@
-import { Box, Info, ShoppingBag, Store } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  Box,
+  Image as ImageIcon,
+  Info,
+  Rotate3d,
+  ShoppingBag,
+  Store,
+} from "lucide-react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import FavoriteButton from "../components/catalog/FavoriteButton";
 import ProductCard from "../components/catalog/ProductCard";
@@ -21,6 +28,19 @@ import { getCreator } from "../services/catalogService";
 import type { Creator } from "../types/catalog";
 import LoadingState from "../components/ui/LoadingState";
 import Skeleton from "../components/ui/Skeleton";
+
+// O three.js pesa ~600 KB: só baixa quando a pessoa pede o 3D.
+const ModelViewer = lazy(() => import("../components/catalog/ModelViewer"));
+
+// Formatos que o visualizador abre (o .zip fica só com a imagem).
+const PREVIEW_FORMATS = new Set(["STL", "OBJ", "3MF"]);
+
+const viewButtonClass = (active: boolean) =>
+  `inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-[13px] font-semibold ${
+    active
+      ? "border-action bg-action text-white"
+      : "border-line bg-card text-navy hover:bg-page"
+  }`;
 
 type Tab = "description" | "creator";
 
@@ -46,6 +66,8 @@ const ProductPage = () => {
     text: string;
   } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Guarda o id: ao abrir outro produto, volta sozinho para a imagem.
+  const [viewerFor, setViewerFor] = useState<string | null>(null);
 
   const sellerId = model?.sellerId;
 
@@ -107,6 +129,8 @@ const ProductPage = () => {
   };
 
   const category = model?.categories[0];
+  const canPreview = PREVIEW_FORMATS.has(model?.fileFormat ?? "");
+  const show3d = canPreview && viewerFor === model?.id;
 
   const breadcrumb = [
     { label: "Início", to: "/" },
@@ -166,21 +190,63 @@ const ProductPage = () => {
               proporção do Figma (660×540) em qualquer largura. */}
           <div className="flex animate-fade-up flex-col gap-8 lg:flex-row lg:items-start lg:gap-12">
             <div className="flex w-full flex-col gap-4 lg:w-1/2 lg:shrink-0 xl:w-165">
-              <div className="flex aspect-660/540 items-center justify-center overflow-hidden rounded-xl bg-blue-soft">
-                {model.thumbnailUrl ? (
-                  <img
-                    src={model.thumbnailUrl}
-                    alt={model.title}
-                    className="size-full object-cover"
+              {canPreview && (
+                <div
+                  role="group"
+                  aria-label="Modo de visualização"
+                  className="flex flex-wrap gap-2"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={!show3d}
+                    onClick={() => setViewerFor(null)}
+                    className={viewButtonClass(!show3d)}
+                  >
+                    <ImageIcon size={16} aria-hidden />
+                    Imagem
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={show3d}
+                    onClick={() => setViewerFor(model.id)}
+                    className={viewButtonClass(show3d)}
+                  >
+                    <Rotate3d size={16} aria-hidden />
+                    Ver em 3D
+                  </button>
+                </div>
+              )}
+
+              {show3d ? (
+                <Suspense
+                  fallback={
+                    <Skeleton className="aspect-660/540 w-full rounded-xl" />
+                  }
+                >
+                  <ModelViewer
+                    key={model.id}
+                    modelId={model.id}
+                    title={model.title}
                   />
-                ) : (
-                  <Box size={96} className="text-action/40" aria-hidden />
-                )}
-              </div>
+                </Suspense>
+              ) : (
+                <div className="flex aspect-660/540 items-center justify-center overflow-hidden rounded-xl bg-blue-soft">
+                  {model.thumbnailUrl ? (
+                    <img
+                      src={model.thumbnailUrl}
+                      alt={model.title}
+                      className="size-full object-cover"
+                    />
+                  ) : (
+                    <Box size={96} className="text-action/40" aria-hidden />
+                  )}
+                </div>
+              )}
 
               <p className="text-xs text-ink-muted">
-                Prévia ilustrativa de uma possível impressão. A compra inclui
-                apenas o modelo digital.
+                {show3d
+                  ? "Este é o arquivo que você recebe na compra. Arraste para girar e use a roda do mouse ou dois dedos para aproximar."
+                  : "Prévia ilustrativa de uma possível impressão. A compra inclui apenas o modelo digital."}
               </p>
             </div>
 

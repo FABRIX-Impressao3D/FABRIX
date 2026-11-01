@@ -181,6 +181,14 @@ export class DigitalModelController extends BaseController<DigitalModel> {
     });
   };
 
+  public getPreview = async (req: Request, res: Response) => {
+    const id = this.getId(req);
+
+    const preview = await this.digitalModelService.getPreview(id);
+
+    return res.status(200).json({ data: preview });
+  };
+
   public getMine = async (req: AuthenticatedRequest, res: Response) => {
     const sellerId = this.getUserId(req);
 

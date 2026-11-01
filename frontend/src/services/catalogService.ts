@@ -3,6 +3,7 @@ import type {
     Category,
     Creator,
     DigitalModel,
+    ModelPreview,
     ModelsPage,
     ModelsQuery,
     Pagination,
@@ -49,6 +50,18 @@ export const getModel = async (
     {
       signal,
     },
+  );
+
+  return data.data;
+};
+
+export const getModelPreview = async (
+  id: string,
+  signal?: AbortSignal,
+): Promise<ModelPreview> => {
+  const { data } = await api.get<{ data: ModelPreview }>(
+    `/digital-models/${id}/preview`,
+    { signal },
   );
 
   return data.data;

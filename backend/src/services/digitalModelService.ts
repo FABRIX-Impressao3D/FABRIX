@@ -8,6 +8,23 @@ import { sequelize } from "../config/database";
 import { Op, Order, Transaction } from "sequelize";
 import { UploadService } from "./uploadService";
 import { storageProvider } from "../providers/StorageProvider/implementations/S3StorageProvider";
+import { Upload } from "../models/Upload";
+
+// Formatos que o visualizador do frontend sabe abrir (.zip fica de fora).
+const PREVIEW_FORMATS = ["stl", "obj", "3mf"] as const;
+type PreviewFormat = (typeof PREVIEW_FORMATS)[number];
+
+// Acima disso o navegador demora demais e o celular pode travar.
+const MAX_PREVIEW_BYTES = 50 * 1024 * 1024;
+
+export interface ModelPreview {
+  format: PreviewFormat;
+  sizeBytes: number | null;
+  url: string;
+}
+
+const isPreviewFormat = (value: string | undefined): value is PreviewFormat =>
+  PREVIEW_FORMATS.includes(value as PreviewFormat);
 
 interface CreateDigitalModelData {
   sellerId: string;
@@ -355,6 +372,37 @@ export class DigitalModelService extends BaseService<DigitalModel> {
     }
 
     return model;
+  }
+
+  // Link curto do próprio arquivo, só para publicados. Quem vê no navegador
+  // consegue copiar a geometria: limitação conhecida, registrada no README.
+  public async getPreview(id: string): Promise<ModelPreview> {
+    const model = await this.getPublishedById(id);
+    const format = model.fileKey.split(".").pop()?.toLowerCase();
+
+    if (!isPreviewFormat(format)) {
+      throw new AppError("Este modelo não tem visualização 3D.", 404);
+    }
+
+    const upload = await Upload.findOne({
+      where: { fileKey: model.fileKey },
+      attributes: ["sizeBytes"],
+    });
+    // BIGINT chega como string do Postgres.
+    const sizeBytes = upload ? Number(upload.sizeBytes) : null;
+
+    if (sizeBytes !== null && sizeBytes > MAX_PREVIEW_BYTES) {
+      throw new AppError(
+        "O arquivo é grande demais para a visualização 3D.",
+        422,
+      );
+    }
+
+    return {
+      format,
+      sizeBytes,
+      url: await storageProvider.getDownloadUrl(model.fileKey, 300),
+    };
   }
 
   public async getMine(sellerId: string): Promise<DigitalModel[]> {

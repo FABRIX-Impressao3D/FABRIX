@@ -32,6 +32,13 @@ export type DigitalModel = {
   favoritedByMe?: boolean;
 };
 
+// Link curto (5 min) do arquivo para o visualizador 3D.
+export type ModelPreview = {
+  format: "stl" | "obj" | "3mf";
+  sizeBytes: number | null;
+  url: string;
+};
+
 export type Pagination = {
   page: number;
   limit: number;

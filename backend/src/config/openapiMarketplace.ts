@@ -412,6 +412,18 @@ export const marketplaceSchemas = {
       },
     },
   },
+  ModelPreview: {
+    type: "object",
+    properties: {
+      format: { type: "string", enum: ["stl", "obj", "3mf"] },
+      sizeBytes: { type: "integer", nullable: true },
+      url: {
+        type: "string",
+        format: "uri",
+        description: "URL pré-assinada do arquivo que expira em 5 minutos.",
+      },
+    },
+  },
   PrintMaterial: {
     type: "string",
     enum: ["pla", "abs", "petg", "resin", "tpu"],
@@ -1151,6 +1163,21 @@ export const marketplacePaths = {
         401: unauthorized,
         403: { description: "Modelo não adquirido" },
         404: notFound("Modelo"),
+      },
+    },
+  },
+  "/api/digital-models/{id}/preview": {
+    get: {
+      tags: ["Catalog"],
+      summary: "Gera a URL do arquivo para a visualização 3D",
+      description:
+        "Pública, só para modelos publicados em STL, OBJ ou 3MF. O arquivo entregue é o original.",
+      parameters: idPath,
+      responses: {
+        200: ok("URL pré-assinada", data(ref("ModelPreview"))),
+        404: notFound("Modelo publicado com visualização 3D"),
+        422: { description: "Arquivo grande demais para a visualização" },
+        429: { description: "Muitas visualizações" },
       },
     },
   },
@@ -2191,7 +2218,10 @@ export const marketplacePaths = {
         },
       },
       responses: {
-        200: ok("Vitrine atualizada", data({ $ref: "#/components/schemas/Storefront" })),
+        200: ok(
+          "Vitrine atualizada",
+          data({ $ref: "#/components/schemas/Storefront" }),
+        ),
         400: { description: "Dados inválidos ou imagem que não é sua" },
         401: unauthorized,
         403: forbiddenSeller,
@@ -2678,10 +2708,15 @@ export const marketplacePaths = {
           "Conta bloqueada",
           data({
             type: "object",
-            properties: { id: uuid, blockedAt: { type: "string", format: "date-time" } },
+            properties: {
+              id: uuid,
+              blockedAt: { type: "string", format: "date-time" },
+            },
           }),
         ),
-        400: { description: "Motivo ausente, conta de admin ou a própria conta" },
+        400: {
+          description: "Motivo ausente, conta de admin ou a própria conta",
+        },
         401: unauthorized,
         403: forbiddenAdmin,
         404: notFound("Usuário"),
@@ -2712,7 +2747,10 @@ export const marketplacePaths = {
           "Conta desbloqueada",
           data({
             type: "object",
-            properties: { id: uuid, blockedAt: { type: "string", nullable: true } },
+            properties: {
+              id: uuid,
+              blockedAt: { type: "string", nullable: true },
+            },
           }),
         ),
         401: unauthorized,
@@ -2751,7 +2789,10 @@ export const marketplacePaths = {
             properties: { id: uuid, isAdmin: { type: "boolean" } },
           }),
         ),
-        400: { description: "isAdmin inválido ou tentativa de alterar o próprio acesso" },
+        400: {
+          description:
+            "isAdmin inválido ou tentativa de alterar o próprio acesso",
+        },
         401: unauthorized,
         403: forbiddenAdmin,
         404: notFound("Usuário"),
