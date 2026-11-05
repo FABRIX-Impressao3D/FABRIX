@@ -47,22 +47,22 @@ export const blockedAccountMessage = (reason: string | null) => {
 
 const invalidSession = () => new AppError("Sessão inválida ou expirada.", 401);
 
+// Comparado quando o e-mail não existe: a resposta leva o mesmo tempo do bcrypt
+// e não revela quais e-mails têm conta.
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync(randomUUID(), 12);
+
 export class AuthService {
   public async login(data: LoginData) {
     const user = await User.findOne({
       where: { email: data.email },
     });
 
-    if (!user) {
-      throw new AppError("E-mail ou senha inválidos", 401);
-    }
-
     const passwordMatches = await bcrypt.compare(
       data.password,
-      user.passwordHash,
+      user?.passwordHash ?? DUMMY_PASSWORD_HASH,
     );
 
-    if (!passwordMatches) {
+    if (!user || !passwordMatches) {
       throw new AppError("E-mail ou senha inválidos", 401);
     }
 

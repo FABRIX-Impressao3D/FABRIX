@@ -5,6 +5,7 @@ import CheckoutSteps from "../components/checkout/CheckoutSteps";
 import OrderItemRow from "../components/orders/OrderItemRow";
 import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
+import CardListSkeleton from "../components/ui/CardListSkeleton";
 import Container from "../components/ui/Container";
 import Notice from "../components/ui/Notice";
 import { useAuth } from "../contexts/AuthContext";
@@ -35,11 +36,7 @@ const OrderSuccessPage = () => {
     <Container className="flex flex-col gap-7 pt-9 pb-16">
       <CheckoutSteps current={isPaid ? 4 : 3} />
 
-      {loading && (
-        <p role="status" className="text-sm text-ink-muted">
-          Carregando pedido...
-        </p>
-      )}
+      {loading && <CardListSkeleton label="Carregando pedido..." count={1} />}
 
       {error && (
         <p

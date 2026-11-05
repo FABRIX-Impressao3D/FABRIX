@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from "react-router";
 import CheckoutSteps from "../components/checkout/CheckoutSteps";
 import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
+import CardListSkeleton from "../components/ui/CardListSkeleton";
 import Checkbox from "../components/ui/Checkbox";
 import Container from "../components/ui/Container";
 import InfoField from "../components/ui/InfoField";
@@ -104,9 +105,7 @@ const CheckoutPage = () => {
   if (loading || !user) {
     return (
       <Container className="py-12">
-        <p role="status" className="text-sm text-ink-muted">
-          Carregando...
-        </p>
+        <CardListSkeleton label="Carregando..." count={2} />
       </Container>
     );
   }

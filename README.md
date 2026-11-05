@@ -84,7 +84,7 @@ O `compose.prod.yml` sobe a aplicação compilada, no mesmo formato do servidor 
 
 | Serviço   | O que faz                                                                        |
 | --------- | -------------------------------------------------------------------------------- |
-| `web`     | nginx com o build do frontend; repassa `/api`, `/socket.io` e `/docs` para a API |
+| `web`     | nginx (sem root, porta 8080) com o build do frontend; repassa `/api`, `/socket.io` e `/docs` para a API |
 | `api`     | API compilada, sem porta própria: só o nginx fala com ela                         |
 | `db`      | PostgreSQL, sem porta publicada                                                   |
 | `minio`   | Arquivos dos modelos e imagens (o navegador baixa direto daqui)                   |
@@ -201,7 +201,13 @@ dc exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' | gzip > ~/back
 
 ## Limitações conhecidas
 
-**Visualizador 3D:** para girar o modelo, o navegador precisa receber a geometria. Por isso o botão "Ver em 3D" carrega o próprio arquivo do modelo, por um link assinado que expira em 5 minutos. O link só sai para modelos publicados, em STL, OBJ ou 3MF, com até 50 MB, e o pedido tem limite por usuário ou IP. Mesmo assim, quem souber usar as ferramentas do navegador consegue copiar a malha sem comprar. Em produção real, a prévia seria uma versão simplificada gerada no servidor, com menos detalhe que o arquivo vendido.
+**Visualizador 3D:** para girar o modelo, o navegador precisa receber a geometria. Por isso o botão "Ver em 3D" carrega o próprio arquivo do modelo, por um link assinado que expira em 5 minutos. O link só sai para modelos publicados, em STL, OBJ ou 3MF, com até 50 MB (`PREVIEW_MAX_MB`; o tamanho vem do registro do upload ou, sem ele, do próprio bucket), e o pedido tem limite por usuário ou IP. Mesmo assim, quem souber usar as ferramentas do navegador consegue copiar a malha sem comprar. Em produção real, a prévia seria uma versão simplificada gerada no servidor, com menos detalhe que o arquivo vendido.
+
+**Swagger público:** `/docs` e `/openapi.json` ficam abertos também no servidor, de propósito, para mostrar a API na apresentação. Em produção real ficariam atrás de login ou desligados.
+
+**Arquivos enviados:** envios que nunca chegam a ser usados (um arquivo de impressão sem pedido, por exemplo) não são apagados. Para o disco não encher, cada conta envia no máximo `UPLOAD_DAILY_QUOTA_MB` (1 GB) a cada 24 horas.
+
+**MinIO:** a API usa a credencial root do MinIO. Um usuário próprio, com acesso só aos dois buckets, ficou para depois da entrega; até lá, `S3_SECRET_ACCESS_KEY` precisa ser longa e aleatória.
 
 ## Estrutura
 

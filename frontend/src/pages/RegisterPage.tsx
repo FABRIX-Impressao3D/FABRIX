@@ -58,18 +58,23 @@ const RegisterPage = () => {
         newsletter,
         password,
       });
-
-      await login(email, password, true);
-      navigate(intent === "sell" ? "/vender" : "/", { replace: true });
     } catch (err) {
       setError(
         getErrorMessage(
           err,
-          "não foi possível criar a conta. Tente novamente.",
+          "Não foi possível criar a conta. Tente novamente.",
         ),
       );
-    } finally {
       setSubmitting(false);
+      return;
+    }
+
+    try {
+      await login(email, password, true);
+      navigate(intent === "sell" ? "/vender" : "/", { replace: true });
+    } catch {
+      // A conta já existe: reenviar o cadastro daria "e-mail já em uso".
+      navigate("/login", { replace: true, state: { accountCreated: true } });
     }
   };
 

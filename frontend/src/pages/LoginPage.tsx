@@ -17,8 +17,10 @@ const LoginPage = () => {
   const locationState = location.state as {
     from?: string;
     passwordReset?: boolean;
+    accountCreated?: boolean;
   } | null;
   const passwordReset = Boolean(locationState?.passwordReset);
+  const accountCreated = Boolean(locationState?.accountCreated);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -104,6 +106,15 @@ const LoginPage = () => {
             className="rounded-lg bg-blue-soft px-4 py-3 text-[13px] font-semibold text-navy"
           >
             Senha redefinida! Entre com a nova senha.
+          </p>
+        )}
+
+        {accountCreated && !error && (
+          <p
+            role="status"
+            className="rounded-lg bg-blue-soft px-4 py-3 text-[13px] font-semibold text-navy"
+          >
+            Conta criada! Entre com seu e-mail e senha.
           </p>
         )}
 

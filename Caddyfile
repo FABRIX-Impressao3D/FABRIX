@@ -3,7 +3,16 @@
 
 # Site: o nginx do web entrega o frontend e repassa API, Socket.IO e /docs.
 {$SITE_DOMAIN} {
-	reverse_proxy web:80
+	# O helmet só cobre as respostas da API; aqui vale também para o site.
+	# Sem CSP completa: Stripe e MinIO ficam fora do risco de quebrar.
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Content-Security-Policy "frame-ancestors 'none'"
+	}
+	reverse_proxy web:8080
 }
 
 # Arquivos (MinIO). O Host original segue junto, por isso os links assinados

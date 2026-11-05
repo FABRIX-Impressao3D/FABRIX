@@ -77,6 +77,10 @@ const notFound = (what: string) => ({
 });
 const invalid = { description: "Dados inválidos" };
 const conflict = (what: string) => ({ description: what });
+// Limite por janela (uploadLimiter) ou cota diária por conta.
+const uploadLimit = {
+  description: "Muitos envios em pouco tempo ou limite diário de envios atingido",
+};
 
 const multipartFile = (description: string) => ({
   required: true,
@@ -1190,9 +1194,11 @@ export const marketplacePaths = {
       parameters: idPath,
       responses: {
         200: ok("URL pré-assinada", data(ref("ModelPreview"))),
+        400: { description: "Identificador inválido" },
         404: notFound("Modelo publicado com visualização 3D"),
         422: { description: "Arquivo grande demais para a visualização" },
         429: { description: "Muitas visualizações" },
+        503: { description: "Armazenamento de arquivos indisponível" },
       },
     },
   },
@@ -1555,6 +1561,7 @@ export const marketplacePaths = {
           }),
         ),
         400: { description: "Tipo ou conteúdo do arquivo inválido" },
+        429: uploadLimit,
         401: unauthorized,
         403: forbiddenSeller,
       },
@@ -1578,6 +1585,7 @@ export const marketplacePaths = {
           }),
         ),
         400: { description: "Tipo ou conteúdo do arquivo inválido" },
+        429: uploadLimit,
         401: unauthorized,
         403: forbiddenSeller,
       },
@@ -1603,6 +1611,7 @@ export const marketplacePaths = {
           }),
         ),
         400: { description: "Tipo, tamanho ou conteúdo do arquivo inválido" },
+        429: uploadLimit,
         401: unauthorized,
         403: forbiddenSeller,
       },
@@ -1628,6 +1637,7 @@ export const marketplacePaths = {
           }),
         ),
         400: { description: "Tipo, tamanho ou conteúdo do arquivo inválido" },
+        429: uploadLimit,
         401: unauthorized,
       },
     },
@@ -1654,7 +1664,8 @@ export const marketplacePaths = {
           }),
         ),
         400: { description: "Tipo ou conteúdo do arquivo inválido" },
-        422: { description: "Malha com triângulos demais para analisar" },
+        429: uploadLimit,
+        422: { description: "Malha grande ou complexa demais para analisar" },
         401: unauthorized,
       },
     },
@@ -2089,6 +2100,7 @@ export const marketplacePaths = {
           }),
         ),
         400: { description: "Tipo, tamanho ou conteúdo do arquivo inválido" },
+        429: uploadLimit,
         401: unauthorized,
       },
     },
