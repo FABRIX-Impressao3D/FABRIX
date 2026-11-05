@@ -35,7 +35,7 @@ export class MeshAnalysisService {
     } catch (error) {
       if (error instanceof MeshTooLargeError) {
         throw new AppError(
-          "O modelo tem triângulos demais para ser analisado (limite de 5 milhões). Simplifique a malha e envie novamente.",
+          "O modelo é grande ou complexo demais para ser analisado (limite de 5 milhões de triângulos). Simplifique a malha e envie novamente.",
           422,
         );
       }

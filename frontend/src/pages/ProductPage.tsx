@@ -29,8 +29,27 @@ import type { Creator } from "../types/catalog";
 import LoadingState from "../components/ui/LoadingState";
 import Skeleton from "../components/ui/Skeleton";
 
+// Sem rede (ou com o site atualizado no meio) o download do viewer falha:
+// o aviso fica no quadro, sem levar a página inteira para a ErrorPage.
+const ViewerUnavailable = () => (
+  <div className="flex aspect-660/540 flex-col items-center justify-center gap-4 rounded-xl bg-blue-soft p-6 text-center">
+    <Box size={64} className="text-action/40" aria-hidden />
+    <p
+      role="alert"
+      className="rounded-lg bg-warning-soft px-4 py-3 text-[13px] font-semibold text-warning"
+    >
+      Não foi possível carregar a visualização 3D. Verifique a conexão e
+      recarregue a página.
+    </p>
+  </div>
+);
+
 // O three.js pesa ~600 KB: só baixa quando a pessoa pede o 3D.
-const ModelViewer = lazy(() => import("../components/catalog/ModelViewer"));
+const ModelViewer = lazy(() =>
+  import("../components/catalog/ModelViewer").catch(() => ({
+    default: ViewerUnavailable,
+  })),
+);
 
 // Formatos que o visualizador abre (o .zip fica só com a imagem).
 const PREVIEW_FORMATS = new Set(["STL", "OBJ", "3MF"]);

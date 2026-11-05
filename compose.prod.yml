@@ -102,6 +102,7 @@ services:
     command: ["node", "dist/scripts/seedDemo.js"]
     environment:
       ALLOW_DEMO_SEED: "true"
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy

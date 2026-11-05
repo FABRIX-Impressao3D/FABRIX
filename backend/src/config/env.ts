@@ -194,6 +194,8 @@ export const env = {
   isProduction: nodeEnv === "production",
   // Só no servidor da demonstração: libera a seed com NODE_ENV=production.
   allowDemoSeed: getBoolean("ALLOW_DEMO_SEED", false),
+  // Senha própria dos admins da demo (a das outras contas está no README).
+  demoAdminPassword: getOptionalEnv("DEMO_ADMIN_PASSWORD"),
   port: getPort("PORT", getPort("API_PORT", 3333)),
   jwtSecret,
   trustProxyHops: getTrustProxyHops(),

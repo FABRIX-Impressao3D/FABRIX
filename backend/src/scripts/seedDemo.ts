@@ -19,6 +19,7 @@ import {
   DEMO_PASSWORD,
   DEMO_SELLERS,
   DEMO_USERS,
+  getDemoAdminPassword,
 } from "./demo/fixtures";
 import {
   daysAgo,
@@ -31,6 +32,7 @@ import { seedCommunity } from "./demo/community";
 
 const seedUsers = async (transaction: Transaction): Promise<DemoUsers> => {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
+  const adminPasswordHash = await bcrypt.hash(getDemoAdminPassword(), 12);
   const users: Partial<DemoUsers> = {};
 
   for (const [index, demo] of DEMO_USERS.entries()) {
@@ -38,7 +40,7 @@ const seedUsers = async (transaction: Transaction): Promise<DemoUsers> => {
       {
         name: demo.name,
         email: demo.email,
-        passwordHash,
+        passwordHash: demo.isAdmin ? adminPasswordHash : passwordHash,
         phone: demo.phone,
         cpf: null,
         newsletter: false,
@@ -233,7 +235,7 @@ const main = async () => {
   });
 
   console.info(
-    `Demonstração carregada: ${DEMO_USERS.length} contas e ${DEMO_MODELS.length} modelos. Senha de todas as contas: ${DEMO_PASSWORD}`,
+    `Demonstração carregada: ${DEMO_USERS.length} contas e ${DEMO_MODELS.length} modelos. Senha das contas: ${DEMO_PASSWORD} (admins: a de DEMO_ADMIN_PASSWORD, quando definida).`,
   );
 };
 

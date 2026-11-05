@@ -8,10 +8,34 @@ import type {
 } from "../../models/PrintRequest";
 import { ContentReportReason } from "../../models/ContentReport";
 import { SupportSubject } from "../../models/SupportRequest";
+import { env } from "../../config/env";
 
 // Dados fictícios da demonstração. Todas as contas usam o domínio
-// fabrix.demo e a mesma senha (documentada no README).
+// fabrix.demo e a mesma senha (documentada no README), menos os admins.
 export const DEMO_PASSWORD = "Fabrix@2026";
+
+// O servidor da demo é público: com a senha do README qualquer um viraria
+// admin. Fora de produção, sem a variável, vale a senha comum.
+export const getDemoAdminPassword = (): string => {
+  const password = env.demoAdminPassword;
+
+  if (password) {
+    if (password.length < 12) {
+      throw new Error(
+        "A variável DEMO_ADMIN_PASSWORD deve ter pelo menos 12 caracteres.",
+      );
+    }
+    return password;
+  }
+
+  if (env.isProduction) {
+    throw new Error(
+      "Defina DEMO_ADMIN_PASSWORD para criar os admins da demonstração em produção.",
+    );
+  }
+
+  return DEMO_PASSWORD;
+};
 
 export type DemoUserKey =
   | "carolina"

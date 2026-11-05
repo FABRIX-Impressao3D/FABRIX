@@ -15,7 +15,8 @@
     "db:migrate:undo": "sequelize-cli db:migrate:undo",
     "db:seed": "sequelize-cli db:seed:all",
     "db:seed:undo": "sequelize-cli db:seed:undo:all",
-    "seed:demo": "tsx src/scripts/seedDemo.ts"
+    "seed:demo": "tsx src/scripts/seedDemo.ts",
+    "demo:admin-password": "tsx src/scripts/setDemoAdminPassword.ts"
   },
   "keywords": [],
   "dependencies": {

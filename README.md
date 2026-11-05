@@ -52,7 +52,7 @@ e coloque o `whsec_...` exibido em `STRIPE_WEBHOOK_SECRET`. O `--events` deixa p
 
 ## Contas da demonstração
 
-Todas usam a senha **`Fabrix@2026`**.
+Todas usam a senha **`Fabrix@2026`**, menos as duas de admin: em desenvolvimento elas usam a mesma senha, mas no servidor usam a de `DEMO_ADMIN_PASSWORD`, que não fica no repositório (o site é público e qualquer um entraria no painel).
 
 | Conta                      | E-mail                    | Para mostrar                                                               |
 | -------------------------- | ------------------------- | -------------------------------------------------------------------------- |
@@ -114,6 +114,7 @@ O `compose.prod.yml` sobe a aplicação compilada, no mesmo formato do servidor 
    MAIL_FROM="Fabrix <nao-responda@fabrix.demo>"
    SUPPORT_EMAIL=suporte@fabrix.demo
    MAILPIT_UI_AUTH=demo:<senha>
+   DEMO_ADMIN_PASSWORD=<segredo, mín. 12 caracteres>
    ```
 2. Gere as imagens, crie as tabelas, carregue a demonstração e suba:
    ```bash
@@ -157,7 +158,7 @@ O `.env.prod` do servidor tem segredos próprios e difere do local em:
 | `SITE_DOMAIN`                         | `fabrix-ifc.duckdns.org`                           |
 | `FRONTEND_URL`, `CORS_ORIGINS`        | `https://fabrix-ifc.duckdns.org`                   |
 | `S3_PUBLIC_ENDPOINT`                  | `https://arquivos.fabrix-ifc.duckdns.org`          |
-| `TRUST_PROXY_HOPS`                    | `2` (Caddy + nginx)                                |
+| `TRUST_PROXY_HOPS`                    | `2` (Caddy + nginx; o `compose.vps.yml` já fixa)   |
 | `STRIPE_SECRET_KEY`                   | Chave restrita própria do servidor (`rk_test_…`)   |
 | `STRIPE_WEBHOOK_SECRET`               | Segredo do endpoint cadastrado no painel do Stripe |
 
@@ -183,6 +184,12 @@ dc up -d
 ```
 
 As datas da demonstração são relativas ao dia em que a seed roda: recarregue perto da apresentação.
+
+**Trocar a senha dos admins** sem recarregar a demo (por exemplo, depois de mudar `DEMO_ADMIN_PASSWORD` no `.env.prod`). As sessões abertas dos dois admins são encerradas:
+
+```bash
+dc --profile tools run --rm seed node dist/scripts/setDemoAdminPassword.js
+```
 
 **Backup do banco:**
 

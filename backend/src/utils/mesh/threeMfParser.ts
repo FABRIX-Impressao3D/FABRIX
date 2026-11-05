@@ -1,7 +1,12 @@
-import { MeshAccumulator } from "./meshAccumulator";
+import { MeshAccumulator, MeshTooLargeError } from "./meshAccumulator";
 import { listZip, readZipEntry } from "./zipReader";
 
 const MAX_MODEL_BYTES = 400 * 1024 * 1024;
+
+// Componentes que apontam para componentes multiplicam o trabalho sem gerar
+// triângulos (8 níveis × 100 filhos = 100^8 visitas): o teto de triângulos
+// não pega esse caso, então contamos as visitas.
+const MAX_COMPONENT_VISITS = 100_000;
 
 const UNIT_TO_MM: Record<string, number> = {
   micron: 0.001,
@@ -82,6 +87,12 @@ export const parseThreeMf = async (
   const unit = attr(/<model\b[^>]*>/.exec(xml)?.[0] ?? "", "unit");
   const scale = UNIT_TO_MM[unit ?? "millimeter"] ?? 1;
 
+  // Um <object> sem fechamento no fim faria o regex abaixo varrer o resto do
+  // arquivo a cada abertura (custo quadrático).
+  if (xml.lastIndexOf("<object") > xml.lastIndexOf("</object>")) {
+    throw new Error("invalid_3mf");
+  }
+
   const objects = new Map<string, ModelObject>();
 
   for (const match of xml.matchAll(/<object\b([^>]*)>([\s\S]*?)<\/object>/g)) {
@@ -123,11 +134,18 @@ export const parseThreeMf = async (
     objects.set(id, { vertices, triangles, components });
   }
 
+  let visits = 0;
+
   const emit = (id: string, transform: Matrix, depth: number): void => {
     const object = objects.get(id);
 
     if (!object || depth > 8) {
       return;
+    }
+
+    visits += 1;
+    if (visits > MAX_COMPONENT_VISITS) {
+      throw new MeshTooLargeError();
     }
 
     const { vertices, triangles } = object;

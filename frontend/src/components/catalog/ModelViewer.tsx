@@ -33,10 +33,11 @@ type Dimensions = { x: number; y: number; z: number };
 
 type ModelViewerProps = { modelId: string; title: string };
 
+// O three.js atual só roda em WebGL 2: com WebGL 1 o renderer lança erro.
 const hasWebGL = (): boolean => {
   try {
     const canvas = document.createElement("canvas");
-    const context = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    const context = canvas.getContext("webgl2");
     // O navegador limita contextos abertos: devolve o de teste na hora.
     context?.getExtension("WEBGL_lose_context")?.loseContext();
     return Boolean(context);
@@ -80,6 +81,7 @@ const ModelViewer = ({ modelId, title }: ModelViewerProps) => {
   const resetRef = useRef<(() => void) | null>(null);
 
   const [supported] = useState(hasWebGL);
+  const [rendererFailed, setRendererFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dimensions, setDimensions] = useState<Dimensions | null>(null);
@@ -88,9 +90,17 @@ const ModelViewer = ({ modelId, title }: ModelViewerProps) => {
     const mount = mountRef.current;
     if (!mount || !supported) return;
 
-    const controller = new AbortController();
+    let renderer: WebGLRenderer;
+    try {
+      renderer = new WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      // O teste passou, mas o contexto falhou (limite de contextos, GPU
+      // bloqueada): mostra o aviso no quadro em vez de derrubar a página.
+      queueMicrotask(() => setRendererFailed(true));
+      return;
+    }
 
-    const renderer = new WebGLRenderer({ antialias: true, alpha: true });
+    const controller = new AbortController();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.domElement.className = "block size-full";
     mount.appendChild(renderer.domElement);
@@ -236,9 +246,10 @@ const ModelViewer = ({ modelId, title }: ModelViewerProps) => {
     };
   }, [modelId, supported]);
 
-  const failure = supported
-    ? error
-    : "Seu navegador não permite a visualização 3D. Veja a imagem do modelo.";
+  const failure =
+    supported && !rendererFailed
+      ? error
+      : "Seu navegador não permite a visualização 3D. Veja a imagem do modelo.";
 
   return (
     <div className="relative aspect-660/540 overflow-hidden rounded-xl bg-blue-soft">
