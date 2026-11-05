@@ -8,6 +8,7 @@ import {
 } from "../services/digitalModelService";
 import { ModelInteractionService } from "../services/modelInteractionService";
 import { BaseController } from "./baseController";
+import { parsePositiveInt } from "./sellerDashboardController";
 import {
   requireNonNegativeInteger,
   requireTrimmedString,
@@ -120,12 +121,8 @@ export class DigitalModelController extends BaseController<DigitalModel> {
       query.sort = sort as CatalogQuery["sort"];
     }
 
-    if (typeof page === "string") {
-      const parsed = Number(page);
-      if (Number.isInteger(parsed) && parsed >= 1) {
-        query.page = parsed;
-      }
-    }
+    // Com teto: um número enorme estouraria o OFFSET no Postgres.
+    query.page = parsePositiveInt(page, 1, 100000);
 
     if (typeof limit === "string") {
       const parsed = Number(limit);

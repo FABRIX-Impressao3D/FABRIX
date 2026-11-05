@@ -3,6 +3,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
+  HeadObjectCommand,
   PutBucketPolicyCommand,
   PutObjectCommand,
   S3Client,
@@ -220,6 +221,25 @@ export class S3StorageProvider implements IStorageProvider {
         Key: fileKey,
       }),
     );
+  }
+
+  public async getFileSize(fileKey: string): Promise<number | null> {
+    const bucket = this.bucketFor(fileKey);
+
+    await this.ensureBucket(bucket);
+    try {
+      const head = await this.client.send(
+        new HeadObjectCommand({ Bucket: bucket, Key: fileKey }),
+      );
+      return head.ContentLength ?? null;
+    } catch (error) {
+      const status = (error as { $metadata?: { httpStatusCode?: number } })
+        ?.$metadata?.httpStatusCode;
+      if (status === 404) {
+        return null;
+      }
+      throw error;
+    }
   }
 
   public async getDownloadUrl(

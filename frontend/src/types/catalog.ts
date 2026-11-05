@@ -35,7 +35,7 @@ export type DigitalModel = {
 // Link curto (5 min) do arquivo para o visualizador 3D.
 export type ModelPreview = {
   format: "stl" | "obj" | "3mf";
-  sizeBytes: number | null;
+  sizeBytes: number;
   url: string;
 };
 

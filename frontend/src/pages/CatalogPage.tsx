@@ -1,6 +1,6 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
-import { useSearchParams } from "react-router";
+import { Navigate, useSearchParams } from "react-router";
 import type { FilterValues } from "../components/catalog/CatalogFilters";
 import CatalogFilters from "../components/catalog/CatalogFilters";
 import ModelPost from "../components/catalog/ModelPost";
@@ -82,6 +82,15 @@ const CatalogPage = () => {
     updateParams({ pagina: nextPage === 1 ? "" : String(nextPage) }, true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  // Página além da última (link antigo ou digitada): vai para a última.
+  const totalPages = models?.pagination.totalPages ?? 0;
+  if (totalPages > 0 && page > totalPages) {
+    const next = new URLSearchParams(searchParams);
+    if (totalPages === 1) next.delete("pagina");
+    else next.set("pagina", String(totalPages));
+    return <Navigate to={{ search: next.toString() }} replace />;
+  }
 
   const activeFilters = Object.values(filters).filter(Boolean).length;
   const total = models?.pagination.totalItems ?? 0;
@@ -189,7 +198,7 @@ const CatalogPage = () => {
 
               {models.items.length === 0 ? (
                 <p className="text-[15px] text-ink-muted">
-                  Nenhum produto encontrado para esse filtros.
+                  Nenhum produto encontrado para esses filtros.
                 </p>
               ) : (
                 <div className="grid animate-fade-up gap-4 sm:grid-cols-2 sm:gap-6">

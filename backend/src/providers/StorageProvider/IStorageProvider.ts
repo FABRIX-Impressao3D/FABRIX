@@ -9,6 +9,8 @@ export interface StorageFile {
 export interface IStorageProvider {
   uploadFile(file: StorageFile, folder: string): Promise<string>;
   deleteFile(fileKey: string): Promise<void>;
+  // Tamanho em bytes, ou null quando o arquivo não existe.
+  getFileSize(fileKey: string): Promise<number | null>;
   getDownloadUrl(
     fileKey: string,
     expiresInSeconds?: number,

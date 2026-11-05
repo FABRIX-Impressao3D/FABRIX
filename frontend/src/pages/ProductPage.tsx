@@ -6,7 +6,7 @@ import {
   ShoppingBag,
   Store,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import FavoriteButton from "../components/catalog/FavoriteButton";
 import ProductCard from "../components/catalog/ProductCard";
@@ -68,7 +68,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "creator", label: "Sobre o criador" },
 ];
 
-const ProductPage = () => {
+const ProductDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -85,8 +85,16 @@ const ProductPage = () => {
     text: string;
   } | null>(null);
   const [busy, setBusy] = useState(false);
-  // Guarda o id: ao abrir outro produto, volta sozinho para a imagem.
-  const [viewerFor, setViewerFor] = useState<string | null>(null);
+  const [viewer, setViewer] = useState(false);
+  // A resposta do carrinho pode chegar depois de a pessoa abrir outro produto.
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const sellerId = model?.sellerId;
 
@@ -132,6 +140,7 @@ const ProductPage = () => {
 
     try {
       await addItem(model.id);
+      if (!mountedRef.current) return;
       if (goToCart) {
         navigate("/carrinho");
       } else {
@@ -149,7 +158,7 @@ const ProductPage = () => {
 
   const category = model?.categories[0];
   const canPreview = PREVIEW_FORMATS.has(model?.fileFormat ?? "");
-  const show3d = canPreview && viewerFor === model?.id;
+  const show3d = canPreview && viewer;
 
   const breadcrumb = [
     { label: "Início", to: "/" },
@@ -218,7 +227,7 @@ const ProductPage = () => {
                   <button
                     type="button"
                     aria-pressed={!show3d}
-                    onClick={() => setViewerFor(null)}
+                    onClick={() => setViewer(false)}
                     className={viewButtonClass(!show3d)}
                   >
                     <ImageIcon size={16} aria-hidden />
@@ -227,7 +236,7 @@ const ProductPage = () => {
                   <button
                     type="button"
                     aria-pressed={show3d}
-                    onClick={() => setViewerFor(model.id)}
+                    onClick={() => setViewer(true)}
                     className={viewButtonClass(show3d)}
                   >
                     <Rotate3d size={16} aria-hidden />
@@ -483,6 +492,14 @@ const ProductPage = () => {
       )}
     </Container>
   );
+};
+
+// A rota não remonta ao trocar de produto (relacionados, voltar): a key zera
+// aviso do carrinho, aba e visualizador de uma vez.
+const ProductPage = () => {
+  const { id } = useParams();
+
+  return <ProductDetails key={id} />;
 };
 
 export default ProductPage;

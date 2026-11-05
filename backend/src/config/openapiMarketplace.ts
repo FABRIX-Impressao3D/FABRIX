@@ -416,7 +416,7 @@ export const marketplaceSchemas = {
     type: "object",
     properties: {
       format: { type: "string", enum: ["stl", "obj", "3mf"] },
-      sizeBytes: { type: "integer", nullable: true },
+      sizeBytes: { type: "integer" },
       url: {
         type: "string",
         format: "uri",

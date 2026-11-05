@@ -300,6 +300,13 @@ export const env = {
     bedZMm: getPositiveInteger("PRINT_BED_Z_MM", 250),
   },
 
+  // Arquivos enviados. Acima do teto da prévia o navegador demora demais e o
+  // celular pode travar (o upload aceita até 250 MB).
+  files: {
+    previewMaxBytes:
+      getIntegerInRange("PREVIEW_MAX_MB", 50, 1, 250) * 1024 * 1024,
+  },
+
   database: {
     host: getRequiredEnv("DB_HOST"),
     port: getPort("DB_PORT", 5432),

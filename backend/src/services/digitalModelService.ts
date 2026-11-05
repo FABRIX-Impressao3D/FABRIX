@@ -9,17 +9,15 @@ import { Op, Order, Transaction } from "sequelize";
 import { UploadService } from "./uploadService";
 import { storageProvider } from "../providers/StorageProvider/implementations/S3StorageProvider";
 import { Upload } from "../models/Upload";
+import { env } from "../config/env";
 
 // Formatos que o visualizador do frontend sabe abrir (.zip fica de fora).
 const PREVIEW_FORMATS = ["stl", "obj", "3mf"] as const;
 type PreviewFormat = (typeof PREVIEW_FORMATS)[number];
 
-// Acima disso o navegador demora demais e o celular pode travar.
-const MAX_PREVIEW_BYTES = 50 * 1024 * 1024;
-
 export interface ModelPreview {
   format: PreviewFormat;
-  sizeBytes: number | null;
+  sizeBytes: number;
   url: string;
 }
 
@@ -388,10 +386,18 @@ export class DigitalModelService extends BaseService<DigitalModel> {
       where: { fileKey: model.fileKey },
       attributes: ["sizeBytes"],
     });
-    // BIGINT chega como string do Postgres.
-    const sizeBytes = upload ? Number(upload.sizeBytes) : null;
+    // BIGINT chega como string do Postgres. Sem registro (ou com 0, dos
+    // modelos anteriores à tabela de uploads) o tamanho vem do próprio bucket:
+    // sem ele o teto não valeria.
+    const sizeBytes =
+      Number(upload?.sizeBytes ?? 0) ||
+      (await storageProvider.getFileSize(model.fileKey));
 
-    if (sizeBytes !== null && sizeBytes > MAX_PREVIEW_BYTES) {
+    if (!sizeBytes) {
+      throw new AppError("Este modelo não tem visualização 3D.", 404);
+    }
+
+    if (sizeBytes > env.files.previewMaxBytes) {
       throw new AppError(
         "O arquivo é grande demais para a visualização 3D.",
         422,
