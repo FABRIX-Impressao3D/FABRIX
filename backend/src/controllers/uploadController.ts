@@ -33,6 +33,8 @@ export class UploadController {
     }
 
     try {
+      await this.uploadService.assertDailyQuota(req.userId, file.size);
+
       const extension = path.extname(file.originalname).toLowerCase();
 
       if (!(await hasValidSignature(file.path, extension))) {

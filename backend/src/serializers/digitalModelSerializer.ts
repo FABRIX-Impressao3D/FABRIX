@@ -2,6 +2,7 @@ import { Category } from "../models/Category";
 import { DigitalModel } from "../models/DigitalModel";
 import { User } from "../models/User";
 import { ModelSocialSummary } from "../services/modelInteractionService";
+import { getFileFormat, isMeshFormat } from "../utils/mesh/modelFormats";
 
 export const serializePublicDigitalModel = (
   model: DigitalModel,
@@ -9,9 +10,7 @@ export const serializePublicDigitalModel = (
 ) => {
   const categories = model.get("categories") as Category[] | undefined;
   const seller = model.get("seller") as User | undefined;
-  const fileFormat = model.fileKey.includes(".")
-    ? model.fileKey.split(".").pop()!.toUpperCase()
-    : null;
+  const format = getFileFormat(model.fileKey);
 
   return {
     id: model.id,
@@ -28,7 +27,9 @@ export const serializePublicDigitalModel = (
         name: category.name,
         slug: category.slug,
       })) ?? [],
-    fileFormat: fileFormat,
+    fileFormat: format?.toUpperCase() ?? null,
+    // O frontend decide o botão "Ver em 3D" por aqui, sem lista própria.
+    previewAvailable: isMeshFormat(format),
     createdAt: model.createdAt,
     updatedAt: model.updatedAt,
     ...(social ?? {}),

@@ -179,6 +179,14 @@ if (jwtSecret.length < 32) {
   throw new Error("A variável JWT_SECRET deve ter pelo menos 32 caracteres.");
 }
 
+// O valor do .env.example é público: com ele qualquer um assina um token de
+// admin.
+if (nodeEnv === "production" && jwtSecret.startsWith("troque-este-valor")) {
+  throw new Error(
+    "A variável JWT_SECRET deve ser definida com um valor próprio em produção.",
+  );
+}
+
 const storageBucketName = getOptionalEnv("S3_BUCKET_NAME") || "fabrix-storage";
 const storagePublicBucketName =
   getOptionalEnv("S3_PUBLIC_BUCKET_NAME") || "fabrix-public";
@@ -305,6 +313,9 @@ export const env = {
   files: {
     previewMaxBytes:
       getIntegerInRange("PREVIEW_MAX_MB", 50, 1, 250) * 1024 * 1024,
+    // Soma dos envios de cada conta em 24 h.
+    uploadDailyQuotaBytes:
+      getPositiveInteger("UPLOAD_DAILY_QUOTA_MB", 1024) * 1024 * 1024,
   },
 
   database: {

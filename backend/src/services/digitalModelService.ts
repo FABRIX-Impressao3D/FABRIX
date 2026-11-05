@@ -10,19 +10,19 @@ import { UploadService } from "./uploadService";
 import { storageProvider } from "../providers/StorageProvider/implementations/S3StorageProvider";
 import { Upload } from "../models/Upload";
 import { env } from "../config/env";
-
-// Formatos que o visualizador do frontend sabe abrir (.zip fica de fora).
-const PREVIEW_FORMATS = ["stl", "obj", "3mf"] as const;
-type PreviewFormat = (typeof PREVIEW_FORMATS)[number];
+import {
+  getFileFormat,
+  isMeshFormat,
+  MeshFormat,
+} from "../utils/mesh/modelFormats";
 
 export interface ModelPreview {
-  format: PreviewFormat;
+  format: MeshFormat;
   sizeBytes: number;
+  // As mesmas medidas da cotação e da moderação (análise feita no upload).
+  dimensionsMm: { x: number; y: number; z: number } | null;
   url: string;
 }
-
-const isPreviewFormat = (value: string | undefined): value is PreviewFormat =>
-  PREVIEW_FORMATS.includes(value as PreviewFormat);
 
 interface CreateDigitalModelData {
   sellerId: string;
@@ -376,15 +376,15 @@ export class DigitalModelService extends BaseService<DigitalModel> {
   // consegue copiar a geometria: limitação conhecida, registrada no README.
   public async getPreview(id: string): Promise<ModelPreview> {
     const model = await this.getPublishedById(id);
-    const format = model.fileKey.split(".").pop()?.toLowerCase();
+    const format = getFileFormat(model.fileKey);
 
-    if (!isPreviewFormat(format)) {
+    if (!isMeshFormat(format)) {
       throw new AppError("Este modelo não tem visualização 3D.", 404);
     }
 
     const upload = await Upload.findOne({
       where: { fileKey: model.fileKey },
-      attributes: ["sizeBytes"],
+      attributes: ["sizeBytes", "analysis"],
     });
     // BIGINT chega como string do Postgres. Sem registro (ou com 0, dos
     // modelos anteriores à tabela de uploads) o tamanho vem do próprio bucket:
@@ -407,6 +407,7 @@ export class DigitalModelService extends BaseService<DigitalModel> {
     return {
       format,
       sizeBytes,
+      dimensionsMm: upload?.analysis?.boundingBoxMm ?? null,
       url: await storageProvider.getDownloadUrl(model.fileKey, 300),
     };
   }

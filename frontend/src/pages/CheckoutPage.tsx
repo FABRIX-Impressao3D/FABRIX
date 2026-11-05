@@ -21,6 +21,29 @@ import {
 import type { CouponPreview } from "../types/order";
 import TextField from "../components/ui/TextField";
 
+// Pedido levado ao Stripe nesta aba. Quem volta pelo botão do navegador
+// encontra o carrinho já esvaziado: o caminho certo é a página do pedido.
+const PENDING_ORDER_KEY = "fabrix:pedido-no-pagamento";
+const PENDING_ORDER_NOTICE =
+  "Este é o pedido que você levou para o pagamento. Se não concluiu, pague por aqui.";
+
+const readPendingOrder = (): string | null => {
+  try {
+    return sessionStorage.getItem(PENDING_ORDER_KEY);
+  } catch {
+    return null;
+  }
+};
+
+const writePendingOrder = (orderId: string | null) => {
+  try {
+    if (orderId) sessionStorage.setItem(PENDING_ORDER_KEY, orderId);
+    else sessionStorage.removeItem(PENDING_ORDER_KEY);
+  } catch {
+    // sem armazenamento: só perde o atalho para o pedido
+  }
+};
+
 const CheckoutPage = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -35,6 +58,32 @@ const CheckoutPage = () => {
   const [couponError, setCouponError] = useState<string | null>(null);
   const [couponBusy, setCouponBusy] = useState(false);
   const [installments, setInstallments] = useState(false);
+  // Lido uma vez ao abrir; o efeito abaixo limpa para não valer de novo.
+  const [pendingOrder] = useState(readPendingOrder);
+
+  useEffect(() => {
+    writePendingOrder(null);
+
+    // Voltar do Stripe pode restaurar esta página da memória (bfcache), com
+    // o botão ainda em "Aguarde..." e o carrinho antigo na tela.
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+
+      const orderId = readPendingOrder();
+      writePendingOrder(null);
+      if (orderId) {
+        navigate(`/conta/pedidos/${orderId}`, {
+          replace: true,
+          state: { notice: PENDING_ORDER_NOTICE },
+        });
+      } else {
+        setBusy(false);
+      }
+    };
+
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, [navigate]);
 
   useEffect(() => {
     let active = true;
@@ -64,8 +113,17 @@ const CheckoutPage = () => {
 
   // Sem itens não há o que pagar. (Não dispara durante o envio: o carrinho só
   // é recarregado nas páginas seguintes.)
-  if (!cart || cart.items.length === 0)
-    return <Navigate to="/carrinho" replace />;
+  if (!cart || cart.items.length === 0) {
+    return pendingOrder ? (
+      <Navigate
+        to={`/conta/pedidos/${pendingOrder}`}
+        replace
+        state={{ notice: PENDING_ORDER_NOTICE }}
+      />
+    ) : (
+      <Navigate to="/carrinho" replace />
+    );
+  }
 
   const count = cart.itemCount;
   const sellers = new Set(
@@ -92,6 +150,7 @@ const CheckoutPage = () => {
       }
 
       // O pagamento acontece no Stripe, fora do nosso site.
+      writePendingOrder(order.id);
       window.location.assign(session.url);
     } catch (err) {
       if (orderId) {

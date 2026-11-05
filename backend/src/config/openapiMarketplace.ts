@@ -178,6 +178,10 @@ export const marketplaceSchemas = {
       status: ref("DigitalModelStatus"),
       categories: { type: "array", items: ref("CategorySummary") },
       fileFormat: nullable({ type: "string", example: "STL" }),
+      previewAvailable: {
+        type: "boolean",
+        description: "O arquivo abre no visualizador 3D (STL, OBJ ou 3MF).",
+      },
       createdAt: dateTime,
       updatedAt: dateTime,
       likesCount: {
@@ -417,6 +421,17 @@ export const marketplaceSchemas = {
     properties: {
       format: { type: "string", enum: ["stl", "obj", "3mf"] },
       sizeBytes: { type: "integer" },
+      dimensionsMm: {
+        type: "object",
+        nullable: true,
+        description:
+          "Caixa envolvente em mm, da análise feita no upload (null se não houve análise).",
+        properties: {
+          x: { type: "number" },
+          y: { type: "number" },
+          z: { type: "number" },
+        },
+      },
       url: {
         type: "string",
         format: "uri",

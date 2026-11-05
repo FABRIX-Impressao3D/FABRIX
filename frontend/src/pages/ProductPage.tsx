@@ -1,14 +1,8 @@
-import {
-  Box,
-  Image as ImageIcon,
-  Info,
-  Rotate3d,
-  ShoppingBag,
-  Store,
-} from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Info, ShoppingBag, Store } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import FavoriteButton from "../components/catalog/FavoriteButton";
+import ProductGallery from "../components/catalog/ProductGallery";
 import ProductCard from "../components/catalog/ProductCard";
 import MessageCreatorButton from "../components/messages/MessageCreatorButton";
 import Badge from "../components/ui/Badge";
@@ -22,6 +16,7 @@ import { useCart } from "../contexts/CartContext";
 import useModel from "../hooks/useModel";
 import usePageTitle from "../hooks/usePageTitle";
 import useRelatedModels from "../hooks/useRelatedModels";
+import useResource from "../hooks/useResource";
 import { getErrorMessage } from "../lib/api";
 import { formatPrice } from "../lib/format";
 import { getCreator } from "../services/catalogService";
@@ -29,37 +24,8 @@ import type { Creator } from "../types/catalog";
 import LoadingState from "../components/ui/LoadingState";
 import Skeleton from "../components/ui/Skeleton";
 
-// Sem rede (ou com o site atualizado no meio) o download do viewer falha:
-// o aviso fica no quadro, sem levar a página inteira para a ErrorPage.
-const ViewerUnavailable = () => (
-  <div className="flex aspect-660/540 flex-col items-center justify-center gap-4 rounded-xl bg-blue-soft p-6 text-center">
-    <Box size={64} className="text-action/40" aria-hidden />
-    <p
-      role="alert"
-      className="rounded-lg bg-warning-soft px-4 py-3 text-[13px] font-semibold text-warning"
-    >
-      Não foi possível carregar a visualização 3D. Verifique a conexão e
-      recarregue a página.
-    </p>
-  </div>
-);
-
-// O three.js pesa ~600 KB: só baixa quando a pessoa pede o 3D.
-const ModelViewer = lazy(() =>
-  import("../components/catalog/ModelViewer").catch(() => ({
-    default: ViewerUnavailable,
-  })),
-);
-
-// Formatos que o visualizador abre (o .zip fica só com a imagem).
-const PREVIEW_FORMATS = new Set(["STL", "OBJ", "3MF"]);
-
-const viewButtonClass = (active: boolean) =>
-  `inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-[13px] font-semibold ${
-    active
-      ? "border-action bg-action text-white"
-      : "border-line bg-card text-navy hover:bg-page"
-  }`;
+const loadCreator = (sellerId: string | null): Promise<Creator | null> =>
+  sellerId ? getCreator(sellerId) : Promise.resolve(null);
 
 type Tab = "description" | "creator";
 
@@ -79,13 +45,11 @@ const ProductDetails = () => {
   usePageTitle(model?.title ?? "Produto");
 
   const [tab, setTab] = useState<Tab>("description");
-  const [creator, setCreator] = useState<Creator | null>(null);
   const [feedback, setFeedback] = useState<{
     ok: boolean;
     text: string;
   } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [viewer, setViewer] = useState(false);
   // A resposta do carrinho pode chegar depois de a pessoa abrir outro produto.
   const mountedRef = useRef(true);
 
@@ -96,28 +60,9 @@ const ProductDetails = () => {
     };
   }, []);
 
-  const sellerId = model?.sellerId;
-
-  useEffect(() => {
-    if (!sellerId) return;
-
-    let active = true;
-
-    getCreator(sellerId)
-      .then((data) => {
-        if (active) setCreator(data);
-      })
-      .catch(() => {
-        // a aba "Sobre o criador" mostra a mensagem de indisponível
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [sellerId]);
-
-  // Descarta o criador de outro produto enquanto o atual carrega.
-  const creatorInfo = creator && creator.id === sellerId ? creator : null;
+  // Se falhar, a aba "Sobre o criador" mostra a mensagem de indisponível.
+  const creatorInfo =
+    useResource(loadCreator, model?.sellerId ?? null, "").data ?? null;
 
   const inCart =
     cart?.items.some((item) => item.digitalModel.id === model?.id) ?? false;
@@ -157,8 +102,6 @@ const ProductDetails = () => {
   };
 
   const category = model?.categories[0];
-  const canPreview = PREVIEW_FORMATS.has(model?.fileFormat ?? "");
-  const show3d = canPreview && viewer;
 
   const breadcrumb = [
     { label: "Início", to: "/" },
@@ -217,66 +160,7 @@ const ProductDetails = () => {
           {/* Imagem e compra lado a lado a partir de lg; a imagem mantém a
               proporção do Figma (660×540) em qualquer largura. */}
           <div className="flex animate-fade-up flex-col gap-8 lg:flex-row lg:items-start lg:gap-12">
-            <div className="flex w-full flex-col gap-4 lg:w-1/2 lg:shrink-0 xl:w-165">
-              {canPreview && (
-                <div
-                  role="group"
-                  aria-label="Modo de visualização"
-                  className="flex flex-wrap gap-2"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={!show3d}
-                    onClick={() => setViewer(false)}
-                    className={viewButtonClass(!show3d)}
-                  >
-                    <ImageIcon size={16} aria-hidden />
-                    Imagem
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={show3d}
-                    onClick={() => setViewer(true)}
-                    className={viewButtonClass(show3d)}
-                  >
-                    <Rotate3d size={16} aria-hidden />
-                    Ver em 3D
-                  </button>
-                </div>
-              )}
-
-              {show3d ? (
-                <Suspense
-                  fallback={
-                    <Skeleton className="aspect-660/540 w-full rounded-xl" />
-                  }
-                >
-                  <ModelViewer
-                    key={model.id}
-                    modelId={model.id}
-                    title={model.title}
-                  />
-                </Suspense>
-              ) : (
-                <div className="flex aspect-660/540 items-center justify-center overflow-hidden rounded-xl bg-blue-soft">
-                  {model.thumbnailUrl ? (
-                    <img
-                      src={model.thumbnailUrl}
-                      alt={model.title}
-                      className="size-full object-cover"
-                    />
-                  ) : (
-                    <Box size={96} className="text-action/40" aria-hidden />
-                  )}
-                </div>
-              )}
-
-              <p className="text-xs text-ink-muted">
-                {show3d
-                  ? "Este é o arquivo que você recebe na compra. Arraste para girar e use a roda do mouse ou dois dedos para aproximar."
-                  : "Prévia ilustrativa de uma possível impressão. A compra inclui apenas o modelo digital."}
-              </p>
-            </div>
+            <ProductGallery model={model} />
 
             {/* Informações e compra */}
             <div className="flex min-w-0 flex-1 flex-col gap-5">

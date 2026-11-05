@@ -66,3 +66,14 @@ export const getModelPreview = async (
 
   return data.data;
 };
+
+// URL assinada do bucket: fetch puro, sem cookies nem o token da API.
+export const fetchModelFile = async (
+  url: string,
+  signal?: AbortSignal,
+): Promise<ArrayBuffer> => {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+  return response.arrayBuffer();
+};

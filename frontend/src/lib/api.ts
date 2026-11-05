@@ -83,7 +83,12 @@ api.interceptors.response.use(
       tokenStorage.clear();
 
       window.dispatchEvent(new Event("auth:session-expired"));
-      throw error;
+
+      // Rota pública com sessão vencida: repete como visitante, em vez de
+      // mostrar "Token inválido". Rota privada continua dando 401.
+      if (!original.headers.Authorization) throw error;
+      delete original.headers.Authorization;
+      return api(original);
     }
   },
 );

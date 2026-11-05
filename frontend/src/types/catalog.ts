@@ -22,6 +22,7 @@ export type DigitalModel = {
   status: string;
   categories: CategorySummary[];
   fileFormat?: string | null;
+  previewAvailable?: boolean;
   createdAt: string;
   updatedAt: string;
   // Resumo social (só nas listagens do catálogo). *ByMe só vem com login.
@@ -36,6 +37,7 @@ export type DigitalModel = {
 export type ModelPreview = {
   format: "stl" | "obj" | "3mf";
   sizeBytes: number;
+  dimensionsMm: { x: number; y: number; z: number } | null;
   url: string;
 };
 
