@@ -116,9 +116,10 @@ O `compose.prod.yml` sobe a aplicação compilada, no mesmo formato do servidor 
    MAILPIT_UI_AUTH=demo:<senha>
    DEMO_ADMIN_PASSWORD=<segredo, mín. 12 caracteres>
    ```
-2. Gere as imagens, crie as tabelas, carregue a demonstração e suba:
+   Nas senhas do `.env.prod`, evite `$` (o Compose lê `$algo` como variável e troca por vazio; escreva `$$` se precisar), `#` (vira comentário) e espaços em volta do `=`. Letras, números, `-` e `_` são seguros.
+2. Gere as imagens, crie as tabelas, carregue a demonstração e suba. O `--profile tools` no build é obrigatório: sem ele, `migrate` e `seed` ficam com a imagem antiga e não enxergam migrations e scripts novos.
    ```bash
-   docker compose -f compose.prod.yml --env-file .env.prod build
+   docker compose -f compose.prod.yml --env-file .env.prod --profile tools build
    docker compose -f compose.prod.yml --env-file .env.prod --profile tools run --rm migrate
    docker compose -f compose.prod.yml --env-file .env.prod --profile tools run --rm seed
    docker compose -f compose.prod.yml --env-file .env.prod up -d
@@ -164,11 +165,11 @@ O `.env.prod` do servidor tem segredos próprios e difere do local em:
 
 No servidor, o atalho `dc` (no `~/.bashrc`) equivale a `docker compose -f compose.prod.yml -f compose.vps.yml --env-file .env.prod`.
 
-**Atualizar depois de um push:**
+**Atualizar depois de um push.** Use `--profile tools` no build: um `dc build` sozinho pula `migrate` e `seed`, que continuariam com o código antigo (uma migration nova não rodaria, e scripts novos dariam "Cannot find module").
 
 ```bash
 git pull
-dc build
+dc --profile tools build
 dc --profile tools run --rm migrate
 dc up -d
 ```
@@ -185,9 +186,10 @@ dc up -d
 
 As datas da demonstração são relativas ao dia em que a seed roda: recarregue perto da apresentação.
 
-**Trocar a senha dos admins** sem recarregar a demo (por exemplo, depois de mudar `DEMO_ADMIN_PASSWORD` no `.env.prod`). As sessões abertas dos dois admins são encerradas:
+**Trocar a senha dos admins** sem recarregar a demo (por exemplo, depois de mudar `DEMO_ADMIN_PASSWORD` no `.env.prod`). As sessões abertas dos dois admins são encerradas. O primeiro comando mostra só o tamanho da senha que chega ao container (0 = a variável não está chegando):
 
 ```bash
+dc --profile tools run --rm seed sh -c 'echo ${#DEMO_ADMIN_PASSWORD}'
 dc --profile tools run --rm seed node dist/scripts/setDemoAdminPassword.js
 ```
 
